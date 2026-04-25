@@ -24,7 +24,7 @@ export default function ProductActions({ product }: ProductActionsProps) {
           <button
             type="button"
             onClick={() => setQty((prev) => Math.max(1, prev - 1))}
-            className="inline-flex h-10 w-10 items-center justify-center text-[#4A4A4A] transition hover:bg-[#F4F4F4]"
+            className="inline-flex h-10 w-10 items-center justify-center text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -34,7 +34,7 @@ export default function ProductActions({ product }: ProductActionsProps) {
           <button
             type="button"
             onClick={() => setQty((prev) => Math.min(10, prev + 1))}
-            className="inline-flex h-10 w-10 items-center justify-center text-[#4A4A4A] transition hover:bg-[#F4F4F4]"
+            className="inline-flex h-10 w-10 items-center justify-center text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -46,7 +46,7 @@ export default function ProductActions({ product }: ProductActionsProps) {
             addItem(product, qty)
             setQty(1)
           }}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0047AB] px-5 text-sm font-semibold text-white transition hover:bg-[#191970]"
+          className="stx-btn-primary h-11 gap-2 px-5 text-sm"
         >
           <ShoppingCart className="h-4 w-4" /> Agregar al carrito
         </button>
@@ -54,7 +54,7 @@ export default function ProductActions({ product }: ProductActionsProps) {
         <button
           type="button"
           onClick={() => setLiked((prev) => !prev)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#D3D3D3] bg-white text-[#4A4A4A] transition hover:bg-[#F4F4F4]"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#D3D3D3] bg-white text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
         >
           <Heart className={`h-4 w-4 ${liked ? 'fill-current text-[#0047AB]' : ''}`} />
         </button>
@@ -62,7 +62,7 @@ export default function ProductActions({ product }: ProductActionsProps) {
 
       <Link
         href="/cart"
-        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#0047AB] bg-white px-5 text-sm font-semibold text-[#0047AB] transition hover:bg-[#E8F4FB]"
+        className="stx-hover-chip mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#0047AB] bg-white px-5 text-sm font-semibold text-(--primary)"
       >
         <Zap className="h-4 w-4" /> Comprar ahora
       </Link>

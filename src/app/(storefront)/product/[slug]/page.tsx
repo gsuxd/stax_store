@@ -46,15 +46,15 @@ export default async function ProductDetailPage({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="rounded-2xl border border-[#D3D3D3] bg-white p-5">
-          <div className="flex aspect-square items-center justify-center rounded-2xl bg-[#F4F4F4] text-[#9CA3AF]">
+        <div className="stx-hover-lift rounded-2xl border border-[#D3D3D3] bg-white p-5">
+          <div className="flex aspect-square items-center justify-center rounded-2xl bg-[#F4F4F4] text-[#9CA3AF] transition duration-300 hover:bg-[#eef4ff] hover:shadow-[0_12px_28px_rgba(0,71,171,0.08)]">
             <ShieldCheck className="h-16 w-16" />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#D3D3D3] bg-white p-5">
+        <div className="stx-hover-lift rounded-2xl border border-[#D3D3D3] bg-white p-5">
           <p className="text-xs font-bold uppercase tracking-wide text-[#0047AB]">SKU: {product.sku}</p>
-          <h1 className="mt-2 font-[var(--font-display)] text-3xl font-black leading-tight text-[#1C1C1C]">
+          <h1 style={{ fontFamily: 'var(--font-display)' }} className="mt-2 text-3xl font-black leading-tight text-[#1C1C1C]">
             {product.name}
           </h1>
 
@@ -93,8 +93,8 @@ export default async function ProductDetailPage({
 
       <section className="mt-10">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-[var(--font-display)] text-2xl font-black text-[#1C1C1C]">Tambien te puede gustar</h2>
-          <Link href="/listing" className="text-sm font-semibold text-[#0047AB]">
+          <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-black text-[#1C1C1C]">Tambien te puede gustar</h2>
+          <Link href="/listing" className="text-sm font-semibold text-[#0047AB] transition duration-200 hover:text-[#191970]">
             Ver todo ›
           </Link>
         </div>

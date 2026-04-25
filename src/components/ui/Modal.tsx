@@ -1,0 +1,76 @@
+'use client'
+
+import { ReactNode, useEffect } from 'react'
+
+type ModalProps = {
+	isOpen: boolean
+	onClose: () => void
+	title: string
+	children: ReactNode
+}
+
+export default function Modal({ isOpen, onClose, title, children }: ModalProps) {
+	useEffect(() => {
+		if (!isOpen) {
+			return
+		}
+
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				onClose()
+			}
+		}
+
+		document.addEventListener('keydown', handleKeyDown)
+		document.body.style.overflow = 'hidden'
+
+		return () => {
+			document.removeEventListener('keydown', handleKeyDown)
+			document.body.style.overflow = ''
+		}
+	}, [isOpen, onClose])
+
+	if (!isOpen) {
+		return null
+	}
+
+	return (
+		<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center">
+			<button type="button" aria-label="Cerrar modal" className="absolute inset-0 cursor-default" onClick={onClose} />
+
+			<div className="relative z-10 w-full max-w-2xl animate-[modal-enter_160ms_ease-out] rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_24px_80px_rgba(17,24,39,0.22)]">
+				<div className="flex items-start justify-between gap-4 border-b border-[#e5e7eb] px-6 py-5 sm:px-8">
+					<div>
+						<h2 style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black tracking-[-0.04em] text-[#111827] sm:text-2xl">
+							{title}
+						</h2>
+					</div>
+
+					<button
+						type="button"
+						onClick={onClose}
+						aria-label="Cerrar modal"
+						className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D3D3D3] bg-white text-[#4A4A4A] transition hover:border-[#0047AB] hover:bg-[#87CEEB]/35 hover:text-[#0047AB]"
+					>
+						<span className="text-lg leading-none">×</span>
+					</button>
+				</div>
+
+				<div className="px-6 py-6 sm:px-8">{children}</div>
+			</div>
+
+			<style jsx global>{`
+				@keyframes modal-enter {
+					0% {
+						opacity: 0;
+						transform: translateY(12px) scale(0.99);
+					}
+					100% {
+						opacity: 1;
+						transform: translateY(0) scale(1);
+					}
+				}
+			`}</style>
+		</div>
+	)
+}

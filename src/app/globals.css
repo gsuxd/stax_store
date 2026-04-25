@@ -1,18 +1,38 @@
 @import "tailwindcss";
 
 :root {
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Manrope", sans-serif;
+
   --background: #f4f4f4;
   --foreground: #1c1c1c;
-  --red: #0047ab;
-  --red-dark: #191970;
-  --red-light: #87ceeb;
-  --border: #d3d3d3;
-}
+  --bg-soft: #e8e8e8;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-body);
+  --primary: #0047ab;
+  --primary-dark: #191970;
+  --primary-light: #87ceeb;
+  --primary-mid: #5ba3d0;
+
+  --success: #27ae60;
+  --warn: #f39c12;
+
+  --text-2: #4a4a4a;
+  --text-3: #8a8a8a;
+  --border: #d3d3d3;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.07);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.13);
+  --shadow-primary: 0 6px 24px rgba(0, 71, 171, 0.28);
+
+  --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  --nav-h: 64px;
+  --nav-sub-h: 44px;
 }
 
 body {
@@ -20,4 +40,171 @@ body {
   color: var(--foreground);
   font-family: var(--font-body), sans-serif;
   overflow-x: hidden;
+}
+
+@layer components {
+  .stx-hover-lift {
+    transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 220ms cubic-bezier(0.4, 0, 0.2, 1), border-color 220ms cubic-bezier(0.4, 0, 0.2, 1), background-color 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .stx-hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .stx-hover-lift-sm {
+    transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 220ms cubic-bezier(0.4, 0, 0.2, 1), border-color 220ms cubic-bezier(0.4, 0, 0.2, 1), background-color 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .stx-hover-lift-sm:hover {
+    transform: translateY(-2px);
+  }
+
+  .stx-hover-card {
+    transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 220ms cubic-bezier(0.4, 0, 0.2, 1), border-color 220ms cubic-bezier(0.4, 0, 0.2, 1), background-color 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .stx-hover-card:hover {
+    border-color: var(--primary);
+    background: #f8fbff;
+    box-shadow: var(--shadow-md);
+  }
+
+  .stx-hover-icon {
+    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 220ms cubic-bezier(0.4, 0, 0.2, 1), color 220ms cubic-bezier(0.4, 0, 0.2, 1), border-color 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .stx-hover-icon:hover {
+    transform: scale(1.08);
+  }
+
+  .stx-hover-chip {
+    transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1), background-color 220ms cubic-bezier(0.4, 0, 0.2, 1), color 220ms cubic-bezier(0.4, 0, 0.2, 1), border-color 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .stx-hover-chip:hover {
+    background: color-mix(in srgb, var(--primary-light) 35%, white);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .stx-hero {
+    position: relative;
+    display: flex;
+    min-height: 20rem;
+    overflow: hidden;
+    background: linear-gradient(115deg, #191970 0%, #0047ab 45%, #0047ab 100%);
+    color: #fff;
+  }
+
+  .stx-hero::before {
+    content: '';
+    position: absolute;
+    top: -3.5rem;
+    right: -3.5rem;
+    width: 31.25rem;
+    height: 31.25rem;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .stx-hero-card {
+    display: flex;
+    height: 9rem;
+    width: 9rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-lg);
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  }
+
+  .stx-container {
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+    max-width: 80rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .stx-surface {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: #fff;
+    border-color: var(--border);
+  }
+
+  .stx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: var(--transition);
+    border-radius: var(--radius-sm);
+  }
+
+  .stx-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: #fff;
+    box-shadow: var(--shadow-primary);
+  }
+
+  .stx-btn-primary:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    transform: translateY(-1px);
+  }
+
+  .stx-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text-2);
+  }
+
+  .stx-btn-secondary:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary-light) 35%, white);
+    transform: translateY(-1px);
+  }
+
+  .stx-input {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    outline: none;
+    transition: color 220ms cubic-bezier(0.4, 0, 0.2, 1), background-color 220ms cubic-bezier(0.4, 0, 0.2, 1), border-color 220ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
+    border-color: var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .stx-input:focus {
+    background: #fff;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
+  }
 }

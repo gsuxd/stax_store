@@ -1,9 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { Heart, ShoppingBag, Star } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import { Database } from '@/types/database.types'
+import supabaseLoader from '@/lib/supabase/image-loader'
 
 type Product = Database['public']['Tables']['product']['Row']
 type ProductWithComparePrice = Product & {
@@ -41,18 +43,31 @@ export default function ProductCard({ product }: ProductCardProps) {
       ? Math.round(((originalPrice - currentPrice) / originalPrice) * 100)
       : null
 
+  const hasImage = Boolean(product.image_url)
+
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={`/product/${product.slug}`} className="relative flex aspect-square items-center justify-center bg-[#f3f4f6]">
-        <ShoppingBag className="h-11 w-11 text-[#9ca3af]" />
+    <article className="stx-hover-lift group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
+      <Link href={`/product/${product.slug}`} className="relative flex aspect-square items-center justify-center overflow-hidden bg-[#f3f4f6]">
+        {hasImage ? (
+          <Image
+            src={product.image_url as string}
+            alt={product.name}
+            fill
+            loader={supabaseLoader}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover transition duration-300 group-hover:scale-[1.04]"
+          />
+        ) : (
+          <ShoppingBag className="h-11 w-11 text-[#9ca3af]" />
+        )}
         {discountPercentage ? (
-          <span className="absolute left-3 top-3 rounded-full bg-[#E8272A] px-2.5 py-1 text-[11px] font-bold text-white">
+          <span className="absolute left-3 top-3 rounded-full bg-(--primary) px-2.5 py-1 text-[11px] font-bold text-white">
             -{discountPercentage}%
           </span>
         ) : null}
         <button
           type="button"
-          className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#6b7280] shadow-sm transition hover:text-[#E8272A]"
+          className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#6b7280] shadow-sm transition duration-200 hover:scale-105 hover:text-(--primary)"
           aria-label="Agregar a favoritos"
         >
           <Heart className="h-4 w-4" />
@@ -61,7 +76,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#9ca3af]">{product.sku}</p>
-        <Link href={`/product/${product.slug}`} className="mt-1 line-clamp-2 text-[15px] font-semibold leading-5 text-[#111827] hover:text-[#0047AB]">
+        <Link href={`/product/${product.slug}`} className="mt-1 line-clamp-2 text-[15px] font-semibold leading-5 text-[#111827] transition duration-200 hover:text-[#0047AB]">
           {product.name}
         </Link>
 
@@ -86,7 +101,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         <button
           type="button"
           onClick={() => addItem(product)}
-          className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-[#E8272A] px-4 text-sm font-semibold text-white transition hover:bg-[#cf2023]"
+          className="stx-btn-primary mt-4 h-10 px-4 text-sm"
         >
           Agregar al carrito
         </button>

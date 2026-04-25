@@ -41,7 +41,7 @@ export default function CartView() {
           </div>
 
           {items.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#D3D3D3] bg-white p-10 text-center">
+            <div className="stx-hover-lift-sm rounded-2xl border border-dashed border-[#D3D3D3] bg-white p-10 text-center">
               <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#F4F4F4] text-[#8A8A8A]">
                 <ShoppingBag className="h-5 w-5" />
               </div>
@@ -49,7 +49,7 @@ export default function CartView() {
               <p className="mt-1 text-sm text-[#8A8A8A]">Agrega productos para comenzar tu compra.</p>
               <Link
                 href="/"
-                className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[#0047AB] px-5 text-sm font-semibold text-white"
+                className="mt-4 inline-flex h-10 items-center justify-center rounded-full bg-[#0047AB] px-5 text-sm font-semibold text-white transition duration-200 hover:bg-[#191970] hover:shadow-[0_12px_24px_rgba(0,71,171,0.18)]"
               >
                 Seguir comprando
               </Link>
@@ -59,7 +59,7 @@ export default function CartView() {
               {items.map((item) => (
                 <article
                   key={item.id}
-                  className="grid gap-4 rounded-2xl border border-[#D3D3D3] bg-white p-4 sm:grid-cols-[80px_1fr_auto]"
+                  className="stx-hover-lift-sm grid gap-4 rounded-2xl border border-[#D3D3D3] bg-white p-4 sm:grid-cols-[80px_1fr_auto]"
                 >
                   <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-[#F4F4F4] text-[#9CA3AF]">
                     <ShoppingBag className="h-8 w-8" />
@@ -75,7 +75,7 @@ export default function CartView() {
                     <button
                       type="button"
                       onClick={() => removeItem(item.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A8A8A] transition hover:text-[#0047AB]"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A8A8A] transition duration-200 hover:text-[#0047AB]"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Eliminar
                     </button>
@@ -84,7 +84,7 @@ export default function CartView() {
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.id, Math.max(1, item.cartQuantity - 1))}
-                        className="inline-flex h-9 w-9 items-center justify-center text-[#4A4A4A] transition hover:bg-[#F4F4F4]"
+                        className="inline-flex h-9 w-9 items-center justify-center text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
@@ -94,7 +94,7 @@ export default function CartView() {
                       <button
                         type="button"
                         onClick={() => updateQuantity(item.id, item.cartQuantity + 1)}
-                        className="inline-flex h-9 w-9 items-center justify-center text-[#4A4A4A] transition hover:bg-[#F4F4F4]"
+                        className="inline-flex h-9 w-9 items-center justify-center text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
@@ -106,7 +106,7 @@ export default function CartView() {
           )}
         </div>
 
-        <aside className="h-fit rounded-2xl border border-[#D3D3D3] bg-white p-5">
+        <aside className="stx-hover-lift h-fit rounded-2xl border border-[#D3D3D3] bg-white p-5">
           <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black text-[#1C1C1C]">Resumen del pedido</h2>
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex items-center justify-between text-[#4A4A4A]">
@@ -127,7 +127,7 @@ export default function CartView() {
 
           <button
             type="button"
-            className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-full bg-[#0047AB] text-sm font-semibold text-white transition hover:bg-[#191970]"
+            className="stx-btn-primary mt-5 h-11 w-full text-sm"
             disabled={items.length === 0}
           >
             Continuar compra

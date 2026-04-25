@@ -48,7 +48,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 								<Sparkles className="h-3.5 w-3.5" />
 								Acceso privado
 							</p>
-							<h1 style={{ fontFamily: 'var(--font-display)' }} className="max-w-md text-4xl font-black leading-[0.95] tracking-[-0.04em] lg:text-6xl">
+							<h1 style={{ fontFamily: 'var(--font-display)' }} className="max-w-md text-3xl font-black leading-none tracking-[-0.04em] lg:text-5xl">
 								Controla el catálogo desde un panel limpio y seguro.
 							</h1>
 							<p className="mt-5 max-w-md text-sm leading-6 text-white/78 sm:text-base">
@@ -70,7 +70,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 				</section>
 
 				<section className="flex w-full items-center justify-center lg:w-[54%]">
-					<div className="w-full max-w-md rounded-[28px] border border-white/70 bg-white/92 p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] backdrop-blur sm:p-8">
+					<div className="stx-hover-lift w-full max-w-md rounded-[28px] border border-white/70 bg-white/92 p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] backdrop-blur sm:p-8">
 						<div className="mb-8 lg:hidden">
 							<Link href="/" style={{ fontFamily: 'var(--font-display)' }} className="inline-flex items-center gap-2 text-2xl font-black tracking-[-0.04em] text-[#0047AB]">
 								Stax<span className="text-[#1c1c1c]">Store</span>
@@ -107,7 +107,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 										autoComplete="email"
 										placeholder="admin@staxstore.com"
 										required
-										className="h-12 w-full rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] px-4 pr-12 text-sm text-[#1c1c1c] outline-none transition placeholder:text-[#8a8a8a] focus:border-[#0047ab] focus:bg-white"
+										className="h-12 w-full rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] px-4 pr-12 text-sm text-[#1c1c1c] outline-none transition duration-200 placeholder:text-[#8a8a8a] focus:border-[#0047ab] focus:bg-white"
 									/>
 									<div className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-[#8a8a8a]">
 										<svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current stroke-2">
@@ -130,7 +130,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 										autoComplete="current-password"
 										placeholder="••••••••••••"
 										required
-										className="h-12 w-full rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] px-4 pr-12 text-sm text-[#1c1c1c] outline-none transition placeholder:text-[#8a8a8a] focus:border-[#0047ab] focus:bg-white"
+										className="h-12 w-full rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] px-4 pr-12 text-sm text-[#1c1c1c] outline-none transition duration-200 placeholder:text-[#8a8a8a] focus:border-[#0047ab] focus:bg-white"
 									/>
 									<LockKeyhole className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8a8a]" />
 								</div>
@@ -138,7 +138,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
 							<button
 								type="submit"
-								className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0047ab] px-5 text-sm font-semibold text-white shadow-[0_12px_24px_rgba(0,71,171,0.24)] transition hover:bg-[#191970] focus:outline-none focus:ring-2 focus:ring-[#0047ab]/30 focus:ring-offset-2"
+								className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#0047ab] px-5 text-sm font-semibold text-white shadow-[0_12px_24px_rgba(0,71,171,0.24)] transition duration-200 hover:bg-[#191970] hover:shadow-[0_14px_28px_rgba(0,71,171,0.28)] focus:outline-none focus:ring-2 focus:ring-[#0047ab]/30 focus:ring-offset-2"
 							>
 								Entrar al panel
 								<ArrowRight className="h-4 w-4" />

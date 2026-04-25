@@ -51,18 +51,30 @@ export type Database = {
       }
       brand: {
         Row: {
+          created_at: string | null
           id: string
+          is_active: boolean | null
+          logo_url: string | null
           name: string
+          primary_color: string | null
           slug: string
         }
         Insert: {
+          created_at?: string | null
           id?: string
+          is_active?: boolean | null
+          logo_url?: string | null
           name: string
+          primary_color?: string | null
           slug: string
         }
         Update: {
+          created_at?: string | null
           id?: string
+          is_active?: boolean | null
+          logo_url?: string | null
           name?: string
+          primary_color?: string | null
           slug?: string
         }
         Relationships: []
@@ -71,18 +83,21 @@ export type Database = {
         Row: {
           id: string
           is_active: boolean | null
+          is_featured: boolean | null
           name: string
           slug: string
         }
         Insert: {
           id?: string
           is_active?: boolean | null
+          is_featured?: boolean | null
           name: string
           slug: string
         }
         Update: {
           id?: string
           is_active?: boolean | null
+          is_featured?: boolean | null
           name?: string
           slug?: string
         }
@@ -229,9 +244,10 @@ export type Database = {
       product: {
         Row: {
           brand_id: string | null
-          category_id: string | null
+          created_at: string | null
           description: string | null
           id: string
+          image_url: string | null
           is_published: boolean | null
           name: string
           price_usd: number
@@ -241,9 +257,10 @@ export type Database = {
         }
         Insert: {
           brand_id?: string | null
-          category_id?: string | null
+          created_at?: string | null
           description?: string | null
           id?: string
+          image_url?: string | null
           is_published?: boolean | null
           name: string
           price_usd: number
@@ -253,9 +270,10 @@ export type Database = {
         }
         Update: {
           brand_id?: string | null
-          category_id?: string | null
+          created_at?: string | null
           description?: string | null
           id?: string
+          image_url?: string | null
           is_published?: boolean | null
           name?: string
           price_usd?: number
@@ -271,11 +289,107 @@ export type Database = {
             referencedRelation: "brand"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      product_category: {
+        Row: {
+          category_id: string
+          product_id: string
+        }
+        Insert: {
+          category_id: string
+          product_id: string
+        }
+        Update: {
+          category_id?: string
+          product_id?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "product_category_id_fkey"
+            foreignKeyName: "product_category_category_id_fkey"
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "category"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_category_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_image: {
+        Row: {
+          created_at: string | null
+          display_order: number | null
+          id: string
+          image_url: string
+          product_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          image_url: string
+          product_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          image_url?: string
+          product_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_image_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_variant: {
+        Row: {
+          attributes: Json | null
+          created_at: string | null
+          id: string
+          name: string | null
+          price_adjustment: number | null
+          product_id: string | null
+          sku: string | null
+          stock: number
+        }
+        Insert: {
+          attributes?: Json | null
+          created_at?: string | null
+          id?: string
+          name?: string | null
+          price_adjustment?: number | null
+          product_id?: string | null
+          sku?: string | null
+          stock?: number
+        }
+        Update: {
+          attributes?: Json | null
+          created_at?: string | null
+          id?: string
+          name?: string | null
+          price_adjustment?: number | null
+          product_id?: string | null
+          sku?: string | null
+          stock?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variant_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product"
             referencedColumns: ["id"]
           },
         ]

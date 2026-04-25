@@ -27,10 +27,10 @@ function TikTokIcon({ className }: { className?: string }) {
 export default function Footer() {
   return (
     <footer className="mt-14 bg-[#1d1d1f] text-white">
-      <div className="mx-auto grid w-full max-w-[1240px] gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
           <p className="text-2xl font-black tracking-[-0.02em] text-white">
-            Stax<span className="text-[#E8272A]">Shop</span>
+            Stax<span className="text-[#87CEEB]">Shop</span>
           </p>
           <p className="mt-4 max-w-sm text-sm text-white/75">
             Tu destino favorito para moda, belleza, hogar y estilo de vida. Calidad garantizada a un precio justo.
@@ -113,7 +113,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-4 px-4 py-5 text-sm text-white/70 sm:px-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 text-sm text-white/70 sm:px-6">
           <p>© 2025 Stax. Todos los derechos reservados.</p>
           <div className="flex items-center gap-2">
             <span className="rounded-full border border-white/20 px-3 py-1 text-xs">USDT</span>
