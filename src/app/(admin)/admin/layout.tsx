@@ -1,17 +1,9 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import AdminNav from '@/components/admin/AdminNav'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
-
-const navigationItems = [
-	{ href: '/admin', label: 'Dashboard' },
-	{ href: '/admin/products', label: 'Productos' },
-	{ href: '/admin/inventory', label: 'Inventario' },
-	{ href: '/admin/categories', label: 'Categorías' },
-	{ href: '/admin/brands', label: 'Marcas' },
-	{ href: '/admin/configuracion', label: 'Configuración' },
-]
 
 export default async function AdminLayout({
 	children,
@@ -59,22 +51,7 @@ export default async function AdminLayout({
 						<p className="mt-3 text-sm leading-6 text-slate-500">Panel interno para gestión comercial, inventario y configuración.</p>
 					</div>
 
-					<nav>
-						<p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Navegación</p>
-						<ul className="mt-4 space-y-1">
-							{navigationItems.map((item) => (
-								<li key={item.href}>
-									<Link
-										href={item.href}
-										className="flex items-center justify-between rounded-2xl border border-transparent px-4 py-3 text-sm font-medium text-slate-700 transition duration-200 hover:border-slate-200 hover:bg-slate-50 hover:text-[#0047ab] hover:shadow-[0_10px_24px_rgba(15,23,42,0.04)]"
-									>
-										<span>{item.label}</span>
-										<span className="h-2 w-2 rounded-full bg-slate-300" aria-hidden="true" />
-									</Link>
-								</li>
-							))}
-						</ul>
-					</nav>
+					<AdminNav />
 
 					<div className="mt-auto border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500">
 						Las acciones administrativas se restringen a usuarios con perfil en la tabla admin_profile.

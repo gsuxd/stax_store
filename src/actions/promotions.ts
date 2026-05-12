@@ -1,0 +1,217 @@
+"use server"
+
+import { revalidateTag } from "next/cache"
+import { z } from "zod"
+import { createClient } from "@/lib/supabase/server"
+import type {
+  PromotionBanner,
+  PromotionBannerInput,
+  PromotionCard,
+  PromotionCardInput,
+} from "@/types/promotions"
+
+const MAX_PROMOTION_BANNERS = 5
+const MAX_PROMOTION_CARDS = 3
+
+const bannerInputSchema = z.object({
+  id: z.uuid().optional(),
+  title: z.string().min(1),
+  subtitle: z.string().nullable().optional(),
+  image_url: z.string().min(1),
+  chip_text: z.string().nullable().optional(),
+  chip_icon_class: z.string().nullable().optional(),
+  primary_button_text: z.string().nullable().optional(),
+  secondary_button_text: z.string().nullable().optional(),
+  secondary_button_url: z.string().nullable().optional(),
+  link_url: z.string().nullable().optional(),
+  discount_badge: z.string().nullable().optional(),
+  sort_order: z.number().int().default(0).optional(),
+  is_active: z.boolean().default(true).optional(),
+})
+
+const cardInputSchema = z.object({
+  id: z.uuid().optional(),
+  title: z.string().min(1),
+  subtitle: z.string().nullable().optional(),
+  image_url: z.string().min(1),
+  primary_button_text: z.string().nullable().optional(),
+  link_url: z.string().nullable().optional(),
+  type: z.enum(["discount", "brand", "category"]),
+  discount_badge: z.string().nullable().optional(),
+  sort_order: z.number().int().default(0).optional(),
+  is_active: z.boolean().default(true).optional(),
+})
+
+const idSchema = z.uuid()
+
+export async function getPromotionBanners(): Promise<PromotionBanner[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from("promotion_banners")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .limit(MAX_PROMOTION_BANNERS)
+
+  if (error) {
+    throw new Error(`Error fetching promotion banners: ${error.message}`)
+  }
+
+  return data ?? []
+}
+
+export async function getPromotionCards(): Promise<PromotionCard[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from("promotion_cards")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .limit(MAX_PROMOTION_CARDS)
+
+  if (error) {
+    throw new Error(`Error fetching promotion cards: ${error.message}`)
+  }
+
+  return data ?? []
+}
+
+export async function upsertPromotionBanner(
+  data: PromotionBannerInput,
+): Promise<PromotionBanner> {
+  const parsed = bannerInputSchema.parse(data)
+  const supabase = await createClient()
+
+  const { id, ...payload } = parsed
+
+  if (!id) {
+    const { count, error: countError } = await supabase
+      .from("promotion_banners")
+      .select("id", { count: "exact", head: true })
+      .eq("is_active", true)
+
+    if (countError) {
+      throw new Error(`Error checking promotion banner limit: ${countError.message}`)
+    }
+
+    if ((count ?? 0) >= MAX_PROMOTION_BANNERS) {
+      throw new Error(`Solo puedes tener hasta ${MAX_PROMOTION_BANNERS} banners destacados activos`)
+    }
+  }
+
+  if (id) {
+    const { data: updated, error } = await supabase
+      .from("promotion_banners")
+      .update(payload)
+      .eq("id", id)
+      .select("*")
+      .single()
+
+    if (error) {
+      throw new Error(`Error updating promotion banner: ${error.message}`)
+    }
+
+    revalidateTag("promotions")
+    return updated
+  }
+
+  const { data: inserted, error } = await supabase
+    .from("promotion_banners")
+    .insert(payload)
+    .select("*")
+    .single()
+
+  if (error) {
+    throw new Error(`Error creating promotion banner: ${error.message}`)
+  }
+
+  revalidateTag("promotions")
+  return inserted
+}
+
+export async function upsertPromotionCard(
+  data: PromotionCardInput,
+): Promise<PromotionCard> {
+  const parsed = cardInputSchema.parse(data)
+  const supabase = await createClient()
+
+  const { id, ...payload } = parsed
+
+  if (!id) {
+    const { count, error: countError } = await supabase
+      .from("promotion_cards")
+      .select("id", { count: "exact", head: true })
+      .eq("is_active", true)
+
+    if (countError) {
+      throw new Error(`Error checking promotion card limit: ${countError.message}`)
+    }
+
+    if ((count ?? 0) >= MAX_PROMOTION_CARDS) {
+      throw new Error(`Solo puedes tener hasta ${MAX_PROMOTION_CARDS} tarjetas promocionales activas`)
+    }
+  }
+
+  if (id) {
+    const { data: updated, error } = await supabase
+      .from("promotion_cards")
+      .update(payload)
+      .eq("id", id)
+      .select("*")
+      .single()
+
+    if (error) {
+      throw new Error(`Error updating promotion card: ${error.message}`)
+    }
+
+    revalidateTag("promotions")
+    return updated
+  }
+
+  const { data: inserted, error } = await supabase
+    .from("promotion_cards")
+    .insert(payload)
+    .select("*")
+    .single()
+
+  if (error) {
+    throw new Error(`Error creating promotion card: ${error.message}`)
+  }
+
+  revalidateTag("promotions")
+  return inserted
+}
+
+export async function deletePromotionBanner(id: string): Promise<void> {
+  const parsedId = idSchema.parse(id)
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from("promotion_banners")
+    .delete()
+    .eq("id", parsedId)
+
+  if (error) {
+    throw new Error(`Error deleting promotion banner: ${error.message}`)
+  }
+
+  revalidateTag("promotions")
+}
+
+export async function deletePromotionCard(id: string): Promise<void> {
+  const parsedId = idSchema.parse(id)
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from("promotion_cards")
+    .delete()
+    .eq("id", parsedId)
+
+  if (error) {
+    throw new Error(`Error deleting promotion card: ${error.message}`)
+  }
+
+  revalidateTag("promotions")
+}

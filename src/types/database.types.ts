@@ -82,6 +82,9 @@ export type Database = {
       category: {
         Row: {
           id: string
+          icon_class: string | null
+          show_in_navbar: boolean | null
+          navbar_index: number | null
           is_active: boolean | null
           is_featured: boolean | null
           name: string
@@ -89,6 +92,9 @@ export type Database = {
         }
         Insert: {
           id?: string
+          icon_class?: string | null
+          show_in_navbar?: boolean | null
+          navbar_index?: number | null
           is_active?: boolean | null
           is_featured?: boolean | null
           name: string
@@ -96,6 +102,9 @@ export type Database = {
         }
         Update: {
           id?: string
+          icon_class?: string | null
+          show_in_navbar?: boolean | null
+          navbar_index?: number | null
           is_active?: boolean | null
           is_featured?: boolean | null
           name?: string
@@ -254,6 +263,7 @@ export type Database = {
           search_vector: unknown
           sku: string
           slug: string
+          specifications: Json | null
         }
         Insert: {
           brand_id?: string | null
@@ -267,6 +277,7 @@ export type Database = {
           search_vector?: unknown
           sku: string
           slug: string
+          specifications?: Json | null
         }
         Update: {
           brand_id?: string | null
@@ -280,6 +291,7 @@ export type Database = {
           search_vector?: unknown
           sku?: string
           slug?: string
+          specifications?: Json | null
         }
         Relationships: [
           {
@@ -433,6 +445,117 @@ export type Database = {
         }
         Relationships: []
       }
+      promotion_banners: {
+        Row: {
+          chip_icon_class: string | null
+          chip_text: string | null
+          created_at: string
+          discount_badge: string | null
+          id: string
+          image_url: string
+          is_active: boolean
+          link_url: string | null
+          primary_button_text: string | null
+          secondary_button_text: string | null
+          secondary_button_url: string | null
+          sort_order: number
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          chip_icon_class?: string | null
+          chip_text?: string | null
+          created_at?: string
+          discount_badge?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean
+          link_url?: string | null
+          primary_button_text?: string | null
+          secondary_button_text?: string | null
+          secondary_button_url?: string | null
+          sort_order?: number
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          chip_icon_class?: string | null
+          chip_text?: string | null
+          created_at?: string
+          discount_badge?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          link_url?: string | null
+          primary_button_text?: string | null
+          secondary_button_text?: string | null
+          secondary_button_url?: string | null
+          sort_order?: number
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      promotion_cards: {
+        Row: {
+          chip_icon_class: string | null
+          chip_text: string | null
+          created_at: string
+          discount_badge: string | null
+          id: string
+          image_url: string
+          is_active: boolean
+          link_url: string | null
+          primary_button_text: string | null
+          secondary_button_text: string | null
+          secondary_button_url: string | null
+          sort_order: number
+          subtitle: string | null
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          chip_icon_class?: string | null
+          chip_text?: string | null
+          created_at?: string
+          discount_badge?: string | null
+          id?: string
+          image_url: string
+          is_active?: boolean
+          link_url?: string | null
+          primary_button_text?: string | null
+          secondary_button_text?: string | null
+          secondary_button_url?: string | null
+          sort_order?: number
+          subtitle?: string | null
+          title: string
+          type: string
+          updated_at?: string
+        }
+        Update: {
+          chip_icon_class?: string | null
+          chip_text?: string | null
+          created_at?: string
+          discount_badge?: string | null
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          link_url?: string | null
+          primary_button_text?: string | null
+          secondary_button_text?: string | null
+          secondary_button_url?: string | null
+          sort_order?: number
+          subtitle?: string | null
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sale: {
         Row: {
           admin_id: string | null
@@ -446,6 +569,7 @@ export type Database = {
           payment_reference: string | null
           promotion_discount_usd: number | null
           promotion_id: string | null
+          status: Database["public"]["Enums"]["sale_status"] | null
           subtotal_usd: number
         }
         Insert: {
@@ -460,6 +584,7 @@ export type Database = {
           payment_reference?: string | null
           promotion_discount_usd?: number | null
           promotion_id?: string | null
+          status?: Database["public"]["Enums"]["sale_status"] | null
           subtotal_usd: number
         }
         Update: {
@@ -474,6 +599,7 @@ export type Database = {
           payment_reference?: string | null
           promotion_discount_usd?: number | null
           promotion_id?: string | null
+          status?: Database["public"]["Enums"]["sale_status"] | null
           subtotal_usd?: number
         }
         Relationships: [
@@ -500,6 +626,55 @@ export type Database = {
           },
         ]
       }
+      sale_item: {
+        Row: {
+          id: string
+          product_id: string | null
+          quantity: number
+          sale_id: string | null
+          unit_price_usd: number
+          variant_id: string | null
+        }
+        Insert: {
+          id?: string
+          product_id?: string | null
+          quantity: number
+          sale_id?: string | null
+          unit_price_usd: number
+          variant_id?: string | null
+        }
+        Update: {
+          id?: string
+          product_id?: string | null
+          quantity?: number
+          sale_id?: string | null
+          unit_price_usd?: number
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_item_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "product"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_item_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sale"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_item_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variant"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -508,7 +683,12 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      sale_status:
+        | "pendiente"
+        | "pagado"
+        | "enviado"
+        | "completado"
+        | "cancelado"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -638,7 +818,14 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      sale_status: [
+        "pendiente",
+        "pagado",
+        "enviado",
+        "completado",
+        "cancelado",
+      ],
+    },
   },
 } as const
-

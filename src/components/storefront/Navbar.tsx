@@ -2,30 +2,60 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import {
-  Bike,
   ChevronDown,
   Flame,
-  Gift,
-  HeartPulse,
   Home,
   Menu,
   Search,
   ShoppingBag,
   ShoppingCart,
-  Sparkles,
   UserRound,
-  Flower2,
-  House,
-  Baby,
 } from 'lucide-react'
+import useNavbarProductSearch from '@/hooks/useNavbarProductSearch'
 import { useCartStore } from '@/store/cartStore'
 
-export default function Navbar() {
+type NavbarCategory = {
+  id: string
+  name: string
+  slug: string
+  icon_class: string | null
+  navbar_index: number | null
+}
+
+type NavbarProps = {
+  categories: NavbarCategory[]
+}
+
+function normalizeIconClass(value: string | null) {
+  const trimmedValue = value?.trim()
+  if (!trimmedValue) return 'ri-price-tag-3-line'
+  return trimmedValue.startsWith('ri-') ? trimmedValue : `ri-${trimmedValue.replace(/^ri-?/, '')}`
+}
+
+export default function Navbar({ categories }: NavbarProps) {
   const cartItemsCount = useCartStore((state) => state.items.length)
   const [currency, setCurrency] = useState<'USD' | 'Bs'>('USD')
   const [openCurrency, setOpenCurrency] = useState(false)
   const [openProfile, setOpenProfile] = useState(false)
+  const {
+    searchQuery,
+    setSearchQuery,
+    desktopResults,
+    mobileResults,
+    isSearching,
+    showSuggestions,
+    desktopSearchRef,
+    mobileSearchRef,
+    handleSearch,
+    openSuggestionsIfQuery,
+    closeSuggestions,
+  } = useNavbarProductSearch()
+  const searchParams = useSearchParams()
+  const activeCategoryId = searchParams.get('category')
+
+  const authorizedCategories = [...categories].sort((left, right) => (left.navbar_index ?? 0) - (right.navbar_index ?? 0))
 
   return (
     <header className="sticky top-0 z-50 border-b border-(--border) bg-white shadow-(--shadow-sm)">
@@ -42,20 +72,70 @@ export default function Navbar() {
           Stax<span className="text-[#1C1C1C]">Shop</span>
         </Link>
 
-        <div className="relative hidden max-w-145 flex-1 md:block">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-(--text-3)" />
-          <input
-            type="search"
-            placeholder="Buscar ropa, belleza, hogar…"
-            className="h-11 w-full rounded-[30px] border-2 border-(--border) bg-(--bg) pl-10 pr-12 text-sm text-(--text) outline-none transition placeholder:text-(--text-3) focus:border-(--primary) focus:bg-white"
-          />
-          <button
-            type="button"
-            aria-label="Buscar"
-            className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-(--primary) text-white transition hover:bg-(--primary-dark)"
+        <div ref={desktopSearchRef} className="relative hidden max-w-145 flex-1 md:block">
+          <form
+            className="relative"
+          onSubmit={(event) => {
+            event.preventDefault()
+            handleSearch()
+          }}
           >
-            <Search className="h-4 w-4" />
-          </button>
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-(--text-3)" />
+            <input
+              type="search"
+              placeholder="Buscar ropa, belleza, hogar…"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onFocus={openSuggestionsIfQuery}
+              className="h-11 w-full rounded-[30px] border-2 border-(--border) bg-(--bg) pl-10 pr-12 text-sm text-(--text) outline-none transition placeholder:text-(--text-3) focus:border-(--primary) focus:bg-white"
+            />
+            <button
+              type="submit"
+              aria-label="Buscar"
+              className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-(--primary) text-white transition hover:bg-(--primary-dark)"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+          </form>
+
+          {showSuggestions ? (
+            <div className="absolute left-0 top-full z-50 mt-2 hidden w-full overflow-hidden rounded-2xl border border-(--border) bg-white shadow-(--shadow-md) md:block">
+              {isSearching ? (
+                <p className="px-4 py-3 text-sm text-(--text-2)">Buscando...</p>
+              ) : desktopResults.length > 0 ? (
+                <ul className="divide-y divide-[#f1f5f9]">
+                  {desktopResults.map((product) => (
+                    <li key={`desktop-${product.id}`}>
+                      <Link
+                        href={`/product/${product.slug}`}
+                        onClick={closeSuggestions}
+                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition duration-200 hover:bg-[#f8fafc]"
+                      >
+                        <span className="line-clamp-1 font-medium text-[#1C1C1C]">{product.name}</span>
+                        <span className="shrink-0 text-xs font-semibold text-[#8A8A8A]">
+                          {new Intl.NumberFormat('es-VE', {
+                            style: 'currency',
+                            currency: 'USD',
+                            maximumFractionDigits: 2,
+                          }).format(Number(product.price_usd))}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-4 py-3 text-sm text-(--text-2)">No encontramos productos.</p>
+              )}
+
+              <button
+                type="button"
+                onClick={handleSearch}
+                className="w-full border-t border-[#f1f5f9] px-4 py-3 text-left text-sm font-semibold text-(--primary) transition duration-200 hover:bg-[#f8fafc]"
+              >
+                Ver todos los resultados
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <nav className="ml-auto flex items-center gap-2 sm:gap-4">
@@ -143,6 +223,72 @@ export default function Navbar() {
         </nav>
       </div>
 
+      <div ref={mobileSearchRef} className="mx-auto w-full max-w-7xl px-5 pb-3 md:hidden">
+        <form
+          className="relative"
+          onSubmit={(event) => {
+            event.preventDefault()
+            handleSearch()
+          }}
+        >
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-(--text-3)" />
+          <input
+            type="search"
+            placeholder="Buscar productos..."
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            onFocus={openSuggestionsIfQuery}
+            className="h-11 w-full rounded-[30px] border-2 border-(--border) bg-(--bg) pl-10 pr-12 text-sm text-(--text) outline-none transition placeholder:text-(--text-3) focus:border-(--primary) focus:bg-white"
+          />
+          <button
+            type="submit"
+            aria-label="Buscar"
+            className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-(--primary) text-white transition hover:bg-(--primary-dark)"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+        </form>
+
+        {showSuggestions ? (
+          <div className="absolute left-5 right-5 z-50 mt-2 overflow-hidden rounded-2xl border border-(--border) bg-white shadow-(--shadow-md) md:hidden">
+            {isSearching ? (
+              <p className="px-4 py-3 text-sm text-(--text-2)">Buscando...</p>
+            ) : mobileResults.length > 0 ? (
+              <ul className="divide-y divide-[#f1f5f9]">
+                {mobileResults.map((product) => (
+                  <li key={`mobile-${product.id}`}>
+                    <Link
+                      href={`/product/${product.slug}`}
+                      onClick={closeSuggestions}
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition duration-200 hover:bg-[#f8fafc]"
+                    >
+                      <span className="line-clamp-1 font-medium text-[#1C1C1C]">{product.name}</span>
+                      <span className="shrink-0 text-xs font-semibold text-[#8A8A8A]">
+                        {new Intl.NumberFormat('es-VE', {
+                          style: 'currency',
+                          currency: 'USD',
+                          maximumFractionDigits: 2,
+                        }).format(Number(product.price_usd))}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="px-4 py-3 text-sm text-(--text-2)">No encontramos productos.</p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSearch}
+              className="w-full border-t border-[#f1f5f9] px-4 py-3 text-left text-sm font-semibold text-(--primary) transition duration-200 hover:bg-[#f8fafc]"
+            >
+              Ver todos los resultados
+            </button>
+          </div>
+        ) : null}
+      </div>
+
       <div className="border-t border-(--border) bg-white">
         <div className="mx-auto flex h-(--nav-sub-h) w-full max-w-7xl items-center gap-1 overflow-x-auto px-5 text-sm sm:px-6">
           <Link
@@ -151,30 +297,16 @@ export default function Navbar() {
           >
             <Home className="h-4 w-4" /> Inicio
           </Link>
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
-            <ShoppingBag className="h-4 w-4" /> Ropa
-          </button>
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
-            <Sparkles className="h-4 w-4" /> Belleza
-          </button>
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
-            <House className="h-4 w-4" /> Hogar
-          </button>
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
-            <Baby className="h-4 w-4" /> Bebes
-          </button>
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
-            <Bike className="h-4 w-4" /> Deportes
-          </button>
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
-            <HeartPulse className="h-4 w-4" /> Mascotas
-          </button>
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
-            <Flower2 className="h-4 w-4" /> Bienestar
-          </button>
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
-            <Gift className="h-4 w-4" /> Regalos
-          </button>
+          {authorizedCategories.map((category) => (
+            <Link
+              key={category.id}
+              href={`/listing?category=${encodeURIComponent(category.id)}`}
+              className={`stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold transition duration-200 ${activeCategoryId === category.id ? 'bg-[#0047AB] text-white shadow-[0_10px_24px_rgba(0,71,171,0.18)] hover:bg-[#191970] hover:text-white' : 'text-(--text-2)'}`}
+            >
+              <i className={`${normalizeIconClass(category.icon_class)} text-base`} aria-hidden />
+              {category.name}
+            </Link>
+          ))}
           <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
             <Flame className="h-4 w-4" /> Ofertas
           </button>

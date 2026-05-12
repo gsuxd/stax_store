@@ -12,6 +12,7 @@ type MultiSelectSearchProps = {
 	selectedIds: string[]
 	onSelect: (newIds: string[]) => void
 	placeholder?: string
+	noOptionsMessage?: string
 }
 
 export default function MultiSelectSearch({
@@ -19,6 +20,7 @@ export default function MultiSelectSearch({
 	selectedIds,
 	onSelect,
 	placeholder = 'Buscar...',
+	noOptionsMessage = 'No se encontraron opciones',
 }: MultiSelectSearchProps) {
 	const [query, setQuery] = useState('')
 	const [isOpen, setIsOpen] = useState(false)
@@ -112,7 +114,7 @@ export default function MultiSelectSearch({
 				<div className="absolute left-0 top-full z-50 mt-2 max-h-60 w-full overflow-y-auto rounded-2xl border border-[#e5e7eb] bg-white p-2 shadow-[0_24px_80px_rgba(17,24,39,0.12)]">
 					{filteredOptions.length === 0 ? (
 						<div className="px-4 py-3 text-center text-sm text-[#8A8A8A]">
-							No se encontraron categorías
+							{noOptionsMessage}
 						</div>
 					) : (
 						<ul className="flex flex-col gap-1">

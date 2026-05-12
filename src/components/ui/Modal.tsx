@@ -35,11 +35,11 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
 	}
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center">
+		<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 backdrop-blur-sm sm:items-center sm:p-4">
 			<button type="button" aria-label="Cerrar modal" className="absolute inset-0 cursor-default" onClick={onClose} />
 
-			<div className="relative z-10 w-full max-w-2xl animate-[modal-enter_160ms_ease-out] rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_24px_80px_rgba(17,24,39,0.22)]">
-				<div className="flex items-start justify-between gap-4 border-b border-[#e5e7eb] px-6 py-5 sm:px-8">
+			<div className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[min(42rem,calc(100vw-1.5rem))] animate-[modal-enter_160ms_ease-out] flex-col overflow-hidden rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_24px_80px_rgba(17,24,39,0.22)] sm:max-h-[calc(100dvh-2rem)] sm:max-w-2xl">
+				<div className="flex-none flex items-start justify-between gap-4 border-b border-[#e5e7eb] px-5 py-4 sm:px-8 sm:py-5">
 					<div>
 						<h2 style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black tracking-[-0.04em] text-[#111827] sm:text-2xl">
 							{title}
@@ -56,7 +56,7 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
 					</button>
 				</div>
 
-				<div className="px-6 py-6 sm:px-8">{children}</div>
+				<div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6">{children}</div>
 			</div>
 
 			<style jsx global>{`

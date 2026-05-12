@@ -12,7 +12,25 @@ import {
 	YAxis,
 } from 'recharts'
 
-const revenueLastSixMonths = [
+export interface ChartDataPoint {
+	name: string
+	total: number
+}
+
+// Representa el tipado estricto de lo que devolvería Supabase (o cualquier API)
+export interface SupabaseMetricRow {
+	label: string
+	value: string | number | null
+}
+
+export interface DashboardChartsProps {
+	// Fallback por si la promesa o el retorno es null
+	rawRevenueData?: SupabaseMetricRow[] | null
+	rawSessionsData?: SupabaseMetricRow[] | null
+}
+
+// Mocks actuales como fallback si no hay datos de BD
+const mockRevenue = [
 	{ month: 'Nov', revenue: 32000 },
 	{ month: 'Dic', revenue: 36800 },
 	{ month: 'Ene', revenue: 40150 },
@@ -21,7 +39,7 @@ const revenueLastSixMonths = [
 	{ month: 'Abr', revenue: 48920 },
 ]
 
-const sessionsLastWeek = [
+const mockSessions = [
 	{ day: 'Lun', sessions: 1180 },
 	{ day: 'Mar', sessions: 1325 },
 	{ day: 'Mié', sessions: 1240 },
@@ -31,7 +49,28 @@ const sessionsLastWeek = [
 	{ day: 'Dom', sessions: 1370 },
 ]
 
-export default function DashboardCharts() {
+export default function DashboardCharts({ rawRevenueData, rawSessionsData }: DashboardChartsProps = {}) {
+	// 1. Fallback explícito: (data || [])
+	// 2. Mapeo Seguro: convertir cadenas a números usando Number()
+	const revenueData: ChartDataPoint[] = (rawRevenueData || []).map((row) => ({
+		name: row.label,
+		total: Number(row.value) || 0,
+	}))
+
+	const sessionsData: ChartDataPoint[] = (rawSessionsData || []).map((row) => ({
+		name: row.label,
+		total: Number(row.value) || 0,
+	}))
+
+	// Fallback a los mocks si la BD aún no tiene datos
+	const finalRevenue: ChartDataPoint[] = revenueData.length > 0 
+		? revenueData 
+		: mockRevenue.map(m => ({ name: m.month, total: m.revenue }))
+
+	const finalSessions: ChartDataPoint[] = sessionsData.length > 0 
+		? sessionsData 
+		: mockSessions.map(m => ({ name: m.day, total: m.sessions }))
+
 	return (
 		<section className="space-y-4">
 			<div>
@@ -53,9 +92,9 @@ export default function DashboardCharts() {
 
 					<div className="h-72 w-full">
 						<ResponsiveContainer width="100%" height="100%">
-							<BarChart data={revenueLastSixMonths} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+							<BarChart data={finalRevenue} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
 								<CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-								<XAxis dataKey="month" tick={{ fill: '#4b5563', fontSize: 12 }} axisLine={{ stroke: '#d1d5db' }} tickLine={false} />
+								<XAxis dataKey="name" tick={{ fill: '#4b5563', fontSize: 12 }} axisLine={{ stroke: '#d1d5db' }} tickLine={false} />
 								<YAxis
 									tick={{ fill: '#4b5563', fontSize: 12 }}
 									axisLine={false}
@@ -70,9 +109,9 @@ export default function DashboardCharts() {
 										backgroundColor: '#ffffff',
 										color: '#111827',
 									}}
-									formatter={(value: number) => [`$${value.toLocaleString()}`, 'Ingresos']}
+									formatter={(value: unknown) => [`$${Number(value).toLocaleString()}`, 'Ingresos']}
 								/>
-								<Bar dataKey="revenue" fill="#111827" radius={[8, 8, 0, 0]} maxBarSize={42} />
+								<Bar dataKey="total" fill="#111827" radius={[8, 8, 0, 0]} maxBarSize={42} />
 							</BarChart>
 						</ResponsiveContainer>
 					</div>
@@ -89,9 +128,9 @@ export default function DashboardCharts() {
 
 					<div className="h-72 w-full">
 						<ResponsiveContainer width="100%" height="100%">
-							<LineChart data={sessionsLastWeek} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+							<LineChart data={finalSessions} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
 								<CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-								<XAxis dataKey="day" tick={{ fill: '#4b5563', fontSize: 12 }} axisLine={{ stroke: '#d1d5db' }} tickLine={false} />
+								<XAxis dataKey="name" tick={{ fill: '#4b5563', fontSize: 12 }} axisLine={{ stroke: '#d1d5db' }} tickLine={false} />
 								<YAxis tick={{ fill: '#4b5563', fontSize: 12 }} axisLine={false} tickLine={false} />
 								<Tooltip
 									cursor={{ stroke: '#9ca3af', strokeWidth: 1 }}
@@ -101,11 +140,11 @@ export default function DashboardCharts() {
 										backgroundColor: '#ffffff',
 										color: '#111827',
 									}}
-									formatter={(value: number) => [value.toLocaleString(), 'Sesiones']}
+									formatter={(value: unknown) => [Number(value).toLocaleString(), 'Sesiones']}
 								/>
 								<Line
 									type="monotone"
-									dataKey="sessions"
+									dataKey="total"
 									stroke="#1f2937"
 									strokeWidth={3}
 									dot={{ r: 4, fill: '#111827' }}

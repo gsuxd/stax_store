@@ -37,7 +37,7 @@ export const brandSchema = z.object({
 export type BrandFormValues = z.infer<typeof brandSchema>;
 
 export const variantSchema = z.object({
-  name: z.string().min(2, "Mínimo 2 caracteres"),
+  name: z.string().min(1, "Nombre requerido"),
   sku: z.string().min(3, "Mínimo 3 caracteres"),
   attributes: z.record(z.string(), z.string()).optional().default({}),
   stock: z.coerce.number().int("Debe ser un número entero").min(0, "Mínimo 0"),
@@ -54,6 +54,7 @@ export const productSchema = z.object({
   brand_id: z.string().uuid("Seleccione una marca válida"),
   categories: z.array(z.string()).min(1, "Seleccione al menos una categoría"),
   images: z.any().optional(),
+  specifications: z.record(z.string(), z.string()).optional().default({}),
   variants: z.array(variantSchema).min(1, "Debe tener al menos una variante"),
 });
 
