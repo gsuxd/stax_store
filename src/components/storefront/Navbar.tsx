@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
   ChevronDown,
@@ -35,10 +35,13 @@ function normalizeIconClass(value: string | null) {
 }
 
 export default function Navbar({ categories }: NavbarProps) {
-  const cartItemsCount = useCartStore((state) => state.items.length)
+  const cartItems = useCartStore((state) => state.items)
+  const cartItemsCount = cartItems.length
   const [currency, setCurrency] = useState<'USD' | 'Bs'>('USD')
   const [openCurrency, setOpenCurrency] = useState(false)
   const [openProfile, setOpenProfile] = useState(false)
+  const [openCart, setOpenCart] = useState(false)
+  const cartMenuRef = useRef<HTMLDivElement | null>(null)
   const {
     searchQuery,
     setSearchQuery,
@@ -56,6 +59,38 @@ export default function Navbar({ categories }: NavbarProps) {
   const activeCategoryId = searchParams.get('category')
 
   const authorizedCategories = [...categories].sort((left, right) => (left.navbar_index ?? 0) - (right.navbar_index ?? 0))
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (cartMenuRef.current && !cartMenuRef.current.contains(event.target as Node)) {
+        setOpenCart(false)
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpenCart(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [])
+
+  function formatCartMoney(value: number) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 2,
+    }).format(value)
+  }
+
+  const cartPreviewItems = cartItems.slice(0, 3)
 
   return (
     <header className="sticky top-0 z-50 border-b border-(--border) bg-white shadow-(--shadow-sm)">
@@ -146,7 +181,9 @@ export default function Navbar({ categories }: NavbarProps) {
                 setOpenCurrency((prev) => !prev)
                 setOpenProfile(false)
               }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] px-2 text-sm font-medium text-(--text-2) transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
+              className="inline-flex
+              h-10 items-center gap-1.5 rounded-[10px]
+              px-2 text-sm font-medium text-(--text-2) transition duration-200 hover:bg-(--primary-light) hover:text-(--primary)"
             >
               {currency}
               <ChevronDown className="h-4 w-4" />
@@ -160,7 +197,7 @@ export default function Navbar({ categories }: NavbarProps) {
                     setCurrency('USD')
                     setOpenCurrency(false)
                   }}
-                  className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)"
+                  className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--primary-light)/35 hover:text-(--primary)"
                 >
                   USD
                 </button>
@@ -170,7 +207,7 @@ export default function Navbar({ categories }: NavbarProps) {
                     setCurrency('Bs')
                     setOpenCurrency(false)
                   }}
-                  className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)"
+                  className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--primary-light)/35 hover:text-(--primary)"
                 >
                   Bs
                 </button>
@@ -180,17 +217,82 @@ export default function Navbar({ categories }: NavbarProps) {
 
           <div className="hidden h-8 w-px bg-(--border) sm:block" />
 
-          <Link
-            href="/cart"
-            className="relative inline-flex h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] px-3 text-[11px] font-medium text-[#303030] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
-            aria-label="Carrito"
-          >
-            <ShoppingCart className="h-4.5 w-4.5" />
-            <span>Carrito</span>
-            <span className="absolute right-0 top-0 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-(--primary) px-1 text-[10px] font-extrabold leading-none text-white">
-              {cartItemsCount}
-            </span>
-          </Link>
+          <div ref={cartMenuRef} className="relative">
+            <Link
+              href="/cart"
+              className="relative inline-flex h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] px-3 text-[11px] font-medium text-[#303030] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary) md:hidden"
+              aria-label="Carrito"
+            >
+              <ShoppingCart className="h-4.5 w-4.5" />
+              <span>Carrito</span>
+              <span className="absolute right-0 top-0 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-(--primary) px-1 text-[10px] font-extrabold leading-none text-white">
+                {cartItemsCount}
+              </span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                setOpenCart((prev) => !prev)
+                setOpenCurrency(false)
+                setOpenProfile(false)
+              }}
+              className="relative hidden h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] px-3 text-[11px] font-medium text-[#303030] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary) md:inline-flex"
+              aria-label="Carrito"
+              aria-expanded={openCart}
+              aria-haspopup="dialog"
+            >
+              <ShoppingCart className="h-4.5 w-4.5" />
+              <span>Carrito</span>
+              <span className="absolute right-0 top-0 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-(--primary) px-1 text-[10px] font-extrabold leading-none text-white">
+                {cartItemsCount}
+              </span>
+            </button>
+
+            {openCart ? (
+              <div className="absolute right-0 top-full z-50 mt-2 w-[320px] overflow-hidden rounded-[18px] border border-(--border) bg-white shadow-[0_24px_60px_rgba(15,23,42,0.18)]">
+                <div className="border-b border-[#EAEAEA] px-4 py-3">
+                  <h2 className="text-sm font-bold text-[#1C1C1C]">Tu carrito</h2>
+                </div>
+
+                {cartItemsCount > 0 ? (
+                  <div className="divide-y divide-[#EAEAEA]">
+                    {cartPreviewItems.map((item) => (
+                      <div key={item.id} className="flex items-center gap-3 px-4 py-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F4FB] text-[#0047AB]">
+                          <ShoppingBag className="h-4.5 w-4.5" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[#1C1C1C]">{item.name}</p>
+                          <p className="text-sm font-bold text-[#6B7280]">{formatCartMoney(Number(item.price_usd))}</p>
+                        </div>
+                      </div>
+                    ))}
+
+                    {cartItemsCount > cartPreviewItems.length ? (
+                      <div className="px-4 pb-3 text-xs font-semibold text-[#6B7280]">
+                        +{cartItemsCount - cartPreviewItems.length} productos más
+                      </div>
+                    ) : null}
+                  </div>
+                ) : (
+                  <div className="px-4 py-5 text-sm text-[#6B7280]">
+                    Tu carrito está vacío.
+                  </div>
+                )}
+
+                <div className="border-t border-[#EAEAEA] p-4">
+                  <Link
+                    href="/cart"
+                    onClick={() => setOpenCart(false)}
+                    className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-(--primary) px-4 text-sm font-semibold text-white transition duration-200 hover:bg-(--primary-dark)"
+                  >
+                    Ver carrito completo
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           <div className="relative">
             <button

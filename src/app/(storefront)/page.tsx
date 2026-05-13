@@ -1,9 +1,11 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
 import ProductCard from '@/components/storefront/ProductCard'
 import PromotionBanners from '@/components/storefront/PromotionBanners'
 import PromotionCards from '@/components/storefront/PromotionCards'
 import { createClient } from '@/lib/supabase/server'
-import { Bike, Flower2, Gift, HeartPulse, House, MessageCircle, ShieldCheck, Sparkles, ShoppingBag, Baby, Droplets } from 'lucide-react'
+import { getStorefrontCategoryCards } from '@/lib/storefront/categories'
+import { MessageCircle } from 'lucide-react'
 
 function PromotionBannersFallback() {
   return (
@@ -28,10 +30,15 @@ function PromotionCardsFallback() {
 export default async function StorefrontPage() {
   const supabase = await createClient()
 
-  const { data: products, error } = await supabase
-    .from('product')
-    .select('*')
-    .eq('is_published', true)
+  const [productsRes, categories] = await Promise.all([
+    supabase
+      .from('product')
+      .select('*')
+      .eq('is_published', true),
+    getStorefrontCategoryCards(),
+  ])
+
+  const { data: products, error } = productsRes
 
   if (error) {
     return (
@@ -43,18 +50,6 @@ export default async function StorefrontPage() {
 
   const publishedProducts = products ?? []
   const recentProducts = [...publishedProducts].reverse().slice(0, 4)
-  const categories = [
-    { name: 'Ropa', count: '+1,200 productos', icon: 'ri-shopping-bag-line', is_featured: true },
-    { name: 'Belleza', count: '+850 productos', icon: 'ri-sparkling-line', is_featured: true },
-    { name: 'Hogar', count: '+960 productos', icon: 'ri-home-4-line', is_featured: false },
-    { name: 'Bebes', count: '+430 productos', icon: 'ri-baby-line', is_featured: false },
-    { name: 'Deportes', count: '+720 productos', icon: 'ri-bike-line', is_featured: false },
-    { name: 'Mascotas', count: '+310 productos', icon: 'ri-heart-pulse-line', is_featured: false },
-    { name: 'Bienestar', count: '+540 productos', icon: 'ri-flower-line', is_featured: false },
-    { name: 'Regalos', count: '+280 productos', icon: 'ri-gift-line', is_featured: false },
-    { name: 'Calzado', count: '+680 productos', icon: 'ri-shield-check-line', is_featured: false },
-    { name: 'Cuidado personal', count: '+490 productos', icon: 'ri-droplet-line', is_featured: false },
-  ]
 
   return (
     <section>
@@ -79,24 +74,23 @@ export default async function StorefrontPage() {
           <h2 className="relative pl-3 text-[1.45rem] font-black tracking-[-0.035em] text-[#101010] before:absolute before:left-0 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-full before:bg-(--primary)">
             Explorar categorías
           </h2>
-          <button type="button" className="text-sm font-semibold text-(--primary)">Ver todo ›</button>
+          <button type="button" className="text-sm font-semibold text-(--primary)">
+            Ver todo ›
+          </button>
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-3">
           {categories.map((category) => (
-            <button
+            <Link
               key={category.name}
-              type="button"
-              className="stx-hover-card group flex flex-col items-center gap-2 rounded-2xl border border-(--border) bg-white px-3 py-5 text-center"
+              href={`/listing?category=${encodeURIComponent(category.id)}`}
+              className="stx-hover-card cat-card group flex flex-col items-center gap-2 rounded-2xl border border-(--border) bg-white px-3 py-5 text-center hover:border-(--primary) hover:bg-(--primary-light) transition-colors duration-200"
             >
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-(--bg) text-[#343434] transition duration-300 group-hover:scale-[1.18] group-hover:-rotate-6">
-                <i className={`${category.icon} text-lg`} aria-hidden />
+              <span className="icon-span inline-flex h-10 w-10 items-center justify-center rounded-full bg-(--bg) text-[#343434]">
+                <i className={`${category.icon} text-lg cat-emoji`} aria-hidden />
               </span>
               <span className="mt-2 text-sm font-semibold text-[#111827]">{category.name}</span>
               <span className="text-[11px] leading-4 text-[#8A8A8A]">{category.count}</span>
-              {category.is_featured ? (
-                <span className="mt-2 rounded-full bg-[#FFF6E5] px-2 py-1 text-[11px] font-semibold text-[#A16207]">Destacado</span>
-              ) : null}
-            </button>
+            </Link>
           ))}
         </div>
       </section>
@@ -113,7 +107,9 @@ export default async function StorefrontPage() {
       <section className="mx-auto mt-10 w-full max-w-7xl px-5">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-[1.45rem] font-black tracking-[-0.035em] text-[#101010]">Lo más vendido</h2>
-          <button type="button" className="text-sm font-semibold text-(--primary)">Ver todo ›</button>
+          <button type="button" className="text-sm font-semibold text-(--primary)">
+            Ver todo ›
+          </button>
         </div>
         {publishedProducts.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -144,7 +140,9 @@ export default async function StorefrontPage() {
       <section className="mx-auto mt-9 w-full max-w-7xl px-5">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-[1.45rem] font-black tracking-[-0.035em] text-[#101010]">Vistos recientemente</h2>
-          <button type="button" className="text-sm font-semibold text-(--primary)">Ver historial ›</button>
+          <button type="button" className="text-sm font-semibold text-(--primary)">
+            Ver historial ›
+          </button>
         </div>
         {recentProducts.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

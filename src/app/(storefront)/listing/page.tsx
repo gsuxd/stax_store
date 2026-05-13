@@ -50,6 +50,18 @@ function parseListingParams(searchParams: ListingSearchParams): {
   return { initialFilters, initialPage }
 }
 
+function buildListingKey(initialFilters: Partial<ProductSearchFilters>, initialPage: number) {
+  return JSON.stringify({
+    query: initialFilters.query ?? "",
+    categoryIds: initialFilters.categoryIds ?? [],
+    brandId: initialFilters.brandId ?? null,
+    minPrice: initialFilters.minPrice ?? null,
+    maxPrice: initialFilters.maxPrice ?? null,
+    sortBy: initialFilters.sortBy ?? "relevance",
+    page: initialPage,
+  })
+}
+
 export async function generateMetadata({
   searchParams,
 }: {
@@ -77,6 +89,7 @@ export default async function ListingPage({
   ])
 
   const { initialFilters, initialPage } = parseListingParams(resolvedSearchParams)
+  const listingKey = buildListingKey(initialFilters, initialPage)
 
   const [categoriesResult, brandsResult] = await Promise.all([
     supabase
@@ -101,6 +114,7 @@ export default async function ListingPage({
 
   return (
     <ProductListingClient
+      key={listingKey}
       categories={(categoriesResult.data ?? []).map((category) => ({ id: category.id, name: category.name }))}
       brands={(brandsResult.data ?? []).map((brand) => ({ id: brand.id, name: brand.name }))}
       initialFilters={initialFilters}
