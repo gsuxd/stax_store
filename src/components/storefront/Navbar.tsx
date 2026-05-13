@@ -15,6 +15,8 @@ import {
 } from 'lucide-react'
 import useNavbarProductSearch from '@/hooks/useNavbarProductSearch'
 import { useCartStore } from '@/store/cartStore'
+import { useCurrencyStore } from '@/store/currencyStore'
+import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
 
 type NavbarCategory = {
   id: string
@@ -37,7 +39,9 @@ function normalizeIconClass(value: string | null) {
 export default function Navbar({ categories }: NavbarProps) {
   const cartItems = useCartStore((state) => state.items)
   const cartItemsCount = cartItems.length
-  const [currency, setCurrency] = useState<'USD' | 'Bs'>('USD')
+  const currency = useCurrencyStore((s) => s.currency)
+  const setCurrency = useCurrencyStore((s) => s.setCurrency)
+  const { formatPrice } = useCurrencyDisplay()
   const [openCurrency, setOpenCurrency] = useState(false)
   const [openProfile, setOpenProfile] = useState(false)
   const [openCart, setOpenCart] = useState(false)
@@ -81,14 +85,6 @@ export default function Navbar({ categories }: NavbarProps) {
       document.removeEventListener('keydown', handleEscape)
     }
   }, [])
-
-  function formatCartMoney(value: number) {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 2,
-    }).format(value)
-  }
 
   const cartPreviewItems = cartItems.slice(0, 3)
 
@@ -147,12 +143,8 @@ export default function Navbar({ categories }: NavbarProps) {
                         className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition duration-200 hover:bg-[#f8fafc]"
                       >
                         <span className="line-clamp-1 font-medium text-[#1C1C1C]">{product.name}</span>
-                        <span className="shrink-0 text-xs font-semibold text-[#8A8A8A]">
-                          {new Intl.NumberFormat('es-VE', {
-                            style: 'currency',
-                            currency: 'USD',
-                            maximumFractionDigits: 2,
-                          }).format(Number(product.price_usd))}
+                      <span className="shrink-0 text-xs font-semibold text-[#8A8A8A]">
+                          {formatPrice(Number(product.price_usd))}
                         </span>
                       </Link>
                     </li>
@@ -161,7 +153,7 @@ export default function Navbar({ categories }: NavbarProps) {
               ) : (
                 <p className="px-4 py-3 text-sm text-(--text-2)">No encontramos productos.</p>
               )}
-
+ 
               <button
                 type="button"
                 onClick={handleSearch}
@@ -264,7 +256,7 @@ export default function Navbar({ categories }: NavbarProps) {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-[#1C1C1C]">{item.name}</p>
-                          <p className="text-sm font-bold text-[#6B7280]">{formatCartMoney(Number(item.price_usd))}</p>
+                          <p className="text-sm font-bold text-[#6B7280]">{formatPrice(Number(item.price_usd))}</p>
                         </div>
                       </div>
                     ))}
@@ -365,12 +357,8 @@ export default function Navbar({ categories }: NavbarProps) {
                       className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition duration-200 hover:bg-[#f8fafc]"
                     >
                       <span className="line-clamp-1 font-medium text-[#1C1C1C]">{product.name}</span>
-                      <span className="shrink-0 text-xs font-semibold text-[#8A8A8A]">
-                        {new Intl.NumberFormat('es-VE', {
-                          style: 'currency',
-                          currency: 'USD',
-                          maximumFractionDigits: 2,
-                        }).format(Number(product.price_usd))}
+                  <span className="shrink-0 text-xs font-semibold text-[#8A8A8A]">
+                        {formatPrice(Number(product.price_usd))}
                       </span>
                     </Link>
                   </li>
@@ -379,7 +367,7 @@ export default function Navbar({ categories }: NavbarProps) {
             ) : (
               <p className="px-4 py-3 text-sm text-(--text-2)">No encontramos productos.</p>
             )}
-
+ 
             <button
               type="button"
               onClick={handleSearch}

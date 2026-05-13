@@ -6,6 +6,7 @@ import { Heart, ShoppingBag, Star } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import { Database } from '@/types/database.types'
 import supabaseLoader from '@/lib/supabase/image-loader'
+import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
 
 type Product = Database['public']['Tables']['product']['Row']
 type ProductWithComparePrice = Product & {
@@ -16,17 +17,10 @@ type ProductWithComparePrice = Product & {
 interface ProductCardProps {
   product: Product
 }
-
-function toCurrency(value: number) {
-  return new Intl.NumberFormat('es-VE', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 2,
-  }).format(value)
-}
-
+ 
 export default function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem)
+  const { formatPrice } = useCurrencyDisplay()
 
   const withOptionalPrice = product as ProductWithComparePrice
   const currentPrice = Number(product.price_usd)
@@ -93,9 +87,9 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         <div className="mt-3 flex items-end gap-2">
           {originalPrice ? (
-            <span className="text-sm text-[#9ca3af] line-through">{toCurrency(originalPrice)}</span>
-          ) : null}
-          <span className="text-xl font-black text-[#111827]">{toCurrency(currentPrice)}</span>
+              <span className="text-sm text-[#9ca3af] line-through">{formatPrice(originalPrice)}</span>
+            ) : null}
+            <span className="text-xl font-black text-[#111827]">{formatPrice(currentPrice)}</span>
         </div>
 
         <button

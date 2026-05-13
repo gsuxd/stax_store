@@ -3,19 +3,13 @@
 import Link from 'next/link'
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
-
-function money(value: number) {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 2,
-  }).format(value)
-}
+import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
 
 export default function CartView() {
   const items = useCartStore((state) => state.items)
   const removeItem = useCartStore((state) => state.removeItem)
   const updateQuantity = useCartStore((state) => state.updateQuantity)
+  const { formatPrice } = useCurrencyDisplay()
 
   const subtotal = items.reduce((sum, item) => sum + Number(item.price_usd) * item.cartQuantity, 0)
   const iva = subtotal * 0.16
@@ -68,7 +62,7 @@ export default function CartView() {
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wide text-[#0047AB]">{item.sku}</p>
                     <h3 className="mt-1 text-sm font-semibold text-[#1C1C1C]">{item.name}</h3>
-                    <p className="mt-1 text-sm font-black text-[#1C1C1C]">{money(Number(item.price_usd))}</p>
+                    <p className="mt-1 text-sm font-black text-[#1C1C1C]">{formatPrice(Number(item.price_usd))}</p>
                   </div>
 
                   <div className="flex flex-col items-end gap-3">
@@ -111,16 +105,16 @@ export default function CartView() {
           <div className="mt-4 space-y-2 text-sm">
             <div className="flex items-center justify-between text-[#4A4A4A]">
               <span>Subtotal</span>
-              <span className="font-semibold">{money(subtotal)}</span>
+              <span className="font-semibold">{formatPrice(subtotal)}</span>
             </div>
             <div className="flex items-center justify-between text-[#4A4A4A]">
               <span>Impuestos (IVA 16%)</span>
-              <span className="font-semibold">{money(iva)}</span>
+              <span className="font-semibold">{formatPrice(iva)}</span>
             </div>
             <div className="mt-2 border-t border-[#E8E8E8] pt-2">
               <div className="flex items-center justify-between text-[#1C1C1C]">
                 <span className="font-bold">Total</span>
-                <span className="text-lg font-black">{money(total)}</span>
+                <span className="text-lg font-black">{formatPrice(total)}</span>
               </div>
             </div>
           </div>

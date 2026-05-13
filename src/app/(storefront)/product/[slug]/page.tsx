@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { CheckCircle2, ShieldCheck, Star } from 'lucide-react'
 import ProductCard from '@/components/storefront/ProductCard'
 import ProductActions from '@/components/storefront/ProductActions'
+import PriceDisplay from '@/components/storefront/PriceDisplay'
 import { createClient } from '@/lib/supabase/server'
 
 export default async function ProductDetailPage({
@@ -69,13 +70,7 @@ export default async function ProductDetailPage({
             <span>4.8 (312 reseñas)</span>
           </div>
 
-          <p className="mt-4 text-4xl font-black text-[#1C1C1C]">
-            {new Intl.NumberFormat('en-US', {
-              style: 'currency',
-              currency: 'USD',
-              maximumFractionDigits: 2,
-            }).format(Number(product.price_usd))}
-          </p>
+          <PriceDisplay priceUsd={Number(product.price_usd)} className="mt-4 text-4xl font-black text-[#1C1C1C]" />
 
           <p className="mt-3 text-sm text-[#4A4A4A]">
             {product.description ?? 'Producto premium seleccionado para tu estilo de vida.'}
