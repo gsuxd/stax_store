@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { CheckCircle2, ShieldCheck, Star } from 'lucide-react'
 import ProductCard from '@/components/storefront/ProductCard'
-import ProductActions from '@/components/storefront/ProductActions'
-import PriceDisplay from '@/components/storefront/PriceDisplay'
+import ProductGallery from '@/components/storefront/ProductGallery'
+import ProductInfoClient from '@/components/storefront/ProductInfoClient'
+import ProductCharacteristics from '@/components/storefront/ProductCharacteristics'
+import ProductReviews from '@/components/storefront/ProductReviews'
 import { createClient } from '@/lib/supabase/server'
+import { DynamicVariant } from '@/components/storefront/DynamicVariantSelector'
 
 export default async function ProductDetailPage({
   params,
@@ -14,9 +16,16 @@ export default async function ProductDetailPage({
   const { slug } = await params
   const supabase = await createClient()
 
+  // 1. Obtener producto base con marca y categorías
   const { data: product } = await supabase
     .from('product')
-    .select('*')
+    .select(`
+      *,
+      brand (*),
+      product_category (
+        category (*)
+      )
+    `)
     .eq('slug', slug)
     .eq('is_published', true)
     .maybeSingle()
@@ -25,77 +34,114 @@ export default async function ProductDetailPage({
     notFound()
   }
 
-  const { data: related } = await supabase
-    .from('product')
-    .select('*')
-    .eq('is_published', true)
-    .neq('id', product.id)
-    .limit(4)
+  // 2. Preparar IDs para consultas paralelas
+  const brandId = product.brand_id
+  const categoryIds = product.product_category?.map((pc: any) => pc.category_id) || []
+
+  // 3. Consultas paralelas: Imágenes, Variantes, Relacionados y Promociones
+  const [imagesRes, variantsRes, relatedRes, promotionsRes] = await Promise.all([
+    supabase
+      .from('product_image')
+      .select('*')
+      .eq('product_id', product.id)
+      .order('display_order'),
+    supabase
+      .from('product_variant')
+      .select('*')
+      .eq('product_id', product.id),
+    supabase
+      .from('product')
+      .select('*')
+      .eq('is_published', true)
+      .neq('id', product.id)
+      .limit(4),
+    supabase
+      .from('promotion')
+      .select('*')
+      .eq('is_active', true)
+      .or(`target_id.eq.${product.id},target_id.in.(${categoryIds.join(',')}),target_id.eq.${brandId}`)
+  ])
+
+  // 4. Procesar resultados
+  const images = imagesRes.data || []
+  const variants = (variantsRes.data || []).map(v => ({
+    id: v.id,
+    name: v.name,
+    sku: v.sku,
+    stock: v.stock,
+    price_adjustment: v.price_adjustment,
+    attributes: v.attributes as Record<string, string> | null,
+  })) as DynamicVariant[]
+
+  // Tomar la primera promoción válida (si hay varias)
+  const activePromotion = (promotionsRes.data || []).length > 0 ? (promotionsRes.data || [])[0] : null
+
+  // Preparar galería de imágenes
+  const allImages = images.length > 0 
+    ? images.map(img => ({ id: img.id, image_url: img.image_url }))
+    : [{ id: 'main', image_url: product.image_url || '/placeholder.svg' }]
+
+  // Lógica de navegación (breadcrumbs) - usa la marca
+  const brandName = product.brand?.name
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-5 py-6">
-      <div className="mb-4 flex items-center gap-2 text-xs text-[#8A8A8A]">
-        <Link href="/" className="font-semibold text-[#0047AB]">
-          Inicio
-        </Link>
+    <section className="mx-auto w-full max-w-7xl px-5 py-8">
+      {/* Breadcrumbs */}
+      <nav className="mb-8 flex items-center gap-2 text-xs font-bold text-[#8A8A8A]">
+        <Link href="/" className="transition-colors hover:text-(--primary)">Inicio</Link>
         <span>›</span>
-        <Link href="/listing" className="font-semibold text-[#0047AB]">
-          Productos
-        </Link>
-        <span>›</span>
-        <span>{product.name}</span>
-      </div>
+        {brandName && (
+          <>
+            <Link href={`/listing?brand=${product.brand_id}`} className="transition-colors hover:text-(--primary)">
+              {brandName}
+            </Link>
+            <span>›</span>
+          </>
+        )}
+        <span className="text-[#111827]">{product.name}</span>
+      </nav>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="stx-hover-lift rounded-2xl border border-[#D3D3D3] bg-white p-5">
-          <div className="flex aspect-square items-center justify-center rounded-2xl bg-[#F4F4F4] text-[#9CA3AF] transition duration-300 hover:bg-[#eef4ff] hover:shadow-[0_12px_28px_rgba(0,71,171,0.08)]">
-            <ShieldCheck className="h-16 w-16" />
+      <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+        {/* Columna Izquierda: Galería y Detalles */}
+        <div className="flex flex-col gap-8">
+          <ProductGallery images={allImages} />
+          
+          <div className="hidden lg:block">
+            <ProductCharacteristics specifications={product.specifications} />
+            <ProductReviews />
           </div>
         </div>
 
-        <div className="stx-hover-lift rounded-2xl border border-[#D3D3D3] bg-white p-5">
-          <p className="text-xs font-bold uppercase tracking-wide text-[#0047AB]">SKU: {product.sku}</p>
-          <h1 style={{ fontFamily: 'var(--font-display)' }} className="mt-2 text-3xl font-black leading-tight text-[#1C1C1C]">
-            {product.name}
-          </h1>
-
-          <div className="mt-3 inline-flex items-center gap-1 text-sm text-[#6B7280]">
-            <span className="inline-flex text-[#F5A623]">
-              <Star className="h-4 w-4 fill-current" />
-              <Star className="h-4 w-4 fill-current" />
-              <Star className="h-4 w-4 fill-current" />
-              <Star className="h-4 w-4 fill-current" />
-              <Star className="h-4 w-4 fill-current" />
-            </span>
-            <span>4.8 (312 reseñas)</span>
-          </div>
-
-          <PriceDisplay priceUsd={Number(product.price_usd)} className="mt-4 text-4xl font-black text-[#1C1C1C]" />
-
-          <p className="mt-3 text-sm text-[#4A4A4A]">
-            {product.description ?? 'Producto premium seleccionado para tu estilo de vida.'}
-          </p>
-
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#E8F8EE] px-3 py-1 text-xs font-semibold text-[#27AE60]">
-            <CheckCircle2 className="h-3.5 w-3.5" /> En stock
-          </div>
-
-          <div className="mt-5">
-            <ProductActions product={product} />
+        {/* Columna Derecha: Información y Compra */}
+        <div className="lg:sticky lg:top-24 h-fit">
+          <ProductInfoClient 
+            product={product as any} 
+            brand={product.brand as any} 
+            variants={variants} 
+            promotion={activePromotion as any}
+          />
+          
+          {/* Detalles para Móvil */}
+          <div className="mt-10 lg:hidden">
+            <ProductCharacteristics specifications={product.specifications} />
+            <ProductReviews />
           </div>
         </div>
       </div>
 
-      <section className="mt-10">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-black text-[#1C1C1C]">Tambien te puede gustar</h2>
-          <Link href="/listing" className="text-sm font-semibold text-[#0047AB] transition duration-200 hover:text-[#191970]">
+      {/* Productos Relacionados */}
+      <section className="mt-20">
+        <div className="mb-6 flex items-center justify-between">
+          <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-black tracking-tight text-[#111827]">
+            También te puede gustar
+          </h2>
+          <Link href="/listing" className="text-sm font-bold text-(--primary) hover:underline">
             Ver todo ›
           </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {(related ?? []).map((item) => (
+          {(relatedRes.data ?? []).map((item) => (
             <ProductCard key={item.id} product={item} />
           ))}
         </div>

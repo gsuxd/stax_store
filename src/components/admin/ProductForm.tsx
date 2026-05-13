@@ -400,6 +400,32 @@ export default function ProductForm({
         );
       }
 
+      // Guardar imágenes en product_image
+      if (isEdit) {
+        await supabase
+          .from("product_image")
+          .delete()
+          .eq("product_id", insertedProductId);
+      }
+
+      if (finalImagesArray.length > 0) {
+        const imageRows = finalImagesArray.map((url, i) => ({
+          product_id: insertedProductId,
+          image_url: url,
+          display_order: i,
+        }));
+
+        const { error: imageError } = await supabase
+          .from("product_image")
+          .insert(imageRows);
+
+        if (imageError) {
+          throw new Error(
+            `No se pudo guardar las imágenes: ${imageError.message}`,
+          );
+        }
+      }
+
       if (!isEdit) reset();
       setNewFiles([]);
       router.refresh();

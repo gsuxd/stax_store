@@ -10,7 +10,7 @@ export function formatCurrency(amount: number, currency: 'USD' | 'VEF', rate: nu
     return new Intl.NumberFormat('es-VE', {
       style: 'currency',
       currency: 'VES', // ISO code for Bolivares
-    }).format(amountVef).replace('VES', 'Bs.')
+    }).format(amountVef).replace('.S', '.')
   }
 
   return new Intl.NumberFormat('en-US', {

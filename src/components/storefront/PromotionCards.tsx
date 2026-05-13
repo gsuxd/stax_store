@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { getPromotionCards } from "@/actions/promotions"
+import supabaseLoader from "@/lib/supabase/image-loader"
 
 type PromotionCardType = "discount" | "brand" | "category"
 
@@ -170,12 +171,14 @@ export default async function PromotionCards() {
               key={card.id}
               className="stx-hover-lift group relative isolate overflow-hidden rounded-3xl border border-[#e6eef8] transition duration-300 flex items-stretch bg-white shadow-sm"
             >
-              {/* Background image with focal crop */}
-              <div
-                className="absolute inset-0 bg-cover bg-no-repeat"
-                style={{ backgroundImage: `url(${card.image_url})`, backgroundPosition: 'center right', backgroundSize: 'cover' }}
+              <Image
+                src={card.image_url}
+                alt={card.title}
+                fill
+                loader={supabaseLoader}
+                sizes="25vw"
+                className="object-cover object-right"
               />
-              {/* Dark overlay for stronger visual effect and contrast */}
               <div className="absolute inset-0 bg-linear-to-r from-[#021329]/75 via-[#031a35]/55 to-[#042042]/35 pointer-events-none" />
 
               <div className="relative z-10 flex w-full flex-col justify-center gap-4 p-5">

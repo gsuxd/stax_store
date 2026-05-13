@@ -1,71 +1,122 @@
 'use client'
 
-import Link from 'next/link'
-import { Heart, Minus, Plus, ShoppingCart, Zap } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { Heart, Minus, Plus, ShoppingCart, Zap, AlertTriangle } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import { Database } from '@/types/database.types'
+import { DynamicVariant } from './DynamicVariantSelector'
 
 type Product = Database['public']['Tables']['product']['Row']
 
 interface ProductActionsProps {
   product: Product
+  selectedVariant: DynamicVariant | null
 }
 
-export default function ProductActions({ product }: ProductActionsProps) {
+export default function ProductActions({ product, selectedVariant }: ProductActionsProps) {
   const [qty, setQty] = useState(1)
   const [liked, setLiked] = useState(false)
   const addItem = useCartStore((state) => state.addItem)
 
+  const currentStock = selectedVariant ? selectedVariant.stock : 0
+  const isOutOfStock = selectedVariant ? selectedVariant.stock <= 0 : true
+  const isLowStock = currentStock > 0 && currentStock <= 5
+
+  // Reset qty if it exceeds new stock when variant changes
+  useEffect(() => {
+    if (selectedVariant) {
+      if (qty > currentStock && currentStock > 0) {
+        setQty(currentStock)
+      } else if (isOutOfStock && qty !== 1) {
+        setQty(1)
+      }
+    }
+    // We intentionally exclude 'qty' from dependencies to avoid cascading renders.
+    // The adjustment only needs to happen when the variant or its stock changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedVariant?.id, currentStock, isOutOfStock])
+
+  const handleAddCart = () => {
+    if (selectedVariant && !isOutOfStock) {
+      addItem(product, qty)
+      // Opcional: feedback visual de éxito
+    }
+  }
+
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex items-center overflow-hidden rounded-xl border border-[#D3D3D3] bg-white">
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        {/* Quantity Selector */}
+        <div className="inline-flex items-center overflow-hidden rounded-2xl border-2 border-(--border) bg-white">
           <button
             type="button"
+            disabled={isOutOfStock || qty <= 1}
             onClick={() => setQty((prev) => Math.max(1, prev - 1))}
-            className="inline-flex h-10 w-10 items-center justify-center text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
+            className="inline-flex h-11 w-11 items-center justify-center text-[#4A4A4A] transition-colors hover:bg-[#F9FAFB] disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <Minus className="h-4 w-4" />
           </button>
-          <span className="inline-flex h-10 min-w-10 items-center justify-center px-3 text-sm font-bold text-[#1C1C1C]">
-            {qty}
+          <span className="inline-flex h-11 min-w-12 items-center justify-center px-2 text-sm font-black text-[#111827]">
+            {isOutOfStock ? 0 : qty}
           </span>
           <button
             type="button"
-            onClick={() => setQty((prev) => Math.min(10, prev + 1))}
-            className="inline-flex h-10 w-10 items-center justify-center text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
+            disabled={isOutOfStock || qty >= currentStock}
+            onClick={() => setQty((prev) => Math.min(currentStock, prev + 1))}
+            className="inline-flex h-11 w-11 items-center justify-center text-[#4A4A4A] transition-colors hover:bg-[#F9FAFB] disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <Plus className="h-4 w-4" />
           </button>
         </div>
 
+        {/* Stock Status */}
+        {selectedVariant && (
+          <div className="flex items-center gap-1.5 text-xs font-bold">
+            {isOutOfStock ? (
+              <span className="text-[#EF4444] bg-[#FEE2E2] px-2 py-1 rounded-md">Agotado</span>
+            ) : isLowStock ? (
+              <span className="flex items-center gap-1.5 text-[#F59E0B]">
+                <AlertTriangle className="h-4 w-4" />
+                Solo quedan {currentStock} unidades
+              </span>
+            ) : (
+              <span className="text-[#10B981] bg-[#E1FCEF] px-2 py-1 rounded-md">Disponible</span>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-3">
         <button
           type="button"
-          onClick={() => {
-            addItem(product, qty)
-            setQty(1)
-          }}
-          className="stx-btn-primary h-11 gap-2 px-5 text-sm"
+          disabled={!selectedVariant || isOutOfStock}
+          onClick={handleAddCart}
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-(--primary) text-sm font-bold text-white shadow-sm transition-all hover:bg-(--primary-dark) disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed"
         >
-          <ShoppingCart className="h-4 w-4" /> Agregar al carrito
+          <ShoppingCart className="h-4 w-4" />
+          Agregar al carrito
         </button>
 
         <button
           type="button"
           onClick={() => setLiked((prev) => !prev)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#D3D3D3] bg-white text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
+          className={"flex h-12 w-12 items-center justify-center rounded-full border-2 transition-all " + (liked 
+              ? "border-(--primary) bg-(--primary-light) text-(--primary)" 
+              : "border-(--border) bg-white text-[#4B5563] hover:border-(--primary) hover:text-(--primary)"
+          )}
         >
-          <Heart className={`h-4 w-4 ${liked ? 'fill-current text-[#0047AB]' : ''}`} />
+          <Heart className={"h-5 w-5 " + (liked && "fill-current")} />
         </button>
       </div>
 
-      <Link
-        href="/cart"
-        className="stx-hover-chip mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#0047AB] bg-white px-5 text-sm font-semibold text-(--primary)"
+      <button
+        type="button"
+        disabled={!selectedVariant || isOutOfStock}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-(--primary) bg-white text-sm font-bold text-(--primary) transition-all hover:bg-(--primary-light) disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed"
       >
-        <Zap className="h-4 w-4" /> Comprar ahora
-      </Link>
-    </>
+        <Zap className="h-4 w-4" />
+        Comprar ahora
+      </button>
+    </div>
   )
 }
