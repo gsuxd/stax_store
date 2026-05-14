@@ -8,9 +8,11 @@ import { GripVertical, Pencil, Percent, Plus, Tag, Trash2 } from 'lucide-react'
 import { deletePromotionBanner, deletePromotionCard, upsertPromotionBanner, upsertPromotionCard } from '@/actions/promotions'
 import BannerEditorModal from '@/components/admin/BannerEditorModal'
 import CardEditorModal from '@/components/admin/CardEditorModal'
-import type { PromotionBanner, PromotionCard } from '@/types/promotions'
+import PromotionOffersEditor from '@/components/admin/PromotionOffersEditor'
+import type { Promotion, PromotionBanner, PromotionCard, PromotionTargetOption } from '@/types/promotions'
+import Link from 'next/link'
 
-type PromotionTab = 'banners' | 'cards'
+type PromotionTab = 'banners' | 'cards' | 'offers'
 
 type ToastState = {
 	tone: 'success' | 'error'
@@ -20,6 +22,7 @@ type ToastState = {
 const tabLabels: Record<PromotionTab, string> = {
 	banners: 'Banners del Hero',
 	cards: 'Tarjetas de Promoción',
+	offers: 'Ofertas',
 }
 
 const PROMOTION_BUCKET = 'products'
@@ -380,10 +383,14 @@ function CardEditor({
 type PromotionsHubClientProps = {
 	banners: PromotionBanner[]
 	cards: PromotionCard[]
+	promotions: Promotion[]
+	products: PromotionTargetOption[]
+	categories: PromotionTargetOption[]
+	brands: PromotionTargetOption[]
 	loadError?: string | null
 }
 
-export default function PromotionsHubClient({ banners, cards, loadError = null }: PromotionsHubClientProps) {
+export default function PromotionsHubClient({ banners, cards, promotions, products, categories, brands, loadError = null }: PromotionsHubClientProps) {
 	const [activeTab, setActiveTab] = useState<PromotionTab>('banners')
 	const [toast, setToastState] = useState<ToastState | null>(null)
 	const [bannerItems, setBannerItems] = useState(banners)
@@ -442,10 +449,17 @@ export default function PromotionsHubClient({ banners, cards, loadError = null }
 						<p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Promociones</p>
 						<h2 style={{ fontFamily: 'var(--font-display)' }} className="mt-2 text-2xl font-black tracking-[-0.04em] text-[#111827] sm:text-3xl">Gestión de promociones</h2>
 						<p className="mt-3 max-w-2xl text-sm leading-6 text-[#6b7280]">Administra los banners principales y las tarjetas promocionales con edición en vivo, orden manual y acciones seguras.</p>
+						<p className="mt-3 max-w-2xl text-sm leading-6 text-[#6b7280]">Para cada oferta, recomendamos acompañarla con un banner o una card si quieres que tenga más visibilidad en la portada.</p>
 					</div>
 					<div className="rounded-full border border-[#d1d5db] bg-[#f8fafc] px-3 py-1 text-xs font-semibold text-[#111827]">
 						{banners.length} banners · {cards.length} tarjetas
 					</div>
+				</div>
+
+				<div className="mt-5">
+					<Link href="/offers" className="inline-flex items-center gap-2 rounded-xl border border-[#d3d3d3] bg-white px-4 py-2 text-sm font-semibold text-[#4A4A4A] transition hover:border-[#0047AB] hover:text-[#0047AB]">
+						<Tag className="h-4 w-4" /> Ver ofertas en storefront
+					</Link>
 				</div>
 
 				<div className="mt-6 flex flex-wrap gap-2 rounded-2xl bg-[#f8fafc] p-2">
@@ -479,7 +493,7 @@ export default function PromotionsHubClient({ banners, cards, loadError = null }
 
 					<BannerEditorModal isOpen={isBannerModalOpen} onClose={() => setIsBannerModalOpen(false)} initialValues={bannerInitialValues} uploadPromotionImage={uploadPromotionImage} setToast={setToast} refresh={refresh} />
 				</>
-			) : (
+			) : activeTab === 'cards' ? (
 				<>
 					<CardEditor
 						cards={cardItems}
@@ -498,6 +512,15 @@ export default function PromotionsHubClient({ banners, cards, loadError = null }
 
 					<CardEditorModal isOpen={isCardModalOpen} onClose={() => setIsCardModalOpen(false)} initialValues={cardInitialValues} uploadPromotionImage={uploadPromotionImage} setToast={setToast} refresh={refresh} />
 				</>
+			) : (
+				<PromotionOffersEditor
+					promotions={promotions}
+					products={products}
+					categories={categories}
+					brands={brands}
+					setToast={setToast}
+					refresh={refresh}
+				/>
 			)}
 		</section>
 	)

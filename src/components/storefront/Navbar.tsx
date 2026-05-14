@@ -395,9 +395,12 @@ export default function Navbar({ categories }: NavbarProps) {
               {category.name}
             </Link>
           ))}
-          <button type="button" className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2)">
+          <Link
+            href="/offers"
+            className="stx-hover-chip inline-flex shrink-0 items-center gap-1.5 rounded-[30px] px-3.5 py-1.5 text-[13px] font-semibold text-(--text-2) transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
+          >
             <Flame className="h-4 w-4" /> Ofertas
-          </button>
+          </Link>
         </div>
       </div>
     </header>

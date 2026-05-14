@@ -6,6 +6,13 @@ export type PromotionBanner =
 export type PromotionCard =
   Database["public"]["Tables"]["promotion_cards"]["Row"]
 
+export type Promotion =
+  Database["public"]["Tables"]["promotion"]["Row"]
+
+export type PromotionTargetType = 'PRODUCT' | 'CATEGORY' | 'BRAND'
+
+export type PromotionDiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT'
+
 export type PromotionCardType = "discount" | "brand" | "category"
 
 export type PromotionBannerInput = {
@@ -44,4 +51,22 @@ export type PromotionCardInput = {
   discount_badge?: string | null
   sort_order?: number
   is_active?: boolean
+}
+
+export type PromotionInput = {
+  id?: string
+  name: string
+  discount_type: PromotionDiscountType
+  discount_value: number
+  target_type: PromotionTargetType
+  target_id?: string | null
+  min_price_threshold?: number | null
+  start_date?: string | null
+  end_date?: string | null
+  is_active?: boolean
+}
+
+export type PromotionTargetOption = {
+  id: string
+  name: string
 }
