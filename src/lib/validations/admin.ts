@@ -13,7 +13,6 @@ export const categorySchema = z.object({
       "Formato de slug inválido (solo minúsculas, números y guiones)",
     ),
   is_active: z.boolean().default(true),
-  is_featured: z.boolean().default(false),
 });
 
 export type CategoryFormValues = z.infer<typeof categorySchema>;

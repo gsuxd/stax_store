@@ -80,7 +80,7 @@ export default function ProductInfoClient({ product, brand, variants, promotion 
       </div>
 
       {/* Price Section */}
-      <div className="rounded-3xl border border-(--border) bg-[#F9FAFB] p-6">
+      <div className="rounded-3xl border border-(--border) p-6">
         <div className="flex flex-col gap-1">
           {regularPrice && (
             <span className="text-sm font-medium text-[#8A8A8A] line-through">

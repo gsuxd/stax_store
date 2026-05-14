@@ -37,7 +37,7 @@ export default function ProductGallery({ images, discountBadge }: ProductGallery
   ]
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-[clamp(398px,41.5vw,598px)] flex-col gap-4">
       {/* Main Image Container */}
       <div 
         className="relative aspect-square w-full overflow-hidden rounded-3xl border border-(--border) bg-white group cursor-zoom-in"

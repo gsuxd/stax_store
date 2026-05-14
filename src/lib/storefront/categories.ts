@@ -27,7 +27,7 @@ export const getStorefrontCategoryCards = cache(async (): Promise<StorefrontCate
   const [categoriesRes, productCategoryRes] = await Promise.all([
     supabase
       .from('category')
-      .select('id, name, icon_class, is_featured')
+      .select('id, name, icon_class')
       .eq('is_active', true)
       .eq('show_in_navbar', true)
       .order('navbar_index', { ascending: true })

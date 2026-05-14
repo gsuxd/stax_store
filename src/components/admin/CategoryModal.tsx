@@ -18,7 +18,6 @@ interface CategoryFormData {
   name: string
   slug: string
   is_active: boolean
-  is_featured: boolean
   icon_class?: string
   show_in_navbar?: boolean
   navbar_index?: number
@@ -28,7 +27,7 @@ type CategoryModalProps = {
   isOpen: boolean
   onClose: () => void
   onSuccess: (newCategory?: CategoryOption) => void
-  initialData?: Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active' | 'is_featured'> | null
+  initialData?: Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active'> | null
 }
 
 function slugify(value: string) {
@@ -61,7 +60,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
           name: initialData.name,
           slug: initialData.slug,
           is_active: initialData.is_active ?? true,
-          is_featured: initialData.is_featured ?? false,
           icon_class: (initialData as any).icon_class ?? '',
           show_in_navbar: (initialData as any).show_in_navbar ?? false,
           navbar_index: (initialData as any).navbar_index ?? 0,
@@ -70,7 +68,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
           name: '',
           slug: '',
           is_active: true,
-          is_featured: false,
           icon_class: '',
           show_in_navbar: false,
           navbar_index: 0,
@@ -78,7 +75,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
   })
 
   const isActive = watch('is_active')
-  const isFeatured = watch('is_featured')
   const iconClassValue = watch('icon_class')
 
   const supabase = createBrowserClient<Database>(
@@ -92,7 +88,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
       name: '',
       slug: '',
       is_active: true,
-      is_featured: false,
       icon_class: '',
       show_in_navbar: false,
       navbar_index: 0,
@@ -106,7 +101,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
         name: initialData.name,
         slug: initialData.slug,
         is_active: initialData.is_active ?? true,
-        is_featured: initialData.is_featured ?? false,
         icon_class: (initialData as any).icon_class ?? '',
         show_in_navbar: (initialData as any).show_in_navbar ?? false,
         navbar_index: (initialData as any).navbar_index ?? 0,
@@ -154,7 +148,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
         name: trimmedName,
         slug: normalizedSlug,
         is_active: formData.is_active,
-        is_featured: formData.is_featured,
         icon_class: formData.icon_class || null,
         show_in_navbar: formData.show_in_navbar || false,
         navbar_index: formData.navbar_index ?? 0,
@@ -284,22 +277,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
               className={`relative inline-flex h-7 w-12 items-center rounded-full transition duration-200 ${isActive ? 'bg-[#0047AB]' : 'bg-slate-200'}`}
             >
               <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition duration-200 ${isActive ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-[#1C1C1C]">Destacado</p>
-              <p className="text-xs text-[#6b7280]">Destacar en el inicio</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setValue('is_featured', !isFeatured)}
-              role="switch"
-              aria-checked={isFeatured}
-              className={`relative inline-flex h-7 w-12 items-center rounded-full transition duration-200 ${isFeatured ? 'bg-[#0047AB]' : 'bg-slate-200'}`}
-            >
-              <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition duration-200 ${isFeatured ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>
           </div>
         </div>

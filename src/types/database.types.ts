@@ -89,7 +89,6 @@ export type Database = {
           show_in_navbar: boolean | null
           navbar_index: number | null
           is_active: boolean | null
-          is_featured: boolean | null
           name: string
           slug: string
         }
@@ -99,7 +98,6 @@ export type Database = {
           show_in_navbar?: boolean | null
           navbar_index?: number | null
           is_active?: boolean | null
-          is_featured?: boolean | null
           name: string
           slug: string
         }
@@ -109,7 +107,6 @@ export type Database = {
           show_in_navbar?: boolean | null
           navbar_index?: number | null
           is_active?: boolean | null
-          is_featured?: boolean | null
           name?: string
           slug?: string
         }

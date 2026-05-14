@@ -13,7 +13,7 @@ type CategoriesManagerProps = {
 
 export default function CategoriesManager({ categories }: CategoriesManagerProps) {
 	const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
-	const [editingCategory, setEditingCategory] = useState<Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active' | 'is_featured'> | null>(null)
+	const [editingCategory, setEditingCategory] = useState<Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active'> | null>(null)
 	const [deletingCategory, setDeletingCategory] = useState<Pick<CategoryRow, 'id' | 'name'> | null>(null)
 
 	const openCreateModal = () => {
@@ -27,7 +27,6 @@ export default function CategoriesManager({ categories }: CategoriesManagerProps
 			name: category.name,
 			slug: category.slug,
 			is_active: category.is_active,
-			is_featured: category.is_featured,
 		})
 		setIsCategoryModalOpen(true)
 	}
@@ -65,21 +64,19 @@ export default function CategoriesManager({ categories }: CategoriesManagerProps
 								<th className="px-4 py-3">Nombre</th>
 								<th className="px-4 py-3">Slug</th>
 								<th className="px-4 py-3">Estado</th>
-								<th className="px-4 py-3">Destacado</th>
 								<th className="px-4 py-3">Acciones</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-100 bg-white">
 							{categories.length === 0 ? (
 								<tr>
-									<td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+									<td colSpan={4} className="px-4 py-8 text-center text-sm text-slate-500">
 										No hay categorias registradas.
 									</td>
 								</tr>
 							) : (
 								categories.map((category) => {
 									const isActive = Boolean(category.is_active)
-									const isFeatured = Boolean(category.is_featured)
 
 									return (
 										<tr key={category.id} className="transition duration-200 hover:bg-slate-50/70">
@@ -89,13 +86,6 @@ export default function CategoriesManager({ categories }: CategoriesManagerProps
 												<span className={`rounded-full px-2 py-1 text-xs font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
 													{isActive ? 'Activo' : 'Oculto'}
 												</span>
-											</td>
-											<td className="px-4 py-3">
-												{isFeatured ? (
-													<span className="rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900">Si</span>
-												) : (
-													<span className="text-slate-400">-</span>
-												)}
 											</td>
 											<td className="px-4 py-3">
 												<div className="flex items-center gap-2">
