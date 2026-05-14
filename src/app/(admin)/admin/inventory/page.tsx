@@ -12,9 +12,11 @@ export type ProductWithRelations = Database['public']['Tables']['product']['Row'
 export default async function AdminInventoryPage({
 	searchParams,
 }: {
-	searchParams: Promise<{ q?: string; categories?: string; brands?: string }>
+	searchParams: Promise<{ q?: string; categories?: string; brands?: string; page?: string; perPage?: string }>
 }) {
-	const { q, categories, brands } = await searchParams
+	const { q, categories, brands, page = '1', perPage = '20' } = await searchParams
+	const pageNum = parseInt(page || '1', 10) || 1
+	const perPageNum = parseInt(perPage || '20', 10) || 20
 	const supabase = await createClient()
 
 	const [categoriesRes, brandsRes] = await Promise.all([
@@ -44,7 +46,10 @@ export default async function AdminInventoryPage({
 		query = query.in('product_category.category_id', categoriesArr)
 	}
 
-	const { data, error, count } = await query
+	const start = (pageNum - 1) * perPageNum
+	const end = start + perPageNum - 1
+
+	const { data, error, count } = await query.range(start, end)
 
 	if (error) {
 		return (
@@ -64,7 +69,7 @@ export default async function AdminInventoryPage({
 
 	return (
 		<div className="mx-auto max-w-6xl">
-			<InventoryHubClient products={products} categories={categoriesOptions} brands={brandsOptions} totalCount={count || 0} />
+			<InventoryHubClient products={products} categories={categoriesOptions} brands={brandsOptions} totalCount={count || 0} pagination={{ page: pageNum, perPage: perPageNum, total: count || 0 }} />
 		</div>
 	)
 }

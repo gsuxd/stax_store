@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from 'next/navigation'
 import { Eye, Plus } from "lucide-react";
 import type { Database } from "@/types/database.types";
 import { formatCurrency } from "@/lib/utils/formatters";
@@ -25,7 +26,23 @@ function shortId(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }
 
-export default function SalesHubClient({ sales }: { sales: Sale[] }) {
+export default function SalesHubClient({ sales, pagination }: { sales: Sale[]; pagination?: { page: number; perPage: number; total?: number } }) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  const perPageOptions = [10, 20, 50]
+
+  const buildPageHref = (newPage: number, perPage?: number) => {
+    const params = new URLSearchParams(searchParams?.toString() || '')
+    params.set('page', String(newPage))
+    if (perPage) params.set('perPage', String(perPage))
+    return `${pathname}?${params.toString()}`
+  }
+
+  const page = pagination?.page ?? parseInt(searchParams?.get('page') || '1', 10) || 1
+  const perPage = pagination?.perPage ?? parseInt(searchParams?.get('perPage') || '20', 10) || 20
+  const total = pagination?.total
+  const totalPages = total ? Math.max(1, Math.ceil((total || 0) / perPage)) : undefined
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -71,7 +88,7 @@ export default function SalesHubClient({ sales }: { sales: Sale[] }) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-sm">
+            <table className="w-full min-w-170 border-collapse text-sm">
               <thead>
                 <tr className="border-b border-[#f1f5f9] bg-[#f8fafc]">
                   {[
@@ -142,6 +159,30 @@ export default function SalesHubClient({ sales }: { sales: Sale[] }) {
           </div>
         )}
       </div>
+      {pagination ? (
+        <div className="mt-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="text-sm text-slate-600">Página {page}{totalPages ? ` de ${totalPages}` : ''}</div>
+            <div className="flex items-center gap-2">
+              {perPageOptions.map((opt) => (
+                <Link key={opt} href={buildPageHref(1, opt)} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-sm ${perPage === opt ? 'bg-(--primary) text-white' : 'bg-white border border-[#d3d3d3] text-[#4a4a4a]'}`}>{opt}</Link>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {page > 1 ? <Link href={buildPageHref(page - 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
+            {totalPages ? (
+              Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                const p = Math.max(1, Math.min(totalPages, page - 2 + i))
+                return (
+                  <Link key={p} href={buildPageHref(p, perPage)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === page ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</Link>
+                )
+              })
+            ) : null}
+            {(!totalPages || page < (totalPages || 0)) ? <Link href={buildPageHref(page + 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl bg-(--primary) px-3 py-2 text-sm font-medium text-white">Siguiente</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Siguiente</span>}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

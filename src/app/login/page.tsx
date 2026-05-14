@@ -45,12 +45,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 		const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
 		if (error) {
-			return redirect('/login?message=Credenciales incorrectas')
+			return redirect('/login?message=No se pudo iniciar sesión. Verifica tus credenciales.')
 		}
 
 		const userId = data.user?.id
 		if (!userId) {
-			return redirect('/login?message=No se pudo iniciar sesión')
+			return redirect('/login?message=No se pudo iniciar sesión. Inténtalo de nuevo.')
 		}
 
 		const { data: adminProfile } = await supabase
@@ -112,7 +112,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 							<Link href="/" style={{ fontFamily: 'var(--font-display)' }} className="inline-flex items-center gap-2 text-2xl font-black tracking-[-0.04em] text-[#0047AB]">
 								Stax<span className="text-[#1c1c1c]">Store</span>
 							</Link>
-							<p className="mt-3 text-sm leading-6 text-[#4a4a4a]">Acceso exclusivo para administradores.</p>
+							<p className="mt-3 text-sm leading-6 text-[#4a4a4a]">Acceso al panel de administración.</p>
 						</div>
 
 						<div className="hidden lg:block">
@@ -121,7 +121,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 								Bienvenido de vuelta
 							</h2>
 							<p className="mt-3 text-sm leading-6 text-[#4a4a4a]">
-								Ingresa con tu correo y contraseña de administrador para acceder al panel.
+								Usa tus credenciales para acceder al panel de administración.
 							</p>
 						</div>
 

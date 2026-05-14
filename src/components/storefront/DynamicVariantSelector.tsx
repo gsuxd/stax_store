@@ -128,7 +128,7 @@ export default function DynamicVariantSelector({
 									type="button"
 									disabled={!isAvailable && !isSelected}
 									onClick={() => handleSelect(key, value)}
-									className={`inline-flex min-w-[3rem] items-center justify-center rounded-xl border px-4 py-2 text-sm font-semibold transition duration-200 ${buttonClass}`}
+									className={`inline-flex min-w-12 items-center justify-center rounded-xl border px-4 py-2 text-sm font-semibold transition duration-200 ${buttonClass}`}
 								>
 									{value}
 								</button>

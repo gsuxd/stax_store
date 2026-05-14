@@ -140,7 +140,7 @@ export default async function StorefrontPage() {
                 <Link
                   key={brand.id}
                   href={`/listing?brand=${encodeURIComponent(brand.id)}`}
-                  className="stx-hover-lift group flex shrink-0 flex-col items-center justify-center gap-4 rounded-3xl p-6 w-[160px] h-[160px] transition duration-300 hover:scale-105"
+                  className="stx-hover-lift group flex shrink-0 flex-col items-center justify-center gap-4 rounded-3xl p-6 w-40 h-40 transition duration-300 hover:scale-105"
                   style={{ backgroundColor: brand.primary_color ?? '#0047AB' }}
                 >
                   {brand.logo_url ? (

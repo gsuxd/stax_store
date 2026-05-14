@@ -145,18 +145,30 @@ export type Database = {
           id: number
           is_manual_override: boolean | null
           last_updated_at: string | null
+          registration_open: boolean
+          maintenance_mode: boolean
+          session_duration_minutes: number
+          max_login_attempts: number
         }
         Insert: {
           current_bcv_rate: number
           id?: number
           is_manual_override?: boolean | null
           last_updated_at?: string | null
+          registration_open?: boolean
+          maintenance_mode?: boolean
+          session_duration_minutes?: number
+          max_login_attempts?: number
         }
         Update: {
           current_bcv_rate?: number
           id?: number
           is_manual_override?: boolean | null
           last_updated_at?: string | null
+          registration_open?: boolean
+          maintenance_mode?: boolean
+          session_duration_minutes?: number
+          max_login_attempts?: number
         }
         Relationships: []
       }

@@ -24,6 +24,7 @@ export default async function AdminLayout({
 		.select('role')
 		.eq('id', user.id)
 		.maybeSingle()
+	const isSuperadmin = adminProfile?.role === 'superadmin'
 
 	if (error || !adminProfile || !ADMIN_ROLES.has(adminProfile.role)) {
 		redirect('/')
@@ -63,7 +64,14 @@ export default async function AdminLayout({
 				<header className="h-16 min-h-16 shrink-0 border-b border-[#D3D3D3] bg-white flex items-center justify-between px-6">
 					<div>
 						<p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Stax Store</p>
-						<h1 className="text-lg font-semibold tracking-[-0.03em] text-slate-900">Stax Store | Admin</h1>
+						<div className="flex items-center gap-2">
+							<h1 className="text-lg font-semibold tracking-[-0.03em] text-slate-900">Stax Store | Admin</h1>
+							{isSuperadmin ? (
+								<span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700">
+									Superadmin activo
+								</span>
+							) : null}
+						</div>
 					</div>
 
 					<form action={signOut}>

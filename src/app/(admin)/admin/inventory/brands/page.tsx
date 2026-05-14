@@ -5,13 +5,21 @@ import type { Database } from '@/types/database.types'
 type BrandRow = Database['public']['Tables']['brand']['Row']
 export type BrandWithCount = BrandRow & { product: [{ count: number }] | { count: number } | null }
 
-export default async function AdminBrandsPage() {
+export default async function AdminBrandsPage({ searchParams }: { searchParams: Promise<{ page?: string; perPage?: string }> }) {
+	const { page = '1', perPage = '20' } = await searchParams
+	const pageNum = parseInt(page || '1', 10) || 1
+	const perPageNum = parseInt(perPage || '20', 10) || 20
+
 	const supabase = await createClient()
 
-	const { data, error } = await supabase
+	const start = (pageNum - 1) * perPageNum
+	const end = start + perPageNum - 1
+
+	const { data, error, count } = await supabase
 		.from('brand')
-		.select('*, product(count)')
+		.select('*, product(count)', { count: 'exact' })
 		.order('name', { ascending: true })
+		.range(start, end)
 
 	if (error) {
 		return (
@@ -31,5 +39,5 @@ export default async function AdminBrandsPage() {
 
 	const brands = (data as unknown as BrandWithCount[]) ?? []
 
-	return <BrandTableClient brands={brands} />
+	return <BrandTableClient brands={brands} pagination={{ page: pageNum, perPage: perPageNum, total: count ?? 0 }} />
 }

@@ -2,24 +2,9 @@
 
 import { useEffect, useState, useRef, MouseEvent } from 'react'
 import Image from 'next/image'
-import { Check, ChevronLeft, ChevronRight, Link2, Maximize2, MessageCircleMore, Share2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
+import { RiFacebookLine, RiInstagramLine, RiWhatsappLine, RiExternalLinkLine, RiCheckLine } from 'react-icons/ri'
 import supabaseLoader from '@/lib/supabase/image-loader'
-
-function FacebookIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M13.5 22v-7.5H16l.5-3h-3V9.58c0-.87.24-1.46 1.5-1.46H16.6V5.4c-.25-.03-1.1-.1-2.1-.1-2.06 0-3.47 1.26-3.47 3.58V11.5H8.75v3h2.28V22H13.5Z" />
-    </svg>
-  )
-}
-
-function InstagramIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M7.75 2h8.5A5.76 5.76 0 0 1 22 7.75v8.5A5.76 5.76 0 0 1 16.25 22h-8.5A5.76 5.76 0 0 1 2 16.25v-8.5A5.76 5.76 0 0 1 7.75 2Zm0 1.8A3.96 3.96 0 0 0 3.8 7.75v8.5a3.96 3.96 0 0 0 3.95 3.95h8.5a3.96 3.96 0 0 0 3.95-3.95v-8.5a3.96 3.96 0 0 0-3.95-3.95h-8.5Zm8.95 1.35a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM12 6.86a5.14 5.14 0 1 1 0 10.28 5.14 5.14 0 0 1 0-10.28Zm0 1.8a3.34 3.34 0 1 0 0 6.68 3.34 3.34 0 0 0 0-6.68Z" />
-    </svg>
-  )
-}
 
 interface ProductGalleryProps {
   images: { id: string; image_url: string }[]
@@ -96,10 +81,10 @@ export default function ProductGallery({ images, discountBadge, shareTitle }: Pr
   }
 
   const shareButtons = [
-    { icon: Facebook, label: 'Facebook', target: 'facebook' as const },
-    { icon: Instagram, label: 'Instagram', target: 'instagram' as const },
-    { icon: MessageCircleMore, label: 'WhatsApp', target: 'whatsapp' as const },
-    { icon: copyFeedback ? Check : Link2, label: copyFeedback ? 'Enlace copiado' : 'Copiar enlace', target: 'copy' as const },
+    { icon: RiFacebookLine, label: 'Facebook', target: 'facebook' as const },
+    { icon: RiInstagramLine, label: 'Instagram', target: 'instagram' as const },
+    { icon: RiWhatsappLine, label: 'WhatsApp', target: 'whatsapp' as const },
+    { icon: copyFeedback ? RiCheckLine : RiExternalLinkLine, label: copyFeedback ? 'Enlace copiado' : 'Copiar enlace', target: 'copy' as const },
   ]
 
   return (
@@ -192,7 +177,7 @@ export default function ProductGallery({ images, discountBadge, shareTitle }: Pr
 
       {/* Social Share */}
       <div className="mt-2 flex items-center gap-4">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8A8A8A]"><Share2 className="h-3.5 w-3.5" />Compartir:</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8A8A8A]"><RiExternalLinkLine className="h-3.5 w-3.5" />Compartir:</span>
         <div className="flex gap-3">
           {shareButtons.map((button) => {
             const Icon = button.icon

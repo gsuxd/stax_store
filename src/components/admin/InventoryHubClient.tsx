@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, Fragment } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -20,7 +21,15 @@ type InventoryHubClientProps = {
 	totalCount: number
 }
 
-export default function InventoryHubClient({ products, categories, brands, totalCount }: InventoryHubClientProps) {
+export default function InventoryHubClient({ products, categories, brands, totalCount, pagination }: InventoryHubClientProps & { pagination?: { page: number; perPage: number; total?: number } }) {
+	const pathname = usePathname()
+	const searchParams = useSearchParams()
+
+	const buildPageHref = (newPage: number) => {
+		const params = new URLSearchParams(searchParams?.toString() || '')
+		params.set('page', String(newPage))
+		return `${pathname}?${params.toString()}`
+	}
 	const [updatingId, setUpdatingId] = useState<string | null>(null)
 	const [toast, setToast] = useState<{ id: string, message: string } | null>(null)
 	const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set())
@@ -33,6 +42,20 @@ export default function InventoryHubClient({ products, categories, brands, total
 	const showToast = (id: string, message: string) => {
 		setToast({ id, message })
 		setTimeout(() => setToast(null), 3000)
+	}
+
+	const perPageOptions = [10, 20, 50]
+
+	const page = (pagination?.page ?? parseInt(searchParams?.get('page') || '1', 10)) || 1
+	const perPage = (pagination?.perPage ?? parseInt(searchParams?.get('perPage') || '20', 10)) || 20
+	const total = pagination?.total ?? totalCount
+	const totalPages = total ? Math.max(1, Math.ceil((total || 0) / perPage)) : undefined
+
+	const buildPageHrefLocal = (newPage: number, perPageOverride?: number) => {
+		const params = new URLSearchParams(searchParams?.toString() || '')
+		params.set('page', String(newPage))
+		if (perPageOverride) params.set('perPage', String(perPageOverride))
+		return `${pathname}?${params.toString()}`
 	}
 
 	const updateStock = async (variantId: string, newStock: number) => {
@@ -178,6 +201,31 @@ export default function InventoryHubClient({ products, categories, brands, total
 					<InventoryFilters categories={categories} brands={brands} />
 				</div>
 			</div>
+
+			{pagination ? (
+				<div className="mt-4 flex items-center justify-between px-6">
+					<div className="flex items-center gap-4">
+						<div className="text-sm text-slate-600">Página {page}{totalPages ? ` de ${totalPages}` : ''}</div>
+						<div className="flex items-center gap-2">
+							{perPageOptions.map((opt) => (
+								<Link key={opt} href={buildPageHrefLocal(1, opt)} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-sm ${perPage === opt ? 'bg-(--primary) text-white' : 'bg-white border border-[#d3d3d3] text-[#4a4a4a]'}`}>{opt}</Link>
+							))}
+						</div>
+					</div>
+					<div className="flex items-center gap-2">
+						{page > 1 ? <Link href={buildPageHrefLocal(page - 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
+						{totalPages ? (
+							Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+								const p = Math.max(1, Math.min(totalPages, page - 2 + i))
+								return (
+									<Link key={p} href={buildPageHrefLocal(p, perPage)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === page ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</Link>
+								)
+							})
+						) : null}
+						{(!totalPages || page < (totalPages || 0)) ? <Link href={buildPageHrefLocal(page + 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl bg-(--primary) px-3 py-2 text-sm font-medium text-white">Siguiente</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Siguiente</span>}
+					</div>
+				</div>
+			) : null}
 
 			<div className="overflow-hidden rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
 				<div className="overflow-x-auto">

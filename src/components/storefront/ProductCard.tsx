@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Heart, ShoppingBag, Star } from 'lucide-react'
-import { useCartStore } from '@/store/cartStore'
+import AddToCartAction from './AddToCartModal'
 import { useFavoritesStore } from '@/store/favoritesStore'
 import { Database } from '@/types/database.types'
 import supabaseLoader from '@/lib/supabase/image-loader'
@@ -20,7 +20,6 @@ interface ProductCardProps {
 }
  
 export default function ProductCard({ product }: ProductCardProps) {
-  const addItem = useCartStore((state) => state.addItem)
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
   const isFavorite = useFavoritesStore((state) => state.items.some((item) => item.id === product.id))
   const { formatPrice } = useCurrencyDisplay()
@@ -101,13 +100,11 @@ export default function ProductCard({ product }: ProductCardProps) {
             <span className="text-xl font-black text-[#111827]">{formatPrice(currentPrice)}</span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => addItem(product)}
+        <AddToCartAction
+          product={product}
+          label="Agregar al carrito"
           className="stx-btn-primary mt-4 h-10 px-4 text-sm"
-        >
-          Agregar al carrito
-        </button>
+        />
       </div>
     </article>
   )

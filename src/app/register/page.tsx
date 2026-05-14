@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ArrowRight, CheckCircle2, LockKeyhole, Shield, Sparkles, UserRound } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { getSiteSettings } from '@/actions/app-settings'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -34,6 +35,22 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
 		}
 
 		redirect('/')
+	}
+
+	const settings = await getSiteSettings()
+
+	if (settings?.registration_open === false) {
+		return (
+			<main className="relative min-h-screen flex items-center justify-center bg-[radial-gradient(circle_at_top_left,rgba(0,71,171,0.08),transparent_34%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] px-4 py-6">
+				<div className="max-w-xl w-full rounded-2xl border border-[#e5e7eb] bg-white p-8 text-center">
+					<h1 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-black text-[#111827]">Registro temporalmente desactivado</h1>
+					<p className="mt-4 text-sm text-slate-600">Actualmente no estamos aceptando nuevas cuentas. Si necesitas acceso, contacta al administrador.</p>
+					<div className="mt-6">
+						<Link href="/" className="inline-flex items-center gap-2 rounded-2xl bg-(--primary) px-4 py-2 text-sm font-semibold text-white">Volver al inicio</Link>
+					</div>
+				</div>
+			</main>
+		)
 	}
 
 	const signUp = async (formData: FormData) => {

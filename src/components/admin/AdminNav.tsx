@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
 	LayoutDashboard,
+	Users,
 	ShoppingBag,
 	Package,
 	Tag,
@@ -12,6 +13,7 @@ import {
 
 const navigationItems = [
 	{ href: '/admin',            label: 'Dashboard',     icon: LayoutDashboard, exact: true  },
+	{ href: '/admin/users',      label: 'Usuarios',      icon: Users,           exact: false },
 	{ href: '/admin/sales',      label: 'Ventas',        icon: ShoppingBag,     exact: false },
 	{ href: '/admin/inventory',  label: 'Inventario',    icon: Package,         exact: false },
 	{ href: '/admin/promotions', label: 'Promociones',   icon: Tag,             exact: false },

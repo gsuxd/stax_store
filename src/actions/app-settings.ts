@@ -1,0 +1,69 @@
+"use server"
+
+import { createServiceClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+
+export async function updateSiteSettings(formData: FormData) {
+  const registration_open = formData.has('registration_open')
+  const maintenance_mode = formData.has('maintenance_mode')
+  const session_duration_minutes = Number(formData.get('session_duration_minutes') || 120)
+  const max_login_attempts = Number(formData.get('max_login_attempts') || 5)
+
+  const service = createServiceClient()
+
+  const { error } = await service
+    .from('global_settings')
+    .update({
+      registration_open,
+      maintenance_mode,
+      session_duration_minutes,
+      max_login_attempts,
+    })
+    .eq('id', 1)
+
+  // If update didn't find a row, insert one with safe defaults for required columns
+  if (error && error.code !== '0') {
+    // try insert as fallback
+    const { error: insertErr } = await service.from('global_settings').insert({
+      id: 1,
+      current_bcv_rate: 0,
+      is_manual_override: false,
+      last_updated_at: new Date().toISOString(),
+      registration_open,
+      maintenance_mode,
+      session_duration_minutes,
+      max_login_attempts,
+    })
+
+    if (insertErr) {
+      redirect(`/admin/settings?error=${encodeURIComponent(insertErr.message)}`)
+    }
+  } else if (error) {
+    redirect(`/admin/settings?error=${encodeURIComponent(error.message)}`)
+  }
+
+  if (error) {
+    redirect(`/admin/settings?error=${encodeURIComponent(error.message)}`)
+  }
+
+  revalidatePath('/admin/settings')
+  revalidatePath('/')
+  redirect('/admin/settings?message=Configuración%20guardada')
+}
+
+export async function getSiteSettings() {
+  const service = createServiceClient()
+  const { data } = await service.from('global_settings').select('*').eq('id', 1).maybeSingle()
+
+  if (!data) {
+    return {
+      registration_open: true,
+      maintenance_mode: false,
+      session_duration_minutes: 120,
+      max_login_attempts: 5,
+    }
+  }
+
+  return data
+}

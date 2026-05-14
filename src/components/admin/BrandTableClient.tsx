@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
 import BrandModal from '@/components/admin/BrandModal'
 import type { Database } from '@/types/database.types'
 
@@ -9,9 +10,19 @@ type BrandWithCount = BrandRow & { product?: [{ count: number }] | { count: numb
 
 type BrandTableClientProps = {
 	brands: BrandWithCount[]
+	pagination?: { page: number; perPage: number; total?: number }
 }
 
-export default function BrandTableClient({ brands }: BrandTableClientProps) {
+export default function BrandTableClient({ brands, pagination }: BrandTableClientProps) {
+	const pathname = usePathname()
+	const searchParams = useSearchParams()
+
+	const buildPageHref = (newPage: number, perPage?: number) => {
+		const params = new URLSearchParams(searchParams?.toString() || '')
+		params.set('page', String(newPage))
+		if (perPage) params.set('perPage', String(perPage))
+		return `${pathname}?${params.toString()}`
+	}
 	const [isBrandModalOpen, setIsBrandModalOpen] = useState(false)
   const [editingBrand, setEditingBrand] = useState<Pick<BrandRow, 'id' | 'name' | 'slug' | 'primary_color' | 'logo_url' | 'is_active' | 'show_in_storefront'> | null>(null)
 
@@ -153,6 +164,34 @@ export default function BrandTableClient({ brands }: BrandTableClientProps) {
 					</table>
 				</div>
 			</div>
+
+				{/* Pagination placeholder: rely on search params page/perPage if provided */}
+				<div className="px-4 py-3">
+					{/* If the parent page passes pagination via query params, controls will navigate accordingly. */}
+					{/* Keep minimal controls for now: prev/next based on page param */}
+									{(() => {
+										const page = pagination?.page ?? parseInt(searchParams?.get('page') || '1', 10) || 1
+										const perPage = pagination?.perPage ?? parseInt(searchParams?.get('perPage') || '20', 10) || 20
+										const total = pagination?.total
+										const totalPages = total ? Math.max(1, Math.ceil(total / perPage)) : undefined
+
+										const pageWindow = () => {
+											const pages: number[] = []
+											for (let i = page - 2; i <= page + 2; i++) if (i >= 1 && (!totalPages || i <= totalPages)) pages.push(i)
+											return pages
+										}
+
+										return (
+											<div className="mt-4 flex items-center justify-end gap-3">
+												{page > 1 ? <a href={buildPageHref(page - 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</a> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
+												{pageWindow().map((p) => (
+													<a key={p} href={buildPageHref(p, perPage)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === page ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</a>
+												))}
+												{totalPages && page < totalPages ? <a href={buildPageHref(page + 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl bg-(--primary) px-3 py-2 text-sm font-medium text-white">Siguiente</a> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Siguiente</span>}
+											</div>
+										)
+									})()}
+				</div>
 
 			<BrandModal
 				isOpen={isBrandModalOpen}
