@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Heart, ShoppingBag, Star } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
+import { useFavoritesStore } from '@/store/favoritesStore'
 import { Database } from '@/types/database.types'
 import supabaseLoader from '@/lib/supabase/image-loader'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
@@ -20,6 +21,8 @@ interface ProductCardProps {
  
 export default function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem)
+  const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
+  const isFavorite = useFavoritesStore((state) => state.items.some((item) => item.id === product.id))
   const { formatPrice } = useCurrencyDisplay()
 
   const withOptionalPrice = product as ProductWithComparePrice
@@ -41,19 +44,23 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article className="stx-hover-lift group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
-      <Link href={`/product/${product.slug}`} className="relative flex aspect-square items-center justify-center overflow-hidden bg-[#f3f4f6]">
-        {hasImage ? (
-          <Image
-            src={product.image_url as string}
-            alt={product.name}
-            fill
-            loader={supabaseLoader}
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-cover transition duration-300 group-hover:scale-[1.04]"
-          />
-        ) : (
-          <ShoppingBag className="h-11 w-11 text-[#9ca3af]" />
-        )}
+      <div className="relative aspect-square overflow-hidden bg-[#f3f4f6]">
+        <Link href={`/product/${product.slug}`} className="absolute inset-0">
+          {hasImage ? (
+            <Image
+              src={product.image_url as string}
+              alt={product.name}
+              fill
+              loader={supabaseLoader}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              className="object-cover transition duration-300 group-hover:scale-[1.04]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <ShoppingBag className="h-11 w-11 text-[#9ca3af]" />
+            </div>
+          )}
+        </Link>
         {discountPercentage ? (
           <span className="absolute left-3 top-3 rounded-full bg-(--primary) px-2.5 py-1 text-[11px] font-bold text-white">
             -{discountPercentage}%
@@ -61,12 +68,14 @@ export default function ProductCard({ product }: ProductCardProps) {
         ) : null}
         <button
           type="button"
-          className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#6b7280] shadow-sm transition duration-200 hover:scale-105 hover:text-(--primary)"
-          aria-label="Agregar a favoritos"
+          onClick={() => toggleFavorite(product)}
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+          className={`absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-sm transition duration-200 hover:scale-105 ${isFavorite ? 'text-(--primary)' : 'text-[#6b7280] hover:text-(--primary)'}`}
         >
-          <Heart className="h-4 w-4" />
+          <Heart className={`h-4 w-4 ${isFavorite ? 'fill-current' : ''}`} />
         </button>
-      </Link>
+      </div>
 
       <div className="flex flex-1 flex-col p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#9ca3af]">{product.sku}</p>

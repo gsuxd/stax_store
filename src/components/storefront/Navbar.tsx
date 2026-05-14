@@ -41,7 +41,7 @@ function normalizeIconClass(value: string | null) {
 }
 
 export default function Navbar({ categories }: NavbarProps) {
-  const supabase = createClient()
+  const [supabase] = useState(() => createClient())
   const cartItems = useCartStore((state) => state.items)
   const lastAddedAt = useCartStore((state) => state.lastAddedAt)
   const isCartPreviewOpen = useNavbarStore((state) => state.isCartPreviewOpen)
@@ -431,22 +431,22 @@ export default function Navbar({ categories }: NavbarProps) {
               <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-[10px] border border-(--border) bg-white shadow-(--shadow-md)">
                 {isAuthenticated ? (
                   <>
-                    <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                    <Link href="/profile" onClick={() => setOpenProfile(false)} className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
                       Mi perfil
-                    </button>
-                    <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                    </Link>
+                    <Link href="/favorites" onClick={() => setOpenProfile(false)} className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
                       Favoritos
-                    </button>
+                    </Link>
                     <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
                       Mis compras
                     </button>
                   </>
                 ) : (
                   <>
-                    <Link href="/login" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                    <Link href="/login" onClick={() => setOpenProfile(false)} className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
                       Iniciar sesión
                     </Link>
-                    <Link href="/register" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                    <Link href="/register" onClick={() => setOpenProfile(false)} className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
                       Registro
                     </Link>
                   </>

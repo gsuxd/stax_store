@@ -104,7 +104,7 @@ export default async function ProductDetailPage({
       <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
         {/* Columna Izquierda: Galería y Detalles */}
         <div className="flex flex-col gap-8">
-          <ProductGallery images={allImages} />
+          <ProductGallery images={allImages} shareTitle={product.name} />
           
           <div className="hidden lg:block">
             <ProductCharacteristics specifications={product.specifications} />

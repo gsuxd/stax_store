@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ArrowRight, CheckCircle2, LockKeyhole, Shield, Sparkles, UserRound } from 'lucide-react'
-import { createServiceClient, createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -54,6 +54,14 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
 		const { data, error } = await authClient.auth.signUp({
 			email,
 			password,
+			options: {
+				data: {
+					full_name: fullName,
+					dni,
+					phone_number: phoneNumber || null,
+					shipping_address: shippingAddress || null,
+				},
+			},
 		})
 
 		if (error) {
@@ -65,18 +73,18 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
 			return redirect('/register?message=No se pudo crear el usuario')
 		}
 
-		const adminClient = createServiceClient()
-		const { error: profileError } = await adminClient.from('customer_profile').insert({
-			id: userId,
-			dni,
-			full_name: fullName,
-			phone_number: phoneNumber || null,
-			shipping_address: shippingAddress || null,
-		})
+		if (data.session) {
+			const { error: profileError } = await authClient.from('customer_profile').insert({
+				id: userId,
+				dni,
+				full_name: fullName,
+				phone_number: phoneNumber || null,
+				shipping_address: shippingAddress || null,
+			})
 
-		if (profileError) {
-			await adminClient.auth.admin.deleteUser(userId)
-			return redirect(`/register?message=${encodeURIComponent('No se pudo crear el perfil de cliente')}`)
+			if (profileError) {
+				return redirect(`/register?message=${encodeURIComponent('Cuenta creada, pero el perfil se sincronizará al iniciar sesión')}`)
+			}
 		}
 
 		if (data.session) {

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Heart, Minus, Plus, ShoppingCart, Zap, AlertTriangle } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
+import { useFavoritesStore } from '@/store/favoritesStore'
 import { Database } from '@/types/database.types'
 import { DynamicVariant } from './DynamicVariantSelector'
 
@@ -15,9 +16,10 @@ interface ProductActionsProps {
 
 export default function ProductActions({ product, selectedVariant }: ProductActionsProps) {
   const [qty, setQty] = useState(1)
-  const [liked, setLiked] = useState(false)
   const addItem = useCartStore((state) => state.addItem)
   const updateQuantity = useCartStore((state) => state.updateQuantity)
+  const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
+  const isFavorite = useFavoritesStore((state) => state.items.some((item) => item.id === product.id))
 
   const cartLineId = selectedVariant ? (selectedVariant.id !== 'base' ? selectedVariant.id : product.id) : null
   const existingCartQuantity = useCartStore((state) =>
@@ -121,13 +123,15 @@ export default function ProductActions({ product, selectedVariant }: ProductActi
 
         <button
           type="button"
-          onClick={() => setLiked((prev) => !prev)}
-          className={"flex h-12 w-12 items-center justify-center rounded-full border-2 transition-all " + (liked 
+          onClick={() => toggleFavorite(product)}
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
+          className={"flex h-12 w-12 items-center justify-center rounded-full border-2 transition-all " + (isFavorite 
               ? "border-(--primary) bg-(--primary-light) text-(--primary)" 
               : "border-(--border) bg-white text-[#4B5563] hover:border-(--primary) hover:text-(--primary)"
           )}
         >
-          <Heart className={"h-5 w-5 " + (liked && "fill-current")} />
+          <Heart className={"h-5 w-5 " + (isFavorite ? "fill-current" : "")} />
         </button>
       </div>
 
