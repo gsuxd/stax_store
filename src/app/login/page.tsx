@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { ArrowRight, LockKeyhole, Shield, Sparkles } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 
+const ADMIN_ROLES = new Set(['admin', 'superadmin'])
+
 type LoginPageProps = {
 	searchParams: Promise<{
 		message?: string | string[]
@@ -15,18 +17,53 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 		? resolvedSearchParams.message[0]
 		: resolvedSearchParams.message
 
+	const supabase = await createClient()
+	const {
+		data: { user },
+	} = await supabase.auth.getUser()
+
+	if (user) {
+		const { data: adminProfile } = await supabase
+			.from('admin_profile')
+			.select('role')
+			.eq('id', user.id)
+			.maybeSingle()
+
+		if (adminProfile && ADMIN_ROLES.has(adminProfile.role)) {
+			redirect('/admin')
+		}
+
+		redirect('/')
+	}
+
 	const signIn = async (formData: FormData) => {
 		'use server'
 		const email = formData.get('email') as string
 		const password = formData.get('password') as string
 		const supabase = await createClient() // Importado de '@/lib/supabase/server'
 
-		const { error } = await supabase.auth.signInWithPassword({ email, password })
+		const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
 		if (error) {
 			return redirect('/login?message=Credenciales incorrectas')
 		}
-		return redirect('/admin')
+
+		const userId = data.user?.id
+		if (!userId) {
+			return redirect('/login?message=No se pudo iniciar sesión')
+		}
+
+		const { data: adminProfile } = await supabase
+			.from('admin_profile')
+			.select('role')
+			.eq('id', userId)
+			.maybeSingle()
+
+		if (adminProfile && ADMIN_ROLES.has(adminProfile.role)) {
+			return redirect('/admin')
+		}
+
+		return redirect('/')
 	}
 
 	return (
@@ -147,6 +184,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
 						<div className="mt-6 rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] px-4 py-3 text-xs leading-5 text-[#4a4a4a]">
 							Solo el personal autorizado puede acceder. Si olvidaste tus credenciales, contacta al equipo de soporte interno.
+						</div>
+
+						<div className="mt-4 text-center text-sm text-[#4a4a4a]">
+							¿No tienes cuenta?{' '}
+							<Link href="/register" className="font-semibold text-[#0047AB] transition hover:text-[#191970]">
+								Crear cuenta
+							</Link>
 						</div>
 					</div>
 				</section>

@@ -19,6 +19,7 @@ import { useCartStore } from '@/store/cartStore'
 import { useCurrencyStore } from '@/store/currencyStore'
 import { useNavbarStore } from '@/store/navbarStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
+import { createClient } from '@/lib/supabase/client'
 import supabaseLoader from '@/lib/supabase/image-loader'
 
 type NavbarCategory = {
@@ -40,6 +41,7 @@ function normalizeIconClass(value: string | null) {
 }
 
 export default function Navbar({ categories }: NavbarProps) {
+  const supabase = createClient()
   const cartItems = useCartStore((state) => state.items)
   const lastAddedAt = useCartStore((state) => state.lastAddedAt)
   const isCartPreviewOpen = useNavbarStore((state) => state.isCartPreviewOpen)
@@ -52,6 +54,7 @@ export default function Navbar({ categories }: NavbarProps) {
   const { formatPrice } = useCurrencyDisplay()
   const [openCurrency, setOpenCurrency] = useState(false)
   const [openProfile, setOpenProfile] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [cartPreviewMounted, setCartPreviewMounted] = useState(false)
   const [countPulse, setCountPulse] = useState(false)
   const cartMenuRef = useRef<HTMLDivElement | null>(null)
@@ -75,6 +78,27 @@ export default function Navbar({ categories }: NavbarProps) {
   const activeCategoryId = searchParams.get('category')
 
   const authorizedCategories = [...categories].sort((left, right) => (left.navbar_index ?? 0) - (right.navbar_index ?? 0))
+
+  useEffect(() => {
+    let isMounted = true
+
+    supabase.auth.getUser().then(({ data }) => {
+      if (isMounted) {
+        setIsAuthenticated(Boolean(data.user))
+      }
+    })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(Boolean(session?.user))
+    })
+
+    return () => {
+      isMounted = false
+      subscription.unsubscribe()
+    }
+  }, [supabase])
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
@@ -405,15 +429,28 @@ export default function Navbar({ categories }: NavbarProps) {
 
             {openProfile ? (
               <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-[10px] border border-(--border) bg-white shadow-(--shadow-md)">
-                <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
-                  Mi perfil
-                </button>
-                <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
-                  Favoritos
-                </button>
-                <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
-                  Mis compras
-                </button>
+                {isAuthenticated ? (
+                  <>
+                    <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                      Mi perfil
+                    </button>
+                    <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                      Favoritos
+                    </button>
+                    <button type="button" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                      Mis compras
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/login" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                      Iniciar sesión
+                    </Link>
+                    <Link href="/register" className="block w-full px-3 py-2 text-left text-xs font-semibold text-(--text-2) transition duration-200 hover:bg-(--red-light)/35 hover:text-(--primary)">
+                      Registro
+                    </Link>
+                  </>
+                )}
               </div>
             ) : null}
           </div>
