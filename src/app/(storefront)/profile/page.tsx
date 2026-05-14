@@ -1,11 +1,21 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowRight, Heart, LogOut, Mail, MapPin, Shield, UserRound } from 'lucide-react'
+import { ArrowRight, Heart, LockKeyhole, LogOut, Mail, MapPin, PencilLine, Shield, Trash2, UserRound } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
-export default async function ProfilePage() {
+type ProfilePageProps = {
+	searchParams: Promise<{
+		message?: string | string[]
+		error?: string | string[]
+	}>
+}
+
+export default async function ProfilePage({ searchParams }: ProfilePageProps) {
+	const resolvedSearchParams = await searchParams
+	const message = Array.isArray(resolvedSearchParams.message) ? resolvedSearchParams.message[0] : resolvedSearchParams.message
+	const error = Array.isArray(resolvedSearchParams.error) ? resolvedSearchParams.error[0] : resolvedSearchParams.error
 	const supabase = await createClient()
 	const {
 		data: { user },
@@ -94,6 +104,11 @@ export default async function ProfilePage() {
 		<section className="mx-auto w-full max-w-7xl px-5 py-8">
 			<div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
 				<div className="rounded-[28px] border border-white/70 bg-white/92 p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] backdrop-blur sm:p-8">
+					{message || error ? (
+						<div className={`mb-6 rounded-2xl border px-4 py-3 text-sm font-medium ${error ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+							{error ?? message}
+						</div>
+					) : null}
 					<p className="inline-flex items-center gap-2 rounded-full bg-(--primary-light) px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-(--primary)">
 						<Shield className="h-3.5 w-3.5" />
 						Mi perfil
@@ -144,6 +159,24 @@ export default async function ProfilePage() {
 								Cerrar sesión
 							</button>
 						</form>
+					</div>
+
+					<div className="mt-8 rounded-3xl border border-[#e5e7eb] bg-[#f8fafc] p-4 sm:p-5">
+						<p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a8a8a]">Gestionar cuenta</p>
+						<div className="mt-3 grid gap-3 sm:grid-cols-3">
+							<Link href="/profile/edit" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition duration-200 hover:border-[#0047ab] hover:text-[#0047ab]">
+								<PencilLine className="h-4 w-4" />
+								Actualizar datos
+							</Link>
+							<Link href="/profile/password" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition duration-200 hover:border-[#0047ab] hover:text-[#0047ab]">
+								<LockKeyhole className="h-4 w-4" />
+								Cambiar contraseña
+							</Link>
+							<Link href="/profile/delete" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#fda4af] bg-white px-4 text-sm font-semibold text-[#be123c] transition duration-200 hover:border-[#be123c] hover:bg-[#fff1f2]">
+								<Trash2 className="h-4 w-4" />
+								Eliminar cuenta
+							</Link>
+						</div>
 					</div>
 				</div>
 
