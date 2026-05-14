@@ -30,15 +30,22 @@ function PromotionCardsFallback() {
 export default async function StorefrontPage() {
   const supabase = await createClient()
 
-  const [productsRes, categories] = await Promise.all([
+  const [productsRes, categories, brandsRes] = await Promise.all([
     supabase
       .from('product')
       .select('*')
       .eq('is_published', true),
     getStorefrontCategoryCards(),
+    supabase
+      .from('brand')
+      .select('id, name, primary_color, logo_url')
+      .eq('is_active', true)
+      .eq('show_in_storefront', true)
+      .order('name', { ascending: true }),
   ])
 
   const { data: products, error } = productsRes
+  const brands = brandsRes.data ?? []
 
   if (error) {
     return (
@@ -127,12 +134,39 @@ export default async function StorefrontPage() {
       <section className="mt-10 bg-white py-7">
         <div className="mx-auto w-full max-w-7xl px-5">
           <h2 className="text-[1.45rem] font-black tracking-[-0.035em] text-[#101010]">Marcas destacadas</h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {['L\'Oréal', 'Zara Home', 'Maybelline', 'Nike', 'IKEA', 'Dove', 'Adidas', 'Pantene', 'Neutrogena', 'H&M', 'Fenty Beauty', 'Sephora'].map((brand) => (
-              <span key={brand} className="rounded-full border border-(--border) bg-white px-4 py-2 text-sm font-medium text-[#4b5563]">
-                {brand}
-              </span>
-            ))}
+          <div className="mt-4 flex gap-4 overflow-x-auto pt-2 pb-3 -mx-5 px-5">
+            {brands.length > 0 ? (
+              brands.map((brand) => (
+                <Link
+                  key={brand.id}
+                  href={`/listing?brand=${encodeURIComponent(brand.id)}`}
+                  className="stx-hover-lift group flex shrink-0 flex-col items-center justify-center gap-4 rounded-3xl p-6 w-[160px] h-[160px] transition duration-300 hover:scale-105"
+                  style={{ backgroundColor: brand.primary_color ?? '#0047AB' }}
+                >
+                  {brand.logo_url ? (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm p-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={brand.logo_url}
+                        alt={brand.name}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+                      <span className="text-2xl font-black text-white">
+                        {brand.name.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  <span className="text-xs font-bold text-white/90 text-center leading-tight">
+                    {brand.name}
+                  </span>
+                </Link>
+              ))
+            ) : (
+              <p className="text-sm text-[#6b7280]">No hay marcas destacadas por ahora.</p>
+            )}
           </div>
         </div>
       </section>

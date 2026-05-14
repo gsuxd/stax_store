@@ -57,6 +57,7 @@ export type Database = {
           logo_url: string | null
           name: string
           primary_color: string | null
+          show_in_storefront: boolean | null
           slug: string
         }
         Insert: {
@@ -66,6 +67,7 @@ export type Database = {
           logo_url?: string | null
           name: string
           primary_color?: string | null
+          show_in_storefront?: boolean | null
           slug: string
         }
         Update: {
@@ -75,6 +77,7 @@ export type Database = {
           logo_url?: string | null
           name?: string
           primary_color?: string | null
+          show_in_storefront?: boolean | null
           slug?: string
         }
         Relationships: []

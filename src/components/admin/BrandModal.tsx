@@ -21,7 +21,7 @@ type BrandModalProps = {
 	isOpen: boolean
 	onClose: () => void
 	onSuccess?: (newBrand?: BrandOption) => void
-	initialData?: Pick<BrandRow, 'id' | 'name' | 'slug' | 'primary_color' | 'logo_url' | 'is_active'> | null
+  initialData?: Pick<BrandRow, 'id' | 'name' | 'slug' | 'primary_color' | 'logo_url' | 'is_active' | 'show_in_storefront'> | null
 }
 
 function slugify(value: string) {
@@ -67,25 +67,28 @@ export default function BrandModal({ isOpen, onClose, onSuccess, initialData = n
 		},
 	})
 
-	const primaryColor = watch('primary_color')
-	const isActive = watch('is_active')
+  const primaryColor = watch('primary_color')
+  const isActive = watch('is_active')
+  const showInStorefront = watch('show_in_storefront')
 
 	useEffect(() => {
 		if (initialData) {
-			reset({
-				name: initialData.name,
-				slug: initialData.slug,
-				primary_color: initialData.primary_color ?? '#0047AB',
-				is_active: initialData.is_active ?? true,
-			})
+      reset({
+        name: initialData.name,
+        slug: initialData.slug,
+        primary_color: initialData.primary_color ?? '#0047AB',
+        is_active: initialData.is_active ?? true,
+        show_in_storefront: initialData.show_in_storefront ?? false,
+      })
 			isSlugManuallyEdited.current = true
 		} else {
-			reset({
-				name: '',
-				slug: '',
-				primary_color: '#0047AB',
-				is_active: true,
-			})
+        reset({
+          name: '',
+          slug: '',
+          primary_color: '#0047AB',
+          is_active: true,
+          show_in_storefront: false,
+        })
 			isSlugManuallyEdited.current = false
 		}
 		setLogoFile(null)
@@ -133,13 +136,14 @@ export default function BrandModal({ isOpen, onClose, onSuccess, initialData = n
 				publicUrl = publicUrlData.publicUrl
 			}
 
-			const brandData = {
-				name: values.name,
-				slug: values.slug,
-				primary_color: values.primary_color,
-				is_active: values.is_active,
-				logo_url: publicUrl,
-			}
+      const brandData = {
+        name: values.name,
+        slug: values.slug,
+        primary_color: values.primary_color,
+        is_active: values.is_active,
+        show_in_storefront: values.show_in_storefront,
+        logo_url: publicUrl,
+      }
 
 			if (isEditing && initialData?.id) {
 				const { error: updateError } = await supabase
@@ -230,23 +234,39 @@ export default function BrandModal({ isOpen, onClose, onSuccess, initialData = n
 					{errors.primary_color && <p className="text-xs text-red-600 mt-1">{errors.primary_color.message}</p>}
 				</div>
 
-				<div className="space-y-3 rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
-					<div className="flex items-center justify-between gap-3">
-						<div>
-							<p className="text-sm font-semibold text-[#1C1C1C]">Estado</p>
-							<p className="text-xs text-[#6b7280]">Marca activa y visible</p>
-						</div>
-						<button
-							type="button"
-							onClick={() => setValue('is_active', !isActive, { shouldValidate: true })}
-							className={`relative inline-flex h-7 w-12 items-center rounded-full transition duration-200 ${isActive ? 'bg-[#0047AB]' : 'bg-slate-200'}`}
-						>
-							<span className={`inline-block h-5 w-5 transform rounded-full bg-white transition duration-200 ${isActive ? 'translate-x-6' : 'translate-x-1'}`} />
-						</button>
-					</div>
-				</div>
+            <div className="space-y-3 rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-[#1C1C1C]">Estado</p>
+                  <p className="text-xs text-[#6b7280]">Marca activa y visible</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setValue('is_active', !isActive, { shouldValidate: true })}
+                  className={`relative inline-flex h-7 w-12 items-center rounded-full transition duration-200 ${isActive ? 'bg-[#0047AB]' : 'bg-slate-200'}`}
+                >
+                  <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition duration-200 ${isActive ? 'translate-x-6' : 'translate-x-1'}`} />
+                </button>
+              </div>
+            </div>
 
-				<div className="space-y-2">
+            <div className="space-y-3 rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-[#1C1C1C]">Mostrar en Storefront</p>
+                  <p className="text-xs text-[#6b7280]">Aparece en la sección de marcas destacadas</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setValue('show_in_storefront', !showInStorefront, { shouldValidate: true })}
+                  className={`relative inline-flex h-7 w-12 items-center rounded-full transition duration-200 ${showInStorefront ? 'bg-[#0047AB]' : 'bg-slate-200'}`}
+                >
+                  <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition duration-200 ${showInStorefront ? 'translate-x-6' : 'translate-x-1'}`} />
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
 					<label htmlFor="brand-logo" className="text-sm font-semibold text-[#1C1C1C]">
 						Logo
 					</label>

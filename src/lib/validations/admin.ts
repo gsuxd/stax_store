@@ -32,6 +32,7 @@ export const brandSchema = z.object({
     .regex(hexRegex, "Formato hexadecimal inválido (ej: #0047AB)"),
   logo: z.any().optional(),
   is_active: z.boolean().default(true),
+  show_in_storefront: z.boolean().default(false),
 });
 
 export type BrandFormValues = z.infer<typeof brandSchema>;

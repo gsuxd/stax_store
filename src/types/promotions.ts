@@ -24,6 +24,15 @@ export type PromotionBannerInput = {
   is_active?: boolean
 }
 
+export type PromotionOption = {
+  id: string
+  name: string
+  discount_type: string | null
+  discount_value: number
+  target_type: string | null
+  min_price_threshold: number | null
+}
+
 export type PromotionCardInput = {
   id?: string
   title: string

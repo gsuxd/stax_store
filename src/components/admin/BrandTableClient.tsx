@@ -13,7 +13,7 @@ type BrandTableClientProps = {
 
 export default function BrandTableClient({ brands }: BrandTableClientProps) {
 	const [isBrandModalOpen, setIsBrandModalOpen] = useState(false)
-	const [editingBrand, setEditingBrand] = useState<Pick<BrandRow, 'id' | 'name' | 'slug' | 'primary_color' | 'logo_url' | 'is_active'> | null>(null)
+  const [editingBrand, setEditingBrand] = useState<Pick<BrandRow, 'id' | 'name' | 'slug' | 'primary_color' | 'logo_url' | 'is_active' | 'show_in_storefront'> | null>(null)
 
 	const openCreateModal = () => {
 		setEditingBrand(null)
@@ -21,14 +21,15 @@ export default function BrandTableClient({ brands }: BrandTableClientProps) {
 	}
 
 	const openEditModal = (brand: BrandRow) => {
-		setEditingBrand({
-			id: brand.id,
-			name: brand.name,
-			slug: brand.slug,
-			primary_color: brand.primary_color,
-			logo_url: brand.logo_url,
-			is_active: brand.is_active,
-		})
+    setEditingBrand({
+      id: brand.id,
+      name: brand.name,
+      slug: brand.slug,
+      primary_color: brand.primary_color,
+      logo_url: brand.logo_url,
+      is_active: brand.is_active,
+      show_in_storefront: brand.show_in_storefront,
+    })
 		setIsBrandModalOpen(true)
 	}
 
@@ -74,14 +75,15 @@ export default function BrandTableClient({ brands }: BrandTableClientProps) {
 								<th className="px-4 py-3">Nombre</th>
 								<th className="px-4 py-3">Slug</th>
 								<th className="px-4 py-3 text-center">Productos</th>
-								<th className="px-4 py-3">Estado</th>
-								<th className="px-4 py-3">Acciones</th>
+                <th className="px-4 py-3">Estado</th>
+                <th className="px-4 py-3 text-center">Storefront</th>
+                <th className="px-4 py-3">Acciones</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y divide-slate-100 bg-white">
 							{brands.length === 0 ? (
 								<tr>
-									<td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
+                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">
 										No hay marcas registradas.
 									</td>
 								</tr>
@@ -113,11 +115,18 @@ export default function BrandTableClient({ brands }: BrandTableClientProps) {
 											<td className="px-4 py-3 font-semibold text-slate-800">{brand.name}</td>
 											<td className="px-4 py-3 text-slate-600">{brand.slug}</td>
 											<td className="px-4 py-3 text-center font-medium text-slate-700">{count}</td>
-											<td className="px-4 py-3">
-												<span className={`rounded-full px-2 py-1 text-xs font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-													{isActive ? 'Activa' : 'Inactiva'}
-												</span>
-											</td>
+                      <td className="px-4 py-3">
+                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                          {isActive ? 'Activa' : 'Inactiva'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        {brand.show_in_storefront ? (
+                          <span className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">Visible</span>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
 											<td className="px-4 py-3">
 												<div className="flex items-center gap-2">
 													<button

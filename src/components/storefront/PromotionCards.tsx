@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { getPromotionCards } from "@/actions/promotions"
-import supabaseLoader from "@/lib/supabase/image-loader"
 
 type PromotionCardType = "discount" | "brand" | "category"
 
@@ -175,7 +174,7 @@ export default async function PromotionCards() {
                 src={card.image_url}
                 alt={card.title}
                 fill
-                loader={supabaseLoader}
+                unoptimized
                 sizes="25vw"
                 className="object-cover object-right"
               />

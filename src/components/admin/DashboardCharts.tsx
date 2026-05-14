@@ -1,160 +1,323 @@
 'use client'
 
+import { useState, useMemo } from 'react'
+import { format, startOfWeek, startOfMonth, startOfQuarter } from 'date-fns'
+import { es } from 'date-fns/locale'
 import {
-	Bar,
-	BarChart,
-	CartesianGrid,
-	Line,
-	LineChart,
-	ResponsiveContainer,
-	Tooltip,
-	XAxis,
-	YAxis,
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
 } from 'recharts'
+import type { SaleDataPoint, PromotionUsageRow, DashboardKpis } from '@/actions/dashboard'
 
-export interface ChartDataPoint {
-	name: string
-	total: number
+type Period = 'weekly' | 'monthly' | 'quarterly'
+
+interface DashboardChartsProps {
+  sales: SaleDataPoint[]
+  promotions: PromotionUsageRow[]
+  kpis: DashboardKpis | null
 }
 
-// Representa el tipado estricto de lo que devolvería Supabase (o cualquier API)
-export interface SupabaseMetricRow {
-	label: string
-	value: string | number | null
+const periodLabels: Record<Period, string> = {
+  weekly: 'Semanal',
+  monthly: 'Mensual',
+  quarterly: 'Trimestral',
 }
 
-export interface DashboardChartsProps {
-	// Fallback por si la promesa o el retorno es null
-	rawRevenueData?: SupabaseMetricRow[] | null
-	rawSessionsData?: SupabaseMetricRow[] | null
-}
-
-// Mocks actuales como fallback si no hay datos de BD
-const mockRevenue = [
-	{ month: 'Nov', revenue: 32000 },
-	{ month: 'Dic', revenue: 36800 },
-	{ month: 'Ene', revenue: 40150 },
-	{ month: 'Feb', revenue: 38900 },
-	{ month: 'Mar', revenue: 44780 },
-	{ month: 'Abr', revenue: 48920 },
+const periodButtons: { value: Period; label: string }[] = [
+  { value: 'weekly', label: 'Semanal' },
+  { value: 'monthly', label: 'Mensual' },
+  { value: 'quarterly', label: 'Trimestral' },
 ]
 
-const mockSessions = [
-	{ day: 'Lun', sessions: 1180 },
-	{ day: 'Mar', sessions: 1325 },
-	{ day: 'Mié', sessions: 1240 },
-	{ day: 'Jue', sessions: 1490 },
-	{ day: 'Vie', sessions: 1610 },
-	{ day: 'Sáb', sessions: 1435 },
-	{ day: 'Dom', sessions: 1370 },
-]
+function getAggregated(sales: SaleDataPoint[], period: Period) {
+  const grouped = new Map<string, { count: number; total: number }>()
 
-export default function DashboardCharts({ rawRevenueData, rawSessionsData }: DashboardChartsProps = {}) {
-	// 1. Fallback explícito: (data || [])
-	// 2. Mapeo Seguro: convertir cadenas a números usando Number()
-	const revenueData: ChartDataPoint[] = (rawRevenueData || []).map((row) => ({
-		name: row.label,
-		total: Number(row.value) || 0,
-	}))
+  const periodStartFn =
+    period === 'weekly' ? startOfWeek : period === 'monthly' ? startOfMonth : startOfQuarter
 
-	const sessionsData: ChartDataPoint[] = (rawSessionsData || []).map((row) => ({
-		name: row.label,
-		total: Number(row.value) || 0,
-	}))
+  const labelFormat =
+    period === 'weekly'
+      ? "d MMM"
+      : period === 'monthly'
+        ? "MMM yyyy"
+        : "'Q'Q yyyy"
 
-	// Fallback a los mocks si la BD aún no tiene datos
-	const finalRevenue: ChartDataPoint[] = revenueData.length > 0 
-		? revenueData 
-		: mockRevenue.map(m => ({ name: m.month, total: m.revenue }))
+  for (const s of sales) {
+    const date = new Date(s.created_at)
+    if (Number.isNaN(date.getTime())) continue
+    const key = format(periodStartFn(date, { locale: es }), labelFormat, { locale: es })
+    const entry = grouped.get(key) ?? { count: 0, total: 0 }
+    entry.count++
+    entry.total += s.final_total_usd
+    grouped.set(key, entry)
+  }
 
-	const finalSessions: ChartDataPoint[] = sessionsData.length > 0 
-		? sessionsData 
-		: mockSessions.map(m => ({ name: m.day, total: m.sessions }))
+  return Array.from(grouped.entries())
+    .map(([label, val]) => ({
+      label,
+      count: val.count,
+      total: Math.round(val.total * 100) / 100,
+    }))
+    .sort((a, b) => a.label.length - b.label.length || a.label.localeCompare(b.label))
+}
 
-	return (
-		<section className="space-y-4">
-			<div>
-				<p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Analytics</p>
-				<h3 style={{ fontFamily: 'var(--font-display)' }} className="mt-2 text-xl font-black tracking-[-0.04em] text-[#111827] sm:text-2xl">
-					Monitoreo de negocio
-				</h3>
-			</div>
+const COLORS = ['#0047AB', '#191970', '#87CEEB', '#F5A623', '#27AE60', '#F39C12', '#E74C3C', '#8E44AD']
 
-			<div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-				<article className="stx-hover-lift rounded-3xl border border-[#e5e7eb] bg-white p-6 shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
-					<div className="mb-5 flex items-end justify-between gap-3">
-						<div>
-							<p className="text-sm font-semibold text-[#111827]">Ingresos (6 meses)</p>
-							<p className="mt-1 text-xs text-[#6b7280]">Comparativo mensual de facturación estimada.</p>
-						</div>
-						<p className="text-sm font-semibold text-[#111827]">$240,550</p>
-					</div>
+export default function DashboardCharts({ sales, promotions, kpis }: DashboardChartsProps) {
+  const [period, setPeriod] = useState<Period>('monthly')
 
-					<div className="h-72 w-full">
-						<ResponsiveContainer width="100%" height="100%">
-							<BarChart data={finalRevenue} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-								<CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-								<XAxis dataKey="name" tick={{ fill: '#4b5563', fontSize: 12 }} axisLine={{ stroke: '#d1d5db' }} tickLine={false} />
-								<YAxis
-									tick={{ fill: '#4b5563', fontSize: 12 }}
-									axisLine={false}
-									tickLine={false}
-									tickFormatter={(value: number) => `$${(value / 1000).toFixed(0)}k`}
-								/>
-								<Tooltip
-									cursor={{ fill: 'rgba(17,24,39,0.04)' }}
-									contentStyle={{
-										borderRadius: 12,
-										border: '1px solid #d1d5db',
-										backgroundColor: '#ffffff',
-										color: '#111827',
-									}}
-									formatter={(value: unknown) => [`$${Number(value).toLocaleString()}`, 'Ingresos']}
-								/>
-								<Bar dataKey="total" fill="#111827" radius={[8, 8, 0, 0]} maxBarSize={42} />
-							</BarChart>
-						</ResponsiveContainer>
-					</div>
-				</article>
+  const volumeData = useMemo(() => getAggregated(sales, period), [sales, period])
 
-				<article className="stx-hover-lift rounded-3xl border border-[#e5e7eb] bg-white p-6 shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
-					<div className="mb-5 flex items-end justify-between gap-3">
-						<div>
-							<p className="text-sm font-semibold text-[#111827]">Sesiones (última semana)</p>
-							<p className="mt-1 text-xs text-[#6b7280]">Tráfico diario del panel y storefront.</p>
-						</div>
-						<p className="text-sm font-semibold text-[#111827]">9,650</p>
-					</div>
+  const revenueData = useMemo(() => {
+    const monthly = getAggregated(sales, 'monthly')
+    return monthly.reduce<{ label: string; total: number }[]>((acc, m) => {
+      const prev = acc.length > 0 ? acc[acc.length - 1].total : 0
+      const cumulative = prev + m.total
+      acc.push({ label: m.label, total: Math.round(cumulative * 100) / 100 })
+      return acc
+    }, [])
+  }, [sales])
 
-					<div className="h-72 w-full">
-						<ResponsiveContainer width="100%" height="100%">
-							<LineChart data={finalSessions} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-								<CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-								<XAxis dataKey="name" tick={{ fill: '#4b5563', fontSize: 12 }} axisLine={{ stroke: '#d1d5db' }} tickLine={false} />
-								<YAxis tick={{ fill: '#4b5563', fontSize: 12 }} axisLine={false} tickLine={false} />
-								<Tooltip
-									cursor={{ stroke: '#9ca3af', strokeWidth: 1 }}
-									contentStyle={{
-										borderRadius: 12,
-										border: '1px solid #d1d5db',
-										backgroundColor: '#ffffff',
-										color: '#111827',
-									}}
-									formatter={(value: unknown) => [Number(value).toLocaleString(), 'Sesiones']}
-								/>
-								<Line
-									type="monotone"
-									dataKey="total"
-									stroke="#1f2937"
-									strokeWidth={3}
-									dot={{ r: 4, fill: '#111827' }}
-									activeDot={{ r: 6, fill: '#000000' }}
-								/>
-							</LineChart>
-						</ResponsiveContainer>
-					</div>
-				</article>
-			</div>
-		</section>
-	)
+  const promotionData = useMemo(() => promotions.slice(0, 8), [promotions])
+
+  const totalRevenue = sales.reduce((sum, s) => sum + s.final_total_usd, 0)
+  const totalSales = sales.length
+  const promoSales = sales.filter((s) => s.promotion_id).length
+  const conversionRate = totalSales > 0 ? Math.round((promoSales / totalSales) * 100) : 0
+
+  const mockVolume = [
+    { label: 'Ene', count: 24, total: 12800 },
+    { label: 'Feb', count: 31, total: 14200 },
+    { label: 'Mar', count: 38, total: 16800 },
+    { label: 'Abr', count: 42, total: 15300 },
+    { label: 'May', count: 35, total: 18100 },
+    { label: 'Jun', count: 48, total: 19500 },
+  ]
+
+  const mockRevenue = [
+    { label: 'Ene', total: 12800 },
+    { label: 'Feb', total: 27000 },
+    { label: 'Mar', total: 43800 },
+    { label: 'Abr', total: 59100 },
+    { label: 'May', total: 77200 },
+    { label: 'Jun', total: 96700 },
+  ]
+
+  const mockPromos = [
+    { name: 'Descuento Verano', count: 12, totalDiscount: 2400 },
+    { name: 'Black Friday', count: 8, totalDiscount: 5600 },
+    { name: '2x1 Seleccionados', count: 5, totalDiscount: 1200 },
+    { name: 'Envío Gratis', count: 3, totalDiscount: 450 },
+  ]
+
+  const hasSales = sales.length > 0
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Analytics</p>
+        <h3 style={{ fontFamily: 'var(--font-display)' }} className="mt-2 text-xl font-black tracking-[-0.04em] text-[#111827] sm:text-2xl">
+          Monitoreo de negocio
+        </h3>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <article className="stx-hover-lift rounded-3xl border border-[#e5e7eb] bg-white p-6 shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#111827]">Volumen de ventas</p>
+              <p className="mt-1 text-xs text-[#6b7280]">
+                Cantidad de ventas por período ({periodLabels[period].toLowerCase()}).
+              </p>
+            </div>
+            <p className="text-sm font-semibold text-[#111827]">{totalSales} ventas</p>
+          </div>
+
+          <div className="mb-4 flex gap-1 rounded-xl bg-[#f3f4f6] p-1">
+            {periodButtons.map((btn) => (
+              <button
+                key={btn.value}
+                type="button"
+                onClick={() => setPeriod(btn.value)}
+                className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  period === btn.value
+                    ? 'bg-white text-[#111827] shadow-sm'
+                    : 'text-[#6b7280] hover:text-[#111827]'
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={hasSales ? volumeData : mockVolume}
+                margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: '#4b5563', fontSize: 11 }}
+                  axisLine={{ stroke: '#d1d5db' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: '#4b5563', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                />
+                <Tooltip
+                  cursor={{ fill: 'rgba(17,24,39,0.04)' }}
+                  contentStyle={{
+                    borderRadius: 12,
+                    border: '1px solid #d1d5db',
+                    backgroundColor: '#ffffff',
+                    color: '#111827',
+                  }}
+                  formatter={(value: unknown, name: string) => {
+                    const label = name === 'count' ? 'Ventas' : 'Ingresos'
+                    return name === 'count' ? [String(value), label] : [`$${Number(value).toLocaleString()}`, label]
+                  }}
+                />
+                <Bar dataKey="count" fill="#0047AB" radius={[8, 8, 0, 0]} maxBarSize={48} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </article>
+
+        <article className="stx-hover-lift rounded-3xl border border-[#e5e7eb] bg-white p-6 shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
+          <div className="mb-5 flex items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#111827]">Ganancias generales</p>
+              <p className="mt-1 text-xs text-[#6b7280]">Ingresos acumulados mensualmente.</p>
+            </div>
+            <p className="text-sm font-semibold text-[#111827]">
+              ${totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </p>
+          </div>
+
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart
+                data={hasSales ? revenueData : mockRevenue}
+                margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#0047AB" stopOpacity={0.3} />
+                    <stop offset="100%" stopColor="#0047AB" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: '#4b5563', fontSize: 11 }}
+                  axisLine={{ stroke: '#d1d5db' }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: '#4b5563', fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(value: number) => `$${(value / 1000).toFixed(0)}k`}
+                />
+                <Tooltip
+                  cursor={{ stroke: '#9ca3af', strokeWidth: 1 }}
+                  contentStyle={{
+                    borderRadius: 12,
+                    border: '1px solid #d1d5db',
+                    backgroundColor: '#ffffff',
+                    color: '#111827',
+                  }}
+                  formatter={(value: unknown) => [`$${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Acumulado']}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="total"
+                  stroke="#0047AB"
+                  strokeWidth={3}
+                  fill="url(#revenueGradient)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </article>
+
+        <article className="stx-hover-lift rounded-3xl border border-[#e5e7eb] bg-white p-6 shadow-[0_14px_40px_rgba(17,24,39,0.05)] xl:col-span-2">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#111827]">Conversión de promociones</p>
+              <p className="mt-1 text-xs text-[#6b7280]">
+                Ventas que aplicaron una promoción.{' '}
+                <span className="font-semibold text-[#27AE60]">{conversionRate}%</span> de conversión.
+              </p>
+            </div>
+            <p className="text-sm font-semibold text-[#111827]">{promoSales} de {totalSales}</p>
+          </div>
+
+          {hasSales && promotionData.length > 0 ? (
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={promotionData}
+                  layout="vertical"
+                  margin={{ top: 8, right: 24, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" horizontal={false} />
+                  <XAxis
+                    type="number"
+                    tick={{ fill: '#4b5563', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    tick={{ fill: '#4b5563', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={140}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(17,24,39,0.04)' }}
+                    contentStyle={{
+                      borderRadius: 12,
+                      border: '1px solid #d1d5db',
+                      backgroundColor: '#ffffff',
+                      color: '#111827',
+                    }}
+                    formatter={(value: unknown, name: string) => {
+                      if (name === 'count') return [String(value), 'Ventas']
+                      return [`$${Number(value).toLocaleString()}`, 'Descuento total']
+                    }}
+                  />
+                  <Bar dataKey="count" radius={[0, 8, 8, 0]} maxBarSize={32}>
+                    {(promotionData.length > 0 ? promotionData : mockPromos).map((_, idx) => (
+                      <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="flex h-40 items-center justify-center text-sm text-[#6b7280]">
+              {hasSales ? 'Ninguna venta ha usado promociones aún.' : 'Sin datos de promociones.'}
+            </div>
+          )}
+        </article>
+      </div>
+    </div>
+  )
 }

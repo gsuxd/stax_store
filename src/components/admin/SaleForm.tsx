@@ -18,6 +18,7 @@ import SingleSelectSearch from "@/components/ui/SingleSelectSearch";
 import { formatCurrency } from "@/lib/utils/formatters";
 import useExchangeRate from "@/hooks/useExchangeRate";
 import { useCartCalculations } from "@/hooks/useCartCalculations";
+import type { PromotionOption } from "@/types/promotions";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type Json =
@@ -63,6 +64,8 @@ const saleSchema = z.object({
   exchange_rate_snapshot: z.coerce.number().min(0).optional(),
   payment_reference: z.string().optional(),
   custom_discount_usd: z.coerce.number().min(0).optional(),
+  promotion_id: z.string().uuid().optional().or(z.literal("")),
+  promotion_discount_usd: z.coerce.number().min(0).optional(),
   items: z.array(itemSchema).min(1, "Agrega al menos un producto"),
 });
 
@@ -78,7 +81,7 @@ function parseAttributes(attrs: Json): string {
 }
 
 // ── Component ──────────────────────────────────────────────────────────────
-export default function SaleForm({ products }: { products: SaleProduct[] }) {
+export default function SaleForm({ products, promotions }: { products: SaleProduct[]; promotions: PromotionOption[] }) {
   const router = useRouter();
   const supabase = createBrowserClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -106,6 +109,7 @@ export default function SaleForm({ products }: { products: SaleProduct[] }) {
   const watchedCurrency = useWatch({ control, name: "currency_paid" });
   const watchedRate = useWatch({ control, name: "exchange_rate_snapshot" });
   const watchedDiscount = useWatch({ control, name: "custom_discount_usd" });
+  const watchedPromotionId = useWatch({ control, name: "promotion_id" });
   const isUsdPayment = watchedCurrency === "USD";
 
   // BCV rate fetched via Server Action
@@ -132,7 +136,6 @@ export default function SaleForm({ products }: { products: SaleProduct[] }) {
   // ── Derived totals ─────────────────────────────────────────────────────
   const {
     subtotalUsd: subtotal,
-    totalDiscountsUsd: discount,
     finalTotalUsd: finalTotal,
     finalTotalVef: localTotal,
   } = useCartCalculations({
@@ -141,6 +144,7 @@ export default function SaleForm({ products }: { products: SaleProduct[] }) {
       quantity: item.quantity || 0,
     })),
     customDiscount: Number(watchedDiscount) || 0,
+    promotionDiscount: Number(promoDiscountAmount) || 0,
     exchangeRate: Number(watchedRate) || 1,
   });
 
@@ -158,6 +162,38 @@ export default function SaleForm({ products }: { products: SaleProduct[] }) {
       setValue("exchange_rate_snapshot", bcvRate);
     }
   }, [isUsdPayment, bcvRate, isManualOverride, setValue]);
+
+  // Auto-calculate promotion discount when promotion or subtotal changes
+  useEffect(() => {
+    if (!watchedPromotionId) {
+      setValue("promotion_discount_usd", undefined);
+      return;
+    }
+
+    const promo = promotions.find((p) => p.id === watchedPromotionId);
+    if (!promo) {
+      setValue("promotion_discount_usd", undefined);
+      return;
+    }
+
+    const minThreshold = promo.min_price_threshold ?? 0;
+    if (subtotal < minThreshold) {
+      setValue("promotion_discount_usd", undefined);
+      return;
+    }
+
+    let promoDiscount = 0;
+    if (promo.discount_type === "PERCENTAGE") {
+      promoDiscount = subtotal * (promo.discount_value / 100);
+    } else if (promo.discount_type === "FIXED_AMOUNT") {
+      promoDiscount = Math.min(promo.discount_value, subtotal);
+    }
+
+    setValue("promotion_discount_usd", Math.round(promoDiscount * 100) / 100);
+  }, [watchedPromotionId, subtotal, promotions, setValue]);
+
+  // Combine custom + promotion discount for final total
+  const promoDiscountAmount = useWatch({ control, name: "promotion_discount_usd" }) || 0;
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const onSubmit = async (values: SaleFormValues) => {
@@ -179,7 +215,9 @@ export default function SaleForm({ products }: { products: SaleProduct[] }) {
         .insert({
           customer_profile_id: customerProfileId,
           subtotal_usd: subtotal,
-          custom_discount_usd: discount || null,
+          custom_discount_usd: Number(watchedDiscount) || null,
+          promotion_discount_usd: Number(promoDiscountAmount) || null,
+          promotion_id: values.promotion_id || null,
           final_total_usd: finalTotal,
           currency_paid: values.currency_paid,
           exchange_rate_snapshot:
@@ -354,6 +392,30 @@ export default function SaleForm({ products }: { products: SaleProduct[] }) {
               placeholder="0.00"
               className={input}
             />
+          </div>
+          <div>
+            <label className={label}>Promoción</label>
+            <select
+              {...register("promotion_id")}
+              className={input}
+            >
+              <option value="">Sin promoción</option>
+              {promotions.map((promo) => (
+                <option key={promo.id} value={promo.id}>
+                  {promo.name} ({promo.discount_type === "PERCENTAGE" ? `${promo.discount_value}%` : `$${promo.discount_value}`})
+                </option>
+              ))}
+            </select>
+            {watchedPromotionId && !promoDiscountAmount && (
+              <p className="mt-1 text-xs text-amber-600">
+                La promoción no aplica (mínimo ${promotions.find((p) => p.id === watchedPromotionId)?.min_price_threshold ?? 0} de subtotal).
+              </p>
+            )}
+            {Number(promoDiscountAmount) > 0 && (
+              <p className="mt-1 text-xs text-emerald-600">
+                Descuento aplicado: {formatCurrency(Number(promoDiscountAmount), "USD")}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -531,11 +593,19 @@ export default function SaleForm({ products }: { products: SaleProduct[] }) {
                 {formatCurrency(subtotal, "USD")}
               </dd>
             </div>
-            {discount > 0 && (
+            {(Number(watchedDiscount) || 0) > 0 && (
               <div className="flex justify-between">
-                <dt className="text-xs text-slate-500">Descuento</dt>
+                <dt className="text-xs text-slate-500">Descuento manual</dt>
                 <dd className="text-sm font-semibold tabular-nums text-emerald-600">
-                  − {formatCurrency(discount, "USD")}
+                  − {formatCurrency(Number(watchedDiscount) || 0, "USD")}
+                </dd>
+              </div>
+            )}
+            {Number(promoDiscountAmount) > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-xs text-slate-500">Promoción aplicada</dt>
+                <dd className="text-sm font-semibold tabular-nums text-emerald-600">
+                  − {formatCurrency(Number(promoDiscountAmount), "USD")}
                 </dd>
               </div>
             )}
