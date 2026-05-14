@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
@@ -16,7 +17,9 @@ import {
 import useNavbarProductSearch from '@/hooks/useNavbarProductSearch'
 import { useCartStore } from '@/store/cartStore'
 import { useCurrencyStore } from '@/store/currencyStore'
+import { useNavbarStore } from '@/store/navbarStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
+import supabaseLoader from '@/lib/supabase/image-loader'
 
 type NavbarCategory = {
   id: string
@@ -38,14 +41,23 @@ function normalizeIconClass(value: string | null) {
 
 export default function Navbar({ categories }: NavbarProps) {
   const cartItems = useCartStore((state) => state.items)
+  const lastAddedAt = useCartStore((state) => state.lastAddedAt)
+  const isCartPreviewOpen = useNavbarStore((state) => state.isCartPreviewOpen)
+  const openCartPreview = useNavbarStore((state) => state.openCartPreview)
+  const closeCartPreview = useNavbarStore((state) => state.closeCartPreview)
+  const toggleCartPreview = useNavbarStore((state) => state.toggleCartPreview)
   const cartItemsCount = cartItems.length
   const currency = useCurrencyStore((s) => s.currency)
   const setCurrency = useCurrencyStore((s) => s.setCurrency)
   const { formatPrice } = useCurrencyDisplay()
   const [openCurrency, setOpenCurrency] = useState(false)
   const [openProfile, setOpenProfile] = useState(false)
-  const [openCart, setOpenCart] = useState(false)
+  const [cartPreviewMounted, setCartPreviewMounted] = useState(false)
+  const [countPulse, setCountPulse] = useState(false)
   const cartMenuRef = useRef<HTMLDivElement | null>(null)
+  const cartPreviewTimerRef = useRef<number | null>(null)
+  const cartPreviewUnmountTimerRef = useRef<number | null>(null)
+  const countPulseTimerRef = useRef<number | null>(null)
   const {
     searchQuery,
     setSearchQuery,
@@ -67,13 +79,13 @@ export default function Navbar({ categories }: NavbarProps) {
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
       if (cartMenuRef.current && !cartMenuRef.current.contains(event.target as Node)) {
-        setOpenCart(false)
+        closeCartPreview()
       }
     }
 
     function handleEscape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setOpenCart(false)
+        closeCartPreview()
       }
     }
 
@@ -84,7 +96,79 @@ export default function Navbar({ categories }: NavbarProps) {
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('keydown', handleEscape)
     }
-  }, [])
+  }, [closeCartPreview])
+
+  useEffect(() => {
+    if (!lastAddedAt) return
+
+    openCartPreview()
+
+    if (cartPreviewTimerRef.current) {
+      window.clearTimeout(cartPreviewTimerRef.current)
+    }
+
+    cartPreviewTimerRef.current = window.setTimeout(() => {
+      closeCartPreview()
+      cartPreviewTimerRef.current = null
+    }, 3000)
+
+    return () => {
+      if (cartPreviewTimerRef.current) {
+        window.clearTimeout(cartPreviewTimerRef.current)
+        cartPreviewTimerRef.current = null
+      }
+    }
+  }, [lastAddedAt, closeCartPreview, openCartPreview])
+
+  useEffect(() => {
+    if (isCartPreviewOpen) {
+      window.requestAnimationFrame(() => {
+        setCartPreviewMounted(true)
+      })
+
+      if (cartPreviewUnmountTimerRef.current) {
+        window.clearTimeout(cartPreviewUnmountTimerRef.current)
+        cartPreviewUnmountTimerRef.current = null
+      }
+
+      return
+    }
+
+    if (!cartPreviewMounted) return
+
+    if (cartPreviewUnmountTimerRef.current) {
+      window.clearTimeout(cartPreviewUnmountTimerRef.current)
+    }
+
+    cartPreviewUnmountTimerRef.current = window.setTimeout(() => {
+      setCartPreviewMounted(false)
+      cartPreviewUnmountTimerRef.current = null
+    }, 180)
+  }, [cartPreviewMounted, isCartPreviewOpen])
+
+  useEffect(() => {
+    if (!lastAddedAt) return
+
+    window.requestAnimationFrame(() => {
+      setCountPulse(true)
+    })
+
+    if (countPulseTimerRef.current) {
+      window.clearTimeout(countPulseTimerRef.current)
+    }
+
+    countPulseTimerRef.current = window.setTimeout(() => {
+      setCountPulse(false)
+      countPulseTimerRef.current = null
+    }, 300)
+
+    return () => {
+      if (countPulseTimerRef.current) {
+        window.clearTimeout(countPulseTimerRef.current)
+        countPulseTimerRef.current = null
+      }
+    }
+  }, [lastAddedAt])
 
   const cartPreviewItems = cartItems.slice(0, 3)
 
@@ -215,7 +299,7 @@ export default function Navbar({ categories }: NavbarProps) {
             >
               <ShoppingCart className="h-4.5 w-4.5" />
               <span>Carrito</span>
-              <span className="absolute right-0 top-0 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-(--primary) px-1 text-[10px] font-extrabold leading-none text-white">
+              <span className={`absolute right-0 top-0 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-(--primary) px-1 text-[10px] font-extrabold leading-none text-white ${countPulse ? 'animate-[cart-badge-pop_300ms_ease-out]' : ''}`}>
                 {cartItemsCount}
               </span>
             </Link>
@@ -223,24 +307,26 @@ export default function Navbar({ categories }: NavbarProps) {
             <button
               type="button"
               onClick={() => {
-                setOpenCart((prev) => !prev)
+                toggleCartPreview()
                 setOpenCurrency(false)
                 setOpenProfile(false)
               }}
               className="relative hidden h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] px-3 text-[11px] font-medium text-[#303030] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary) md:inline-flex"
               aria-label="Carrito"
-              aria-expanded={openCart}
+              aria-expanded={isCartPreviewOpen}
               aria-haspopup="dialog"
             >
               <ShoppingCart className="h-4.5 w-4.5" />
               <span>Carrito</span>
-              <span className="absolute right-0 top-0 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-(--primary) px-1 text-[10px] font-extrabold leading-none text-white">
+              <span className={`absolute right-0 top-0 inline-flex min-h-4 min-w-4 items-center justify-center rounded-full bg-(--primary) px-1 text-[10px] font-extrabold leading-none text-white ${countPulse ? 'animate-[cart-badge-pop_300ms_ease-out]' : ''}`}>
                 {cartItemsCount}
               </span>
             </button>
 
-            {openCart ? (
-              <div className="absolute right-0 top-full z-50 mt-2 w-[320px] overflow-hidden rounded-[18px] border border-(--border) bg-white shadow-[0_24px_60px_rgba(15,23,42,0.18)]">
+            {cartPreviewMounted ? (
+              <div
+                className={`absolute right-0 top-full z-50 mt-2 w-[320px] origin-top overflow-hidden rounded-[18px] border border-(--border) bg-white shadow-[0_24px_60px_rgba(15,23,42,0.18)] transition-[opacity,transform] duration-200 ease-out ${isCartPreviewOpen ? 'pointer-events-auto translate-y-0 scale-100 opacity-100' : 'pointer-events-none -translate-y-1 scale-95 opacity-0'}`}
+              >
                 <div className="border-b border-[#EAEAEA] px-4 py-3">
                   <h2 className="text-sm font-bold text-[#1C1C1C]">Tu carrito</h2>
                 </div>
@@ -248,13 +334,32 @@ export default function Navbar({ categories }: NavbarProps) {
                 {cartItemsCount > 0 ? (
                   <div className="divide-y divide-[#EAEAEA]">
                     {cartPreviewItems.map((item) => (
-                      <div key={item.id} className="flex items-center gap-3 px-4 py-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F4FB] text-[#0047AB]">
-                          <ShoppingBag className="h-4.5 w-4.5" />
+                      <div key={item.cartLineId} className="flex items-center gap-3 px-4 py-3">
+                        <div className="relative h-10 w-10 overflow-hidden rounded-xl bg-[#E8F4FB] text-[#0047AB]">
+                          {item.image_url ? (
+                            <Image
+                              src={item.image_url}
+                              alt={item.name}
+                              fill
+                              loader={supabaseLoader}
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                              <ShoppingBag className="h-4.5 w-4.5" />
+                            </div>
+                          )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-[#1C1C1C]">{item.name}</p>
-                          <p className="text-sm font-bold text-[#6B7280]">{formatPrice(Number(item.price_usd))}</p>
+                          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#0047AB]">
+                            {item.variantSku || item.sku}
+                          </p>
+                          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-[#6B7280]">
+                            <span>Cantidad: {item.cartQuantity}</span>
+                            <span>{formatPrice(Number(item.price_usd) * item.cartQuantity)}</span>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -274,7 +379,7 @@ export default function Navbar({ categories }: NavbarProps) {
                 <div className="border-t border-[#EAEAEA] p-4">
                   <Link
                     href="/cart"
-                    onClick={() => setOpenCart(false)}
+                    onClick={() => closeCartPreview()}
                     className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-(--primary) px-4 text-sm font-semibold text-white transition duration-200 hover:bg-(--primary-dark)"
                   >
                     Ver carrito completo

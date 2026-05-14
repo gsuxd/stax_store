@@ -1,9 +1,11 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
+import supabaseLoader from '@/lib/supabase/image-loader'
 
 export default function CartView() {
   const items = useCartStore((state) => state.items)
@@ -52,15 +54,28 @@ export default function CartView() {
             <div className="space-y-3">
               {items.map((item) => (
                 <article
-                  key={item.id}
+                  key={item.cartLineId}
                   className="stx-hover-lift-sm grid gap-4 rounded-2xl border border-[#D3D3D3] bg-white p-4 sm:grid-cols-[80px_1fr_auto]"
                 >
-                  <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-[#F4F4F4] text-[#9CA3AF]">
-                    <ShoppingBag className="h-8 w-8" />
+                  <div className="relative h-20 w-20 overflow-hidden rounded-xl bg-[#F4F4F4] text-[#9CA3AF]">
+                    {item.image_url ? (
+                      <Image
+                        src={item.image_url}
+                        alt={item.name}
+                        fill
+                        loader={supabaseLoader}
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <ShoppingBag className="h-8 w-8" />
+                      </div>
+                    )}
                   </div>
 
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-[#0047AB]">{item.sku}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-[#0047AB]">{item.variantSku || item.sku}</p>
                     <h3 className="mt-1 text-sm font-semibold text-[#1C1C1C]">{item.name}</h3>
                     <p className="mt-1 text-sm font-black text-[#1C1C1C]">{formatPrice(Number(item.price_usd))}</p>
                   </div>
@@ -68,7 +83,7 @@ export default function CartView() {
                   <div className="flex flex-col items-end gap-3">
                     <button
                       type="button"
-                      onClick={() => removeItem(item.id)}
+                      onClick={() => removeItem(item.cartLineId)}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#8A8A8A] transition duration-200 hover:text-[#0047AB]"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Eliminar
@@ -77,7 +92,7 @@ export default function CartView() {
                     <div className="inline-flex items-center overflow-hidden rounded-xl border border-[#D3D3D3] bg-white">
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, Math.max(1, item.cartQuantity - 1))}
+                        onClick={() => updateQuantity(item.cartLineId, Math.max(1, item.cartQuantity - 1))}
                         className="inline-flex h-9 w-9 items-center justify-center text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
                       >
                         <Minus className="h-3.5 w-3.5" />
@@ -87,7 +102,7 @@ export default function CartView() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.id, item.cartQuantity + 1)}
+                        onClick={() => updateQuantity(item.cartLineId, item.cartQuantity + 1)}
                         className="inline-flex h-9 w-9 items-center justify-center text-[#4A4A4A] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
                       >
                         <Plus className="h-3.5 w-3.5" />
