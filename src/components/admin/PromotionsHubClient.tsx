@@ -3,14 +3,12 @@
 import type { Dispatch, DragEvent, SetStateAction } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import usePromotionsHub from '@/hooks/usePromotionsHub'
-import { useRouter } from 'next/navigation'
-import { createBrowserClient } from '@supabase/ssr'
 import { GripVertical, Pencil, Percent, Plus, Tag, Trash2 } from 'lucide-react'
-import { deletePromotionBanner, deletePromotionCard, upsertPromotionBanner, upsertPromotionCard } from '@/actions/promotions'
 import BannerEditorModal from '@/components/admin/BannerEditorModal'
 import CardEditorModal from '@/components/admin/CardEditorModal'
 import PromotionOffersEditor from '@/components/admin/PromotionOffersEditor'
-import type { Promotion, PromotionBanner, PromotionCard, PromotionTargetOption } from '@/types/promotions'
+import { deletePromotionBanner, deletePromotionCard, upsertPromotionBanner, upsertPromotionCard } from '@/actions/promotions'
+import type { Promotion, PromotionBanner, PromotionCard, PromotionCardType, PromotionTargetOption } from '@/types/promotions'
 import Link from 'next/link'
 
 type PromotionTab = 'banners' | 'cards' | 'offers'
@@ -24,14 +22,6 @@ const tabLabels: Record<PromotionTab, string> = {
 	banners: 'Banners del Hero',
 	cards: 'Tarjetas de Promoción',
 	offers: 'Ofertas',
-}
-
-const PROMOTION_BUCKET = 'products'
-
-function createPromotionFileName(scope: 'banners' | 'cards', file: File) {
-	const extension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
-	const randomSuffix = Math.random().toString(36).slice(2, 10)
-	return `promotions/${scope}/${Date.now()}-${randomSuffix}.${extension}`
 }
 
 function reorderById<T extends { id: string }>(items: T[], draggedId: string, targetId: string) {
@@ -265,7 +255,7 @@ function CardEditor({
 					subtitle: card.subtitle,
 					image_url: card.image_url,
 					link_url: card.link_url,
-					type: card.type,
+					type: card.type as PromotionCardType,
 					discount_badge: card.discount_badge,
 					sort_order: card.sort_order,
 					is_active: card.is_active,

@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { createBrowserClient } from '@supabase/ssr'
 import Modal from '@/components/ui/Modal'
 import { brandSchema, type BrandFormValues } from '@/lib/validations/admin'
 import { z } from 'zod'
 import type { Database } from '@/types/database.types'
+import { upsertBrand } from '@/actions/admin-mutations'
 
 type BrandRow = Database['public']['Tables']['brand']['Row']
 
@@ -42,11 +42,6 @@ export default function BrandModal({ isOpen, onClose, onSuccess, initialData = n
 
 	const [logoFile, setLogoFile] = useState<File | null>(null)
 	const [logoInputKey, setLogoInputKey] = useState(0)
-
-	const supabase = createBrowserClient<Database>(
-		process.env.NEXT_PUBLIC_SUPABASE_URL!,
-		process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-	)
 
 	const {
 		register,
@@ -115,61 +110,22 @@ export default function BrandModal({ isOpen, onClose, onSuccess, initialData = n
 
 	const onSubmit = async (values: BrandFormValues) => {
 		try {
-			let publicUrl = initialData?.logo_url
-
 			if (!isEditing && !logoFile) {
 				setError('logo', { type: 'manual', message: 'Debes seleccionar un logo para la marca.' })
 				return
 			}
+			const savedBrand = await upsertBrand({
+				id: initialData?.id,
+				name: values.name,
+				slug: values.slug,
+				primary_color: values.primary_color,
+				is_active: values.is_active,
+				show_in_storefront: values.show_in_storefront,
+				logoUrl: initialData?.logo_url,
+				logoFile,
+			})
 
-			if (logoFile) {
-				const fileExtension = logoFile.name.split('.').pop()?.toLowerCase() ?? 'png'
-				const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExtension}`
-
-				const { error: uploadError } = await supabase.storage
-					.from('brand_logos')
-					.upload(fileName, logoFile, { upsert: false })
-
-				if (uploadError) throw new Error(`No se pudo subir el logo: ${uploadError.message}`)
-
-				const { data: publicUrlData } = supabase.storage.from('brand_logos').getPublicUrl(fileName)
-				publicUrl = publicUrlData.publicUrl
-			}
-
-      const brandData = {
-        name: values.name,
-        slug: values.slug,
-        primary_color: values.primary_color,
-        is_active: values.is_active,
-        show_in_storefront: values.show_in_storefront,
-        logo_url: publicUrl,
-      }
-
-			if (isEditing && initialData?.id) {
-				const { error: updateError } = await supabase
-					.from('brand')
-					.update(brandData)
-					.eq('id', initialData.id)
-
-				if (updateError) throw new Error(`No se pudo actualizar la marca: ${updateError.message}`)
-
-				if (onSuccess) onSuccess()
-				router.refresh()
-				handleClose()
-				return
-			}
-
-			const { data: createdBrand, error: insertError } = await supabase
-				.from('brand')
-				.insert(brandData)
-				.select('id, name')
-				.single()
-
-			if (insertError || !createdBrand) {
-				throw new Error(`No se pudo crear la marca: ${insertError?.message ?? 'Error desconocido'}`)
-			}
-
-			if (onSuccess) onSuccess(createdBrand)
+			if (onSuccess) onSuccess(savedBrand)
 			router.refresh()
 			handleClose()
 		} catch (error) {

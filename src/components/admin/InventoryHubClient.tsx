@@ -5,14 +5,13 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createBrowserClient } from '@supabase/ssr'
 import { Pencil, Trash2, Download } from 'lucide-react'
-import type { Database } from '@/types/database.types'
 import type { ProductWithRelations } from '@/app/(admin)/admin/inventory/page'
 import InventoryFilters from '@/components/admin/InventoryFilters'
 import { Tooltip } from '@/components/ui/Tooltip'
 import AdminHeader from '@/components/ui/AdminHeader'
 import StatusBadge from '@/components/ui/StatusBadge'
+import { deleteProduct, updateProductVariantStock } from '@/actions/admin-mutations'
 
 type InventoryHubClientProps = {
 	products: ProductWithRelations[]
@@ -34,10 +33,6 @@ export default function InventoryHubClient({ products, categories, brands, total
 	const [toast, setToast] = useState<{ id: string, message: string } | null>(null)
 	const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set())
 	const router = useRouter()
-	const supabase = createBrowserClient<Database>(
-		process.env.NEXT_PUBLIC_SUPABASE_URL!,
-		process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-	)
 
 	const showToast = (id: string, message: string) => {
 		setToast({ id, message })
@@ -63,12 +58,7 @@ export default function InventoryHubClient({ products, categories, brands, total
 		setUpdatingId(variantId)
 
 		try {
-			const { error } = await supabase
-				.from('product_variant')
-				.update({ stock: newStock })
-				.eq('id', variantId)
-
-			if (error) throw error
+			await updateProductVariantStock(variantId, newStock)
 
 			showToast(variantId, 'Guardado')
 			router.refresh()
@@ -84,8 +74,7 @@ export default function InventoryHubClient({ products, categories, brands, total
 		if (!window.confirm('¿Estás seguro de eliminar este producto? Esta acción no se puede deshacer y eliminará todo su inventario.')) return;
 		
 		try {
-			const { error } = await supabase.from('product').delete().eq('id', id)
-			if (error) throw error
+			await deleteProduct(id)
 			
 			router.refresh()
 		} catch (error) {

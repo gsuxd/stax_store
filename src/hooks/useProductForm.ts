@@ -1,17 +1,16 @@
 "use client"
 
-import { useState, useMemo } from "react";
-import { createBrowserClient } from "@supabase/ssr";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useForm,
   useFieldArray,
-  Controller,
-  type Control,
+  type Resolver,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { productSchema, type ProductFormValues } from "@/lib/validations/admin";
 import { slugify } from "@/lib/utils/formatters";
+import { saveProduct } from "@/actions/admin-mutations";
 
 export default function useProductForm({ initialData, categories, brands } : { initialData?: unknown, categories: any[], brands: any[] }) {
   const parsedInitialData = initialData as Record<string, any> | undefined;
@@ -29,13 +28,8 @@ export default function useProductForm({ initialData, categories, brands } : { i
   const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
   const router = useRouter();
 
-  const supabase = useMemo(() => createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  ), []);
-
   const form = useForm<ProductFormValues>({
-    resolver: zodResolver(productSchema),
+    resolver: zodResolver(productSchema) as Resolver<ProductFormValues>,
     defaultValues: initialData || {
       name: "",
       sku: "",
@@ -60,7 +54,6 @@ export default function useProductForm({ initialData, categories, brands } : { i
   const { fields, append, remove, replace: replaceVariants } = useFieldArray<ProductFormValues, 'variants'>({ control, name: 'variants' });
 
   const watchedCategories = watch('categories');
-  const watchedSku = watch('sku');
 
   const onCategoryCreated = (newCategory: any) => {
     setCategoryOptions((current) => [...current, newCategory]);
@@ -89,75 +82,23 @@ export default function useProductForm({ initialData, categories, brands } : { i
     setIsLoading(true);
 
     try {
-      const sanitizedName = slugify(values.name);
-      const uploadedUrls: string[] = [];
-
-      for (const [index, file] of newFiles.entries()) {
-        const fileExtension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
-        const fileName = `${Date.now()}-${index + 1}-${sanitizedName}.${fileExtension}`;
-
-        const { error: uploadError } = await supabase.storage.from('products').upload(fileName, file, { upsert: false });
-
-        if (uploadError) {
-          throw new Error(`No se pudo subir una imagen: ${uploadError.message}`);
-        }
-
-        const { data } = supabase.storage.from('products').getPublicUrl(fileName);
-        uploadedUrls.push(data.publicUrl);
-      }
-
-      const finalImagesArray = [...existingImages, ...uploadedUrls];
-
-      if (finalImagesArray.length === 0) {
-        throw new Error('No se pudo obtener ninguna imagen válida para el producto.');
-      }
-
       const isEdit = !!parsedInitialData?.id;
       const slugBase = slugify(values.name);
       const slug = isEdit ? parsedInitialData.slug : `${slugBase}-${Date.now()}`;
-
-      const productData: any = {
+      await saveProduct({
+        id: parsedInitialData?.id,
+        slug,
         name: values.name,
         sku: values.sku,
         description: values.description,
         price_usd: values.price_usd,
         brand_id: values.brand_id,
-        slug,
-        image_url: finalImagesArray[0],
+        categories: values.categories,
         specifications: values.specifications || {},
-      };
-
-      let insertedProductId = parsedInitialData?.id;
-
-      if (isEdit) {
-        const { error: updateError } = await supabase.from('product').update(productData).eq('id', insertedProductId);
-        if (updateError) throw new Error(`No se pudo actualizar el producto: ${updateError.message}`);
-
-        await supabase.from('product_category').delete().eq('product_id', insertedProductId);
-        await supabase.from('product_variant').delete().eq('product_id', insertedProductId);
-      } else {
-        const { data: insertedProduct, error: insertError } = await supabase.from('product').insert(productData).select('id').single();
-        if (insertError) throw new Error(`No se pudo crear el producto: ${insertError.message}`);
-        insertedProductId = insertedProduct.id;
-      }
-
-      const productCategoryRows = values.categories.map((categoryId: string) => ({ product_id: insertedProductId, category_id: categoryId }));
-      const { error: categoryRelationError } = await supabase.from('product_category').insert(productCategoryRows);
-      if (categoryRelationError) throw new Error(`No se pudo guardar la relación de categorías: ${categoryRelationError.message}`);
-
-      const variantRows = values.variants.map((variant: any) => ({ product_id: insertedProductId, name: variant.name, sku: variant.sku, attributes: Object.keys(variant.attributes || {}).length > 0 ? variant.attributes : {}, stock: variant.stock, price_adjustment: variant.price_adjustment }));
-      const { error: variantError } = await supabase.from('product_variant').insert(variantRows as any[]);
-      if (variantError) throw new Error(`No se pudo guardar las variantes: ${variantError.message}`);
-
-      if (isEdit) {
-        await supabase.from('product_image').delete().eq('product_id', insertedProductId);
-      }
-
-      if (finalImagesArray.length > 0) {
-        const imageRows = finalImagesArray.map((url, i) => ({ product_id: insertedProductId, image_url: url, display_order: i }));
-        const { error: imageError } = await supabase.from('product_image').insert(imageRows);
-        if (imageError) throw new Error(`No se pudo guardar las imágenes: ${imageError.message}`);
-      }
+        variants: values.variants,
+        existingImages,
+        newFiles,
+      });
 
       if (!isEdit) reset();
       setNewFiles([]);

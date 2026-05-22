@@ -11,19 +11,18 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { createBrowserClient } from "@supabase/ssr";
 import { Plus, Trash2 } from "lucide-react";
-import type { Database } from "@/types/database.types";
 import SingleSelectSearch from "@/components/ui/SingleSelectSearch";
 import { formatCurrency } from "@/lib/utils/formatters";
 import useExchangeRate from "@/hooks/useExchangeRate";
 import { useCartCalculations } from "@/hooks/useCartCalculations";
 import type { PromotionOption } from "@/types/promotions";
+import { createSale } from "@/actions/admin-mutations";
+import type { Database } from "@/types/database.types";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type Json =
   Database["public"]["Tables"]["product_variant"]["Row"]["attributes"];
-type SaleStatus = Database["public"]["Enums"]["sale_status"];
 
 type ProductVariant = {
   id: string;
@@ -83,10 +82,6 @@ function parseAttributes(attrs: Json): string {
 // ── Component ──────────────────────────────────────────────────────────────
 export default function SaleForm({ products, promotions }: { products: SaleProduct[]; promotions: PromotionOption[] }) {
   const router = useRouter();
-  const supabase = createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  );
 
   const {
     register,
@@ -110,6 +105,7 @@ export default function SaleForm({ products, promotions }: { products: SaleProdu
   const watchedRate = useWatch({ control, name: "exchange_rate_snapshot" });
   const watchedDiscount = useWatch({ control, name: "custom_discount_usd" });
   const watchedPromotionId = useWatch({ control, name: "promotion_id" });
+  const promoDiscountAmount = useWatch({ control, name: "promotion_discount_usd" }) || 0;
   const isUsdPayment = watchedCurrency === "USD";
 
   // BCV rate fetched via Server Action
@@ -192,78 +188,27 @@ export default function SaleForm({ products, promotions }: { products: SaleProdu
     setValue("promotion_discount_usd", Math.round(promoDiscount * 100) / 100);
   }, [watchedPromotionId, subtotal, promotions, setValue]);
 
-  // Combine custom + promotion discount for final total
-  const promoDiscountAmount = useWatch({ control, name: "promotion_discount_usd" }) || 0;
-
   // ── Submit ─────────────────────────────────────────────────────────────
   const onSubmit = async (values: SaleFormValues) => {
     try {
-      // 1. Look up or skip customer
-      let customerProfileId: string | null = null;
-      if (values.customer_phone?.trim()) {
-        const { data: cp } = await supabase
-          .from("customer_profile")
-          .select("id")
-          .eq("phone_number", values.customer_phone.trim())
-          .maybeSingle();
-        customerProfileId = cp?.id ?? null;
-      }
-
-      // 2. Insert sale
-      const { data: sale, error: saleErr } = await supabase
-        .from("sale")
-        .insert({
-          customer_profile_id: customerProfileId,
-          subtotal_usd: subtotal,
-          custom_discount_usd: Number(watchedDiscount) || null,
-          promotion_discount_usd: Number(promoDiscountAmount) || null,
-          promotion_id: values.promotion_id || null,
-          final_total_usd: finalTotal,
-          currency_paid: values.currency_paid,
-          exchange_rate_snapshot:
-            values.currency_paid === "USD"
-              ? null
-              : Number(values.exchange_rate_snapshot) || null,
-          payment_reference: values.payment_reference?.trim() || null,
-          status: "pagado" as SaleStatus,
-        })
-        .select("id")
-        .single();
-
-      if (saleErr)
-        throw new Error(`Error al crear la venta: ${saleErr.message}`);
-
-      // 3. Insert sale_items
-      const itemRows = values.items.map((item) => ({
-        sale_id: sale.id,
-        product_id: item.product_id,
-        variant_id: item.variant_id,
-        quantity: item.quantity,
-        unit_price_usd: item.unit_price,
-      }));
-
-      const { error: itemsErr } = await supabase
-        .from("sale_item")
-        .insert(itemRows);
-      if (itemsErr)
-        throw new Error(`Error al guardar los ítems: ${itemsErr.message}`);
-
-      // 4. Decrement stock for each variant (CRITICAL)
-      await Promise.all(
-        values.items.map(async (item) => {
-          const product = products.find((p) => p.id === item.product_id);
-          const variant = product?.product_variant.find(
-            (v) => v.id === item.variant_id,
-          );
-          if (!variant) return;
-
-          const newStock = Math.max(0, variant.stock - item.quantity);
-          await supabase
-            .from("product_variant")
-            .update({ stock: newStock })
-            .eq("id", item.variant_id);
-        }),
-      );
+      const sale = await createSale({
+        customer_name: values.customer_name,
+        customer_email: values.customer_email,
+        customer_phone: values.customer_phone,
+        shipping_address: values.shipping_address,
+        currency_paid: values.currency_paid,
+        exchange_rate_snapshot: values.currency_paid === "USD" ? null : Number(values.exchange_rate_snapshot) || null,
+        payment_reference: values.payment_reference,
+        custom_discount_usd: Number(watchedDiscount) || null,
+        promotion_id: values.promotion_id || null,
+        promotion_discount_usd: Number(promoDiscountAmount) || null,
+        items: values.items.map((item) => ({
+          product_id: item.product_id,
+          variant_id: item.variant_id,
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+        })),
+      });
 
       router.push(`/admin/sales/${sale.id}`);
       router.refresh();

@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createBrowserClient } from '@supabase/ssr'
 import Modal from '@/components/ui/Modal'
 import type { Database } from '@/types/database.types'
+import { deleteCategory } from '@/actions/admin-mutations'
 
 type DeleteCategoryModalProps = {
 	isOpen: boolean
@@ -17,11 +17,6 @@ export default function DeleteCategoryModal({ isOpen, onClose, onSuccess, catego
 	const router = useRouter()
 	const [isLoading, setIsLoading] = useState(false)
 	const [errorMessage, setErrorMessage] = useState<string | null>(null)
-
-	const supabase = createBrowserClient<Database>(
-		process.env.NEXT_PUBLIC_SUPABASE_URL!,
-		process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-	)
 
 	const handleClose = () => {
 		if (isLoading) {
@@ -41,11 +36,7 @@ export default function DeleteCategoryModal({ isOpen, onClose, onSuccess, catego
 		setIsLoading(true)
 
 		try {
-			const { error } = await supabase.from('category').delete().eq('id', category.id)
-
-			if (error) {
-				throw new Error(`No se pudo eliminar la categoria: ${error.message}`)
-			}
+			await deleteCategory(category.id)
 
 			onSuccess()
 			router.refresh()

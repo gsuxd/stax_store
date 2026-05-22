@@ -2,7 +2,7 @@
 
 import { revalidateTag } from "next/cache"
 import { z } from "zod"
-import { createClient } from "@/lib/supabase/server"
+import { createClient, createServiceClient } from "@/lib/supabase/server"
 import type {
   PromotionBanner,
   PromotionBannerInput,
@@ -114,7 +114,7 @@ export async function upsertPromotionBanner(
   data: PromotionBannerInput,
 ): Promise<PromotionBanner> {
   const parsed = bannerInputSchema.parse(data)
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const { id, ...payload } = parsed
 
@@ -145,7 +145,7 @@ export async function upsertPromotionBanner(
       throw new Error(`Error updating promotion banner: ${error.message}`)
     }
 
-    revalidateTag("promotions")
+    revalidateTag("promotions", "max")
     return updated
   }
 
@@ -159,7 +159,7 @@ export async function upsertPromotionBanner(
     throw new Error(`Error creating promotion banner: ${error.message}`)
   }
 
-  revalidateTag("promotions")
+  revalidateTag("promotions", "max")
   return inserted
 }
 
@@ -167,7 +167,7 @@ export async function upsertPromotionCard(
   data: PromotionCardInput,
 ): Promise<PromotionCard> {
   const parsed = cardInputSchema.parse(data)
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const { id, ...payload } = parsed
 
@@ -198,7 +198,7 @@ export async function upsertPromotionCard(
       throw new Error(`Error updating promotion card: ${error.message}`)
     }
 
-    revalidateTag("promotions")
+    revalidateTag("promotions", "max")
     return updated
   }
 
@@ -212,13 +212,13 @@ export async function upsertPromotionCard(
     throw new Error(`Error creating promotion card: ${error.message}`)
   }
 
-  revalidateTag("promotions")
+  revalidateTag("promotions", "max")
   return inserted
 }
 
 export async function deletePromotionBanner(id: string): Promise<void> {
   const parsedId = idSchema.parse(id)
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const { error } = await supabase
     .from("promotion_banners")
@@ -229,12 +229,12 @@ export async function deletePromotionBanner(id: string): Promise<void> {
     throw new Error(`Error deleting promotion banner: ${error.message}`)
   }
 
-  revalidateTag("promotions")
+  revalidateTag("promotions", "max")
 }
 
 export async function deletePromotionCard(id: string): Promise<void> {
   const parsedId = idSchema.parse(id)
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const { error } = await supabase
     .from("promotion_cards")
@@ -245,12 +245,12 @@ export async function deletePromotionCard(id: string): Promise<void> {
     throw new Error(`Error deleting promotion card: ${error.message}`)
   }
 
-  revalidateTag("promotions")
+  revalidateTag("promotions", "max")
 }
 
 export async function upsertPromotion(data: PromotionInput): Promise<Promotion> {
   const parsed = promotionInputSchema.parse(data)
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const { id, ...payload } = parsed
 
@@ -266,7 +266,7 @@ export async function upsertPromotion(data: PromotionInput): Promise<Promotion> 
       throw new Error(`Error updating promotion: ${error.message}`)
     }
 
-    revalidateTag("promotions")
+    revalidateTag("promotions", "max")
     return updated
   }
 
@@ -280,13 +280,13 @@ export async function upsertPromotion(data: PromotionInput): Promise<Promotion> 
     throw new Error(`Error creating promotion: ${error.message}`)
   }
 
-  revalidateTag("promotions")
+  revalidateTag("promotions", "max")
   return inserted
 }
 
 export async function deletePromotion(id: string): Promise<void> {
   const parsedId = idSchema.parse(id)
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const { error } = await supabase
     .from("promotion")
@@ -297,5 +297,21 @@ export async function deletePromotion(id: string): Promise<void> {
     throw new Error(`Error deleting promotion: ${error.message}`)
   }
 
-  revalidateTag("promotions")
+  revalidateTag("promotions", "max")
 }
+
+export async function uploadPromotionImage(file: File, scope: 'banners' | 'cards'): Promise<string> {
+  const supabase = createServiceClient()
+  const extension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
+  const randomSuffix = Math.random().toString(36).slice(2, 10)
+  const fileName = `promotions/${scope}/${Date.now()}-${randomSuffix}.${extension}`
+
+  const { error: uploadError } = await supabase.storage.from('products').upload(fileName, file, { upsert: false })
+  if (uploadError) {
+    throw new Error(`No se pudo subir la imagen: ${uploadError.message}`)
+  }
+
+  const { data } = supabase.storage.from('products').getPublicUrl(fileName)
+  return data.publicUrl
+}
+

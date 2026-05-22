@@ -98,7 +98,7 @@ export default function MultiSelectSearch({
 				<input
 					ref={inputRef}
 					type="text"
-					className="min-w-[120px] flex-1 border-none bg-transparent text-sm text-[#1C1C1C] outline-none placeholder:text-[#8A8A8A]"
+					className="min-w-30 flex-1 border-none bg-transparent text-sm text-[#1C1C1C] outline-none placeholder:text-[#8A8A8A]"
 					placeholder={selectedIds.length === 0 ? placeholder : ''}
 					value={query}
 					onChange={(e) => {

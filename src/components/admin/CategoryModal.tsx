@@ -3,9 +3,9 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useForm } from 'react-hook-form'
-import { createBrowserClient } from '@supabase/ssr'
 import Modal from '@/components/ui/Modal'
 import type { Database } from '@/types/database.types'
+import { upsertCategory } from '@/actions/admin-mutations'
 
 type CategoryOption = {
   id: string
@@ -77,11 +77,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
   const isActive = watch('is_active')
   const iconClassValue = watch('icon_class')
 
-  const supabase = createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-
   const resetForm = () => {
     clearErrors()
     reset({
@@ -143,28 +138,15 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
       if (!trimmedName) throw new Error('El nombre de la categoria es obligatorio.')
       if (!normalizedSlug) throw new Error('El slug es obligatorio.')
 
-      // use a loose payload type to allow sending extra UI fields
-      const payload: any = {
-        name: trimmedName,
-        slug: normalizedSlug,
-        is_active: formData.is_active,
-        icon_class: formData.icon_class || null,
-        show_in_navbar: formData.show_in_navbar || false,
-        navbar_index: formData.navbar_index ?? 0,
-      }
-
-      if (isEditing && initialData?.id) {
-        const { error: updateError } = await supabase.from('category').update(payload).eq('id', initialData.id)
-        if (updateError) throw new Error(`No se pudo actualizar la categoria: ${updateError.message}`)
-
-        onSuccess()
-        router.refresh()
-        handleClose()
-        return
-      }
-
-      const { data: createdCategory, error: insertError } = await supabase.from('category').insert(payload).select('id, name').single()
-      if (insertError || !createdCategory) throw new Error(`No se pudo crear la categoria: ${insertError?.message ?? 'Error desconocido'}`)
+    const createdCategory = await upsertCategory({
+      id: initialData?.id,
+      name: trimmedName,
+      slug: normalizedSlug,
+      is_active: formData.is_active,
+      icon_class: formData.icon_class || null,
+      show_in_navbar: formData.show_in_navbar || false,
+      navbar_index: formData.navbar_index ?? 0,
+    })
 
       onSuccess(createdCategory)
       router.refresh()

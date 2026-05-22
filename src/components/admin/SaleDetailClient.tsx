@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { createBrowserClient } from '@supabase/ssr'
 import type { Database } from '@/types/database.types'
 import { formatCurrency, formatDate } from '@/lib/utils/formatters'
+import { updateSaleStatus } from '@/actions/admin-mutations'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
 
@@ -75,20 +75,11 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 	const [updating, setUpdating] = useState(false)
 	const router = useRouter()
 
-	const supabase = createBrowserClient<Database>(
-		process.env.NEXT_PUBLIC_SUPABASE_URL!,
-		process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-	)
-
 	const handleStatusChange = async (newStatus: SaleStatus) => {
 		setUpdating(true)
 		setStatus(newStatus)
 		try {
-			const { error } = await supabase
-				.from('sale')
-				.update({ status: newStatus })
-				.eq('id', sale.id)
-			if (error) throw error
+			await updateSaleStatus(sale.id, newStatus)
 			router.refresh()
 		} catch (err) {
 			console.error('Error updating status:', err)

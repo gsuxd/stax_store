@@ -4,7 +4,7 @@ import { es } from 'date-fns/locale'
 /**
  * Formats currency to USD ($X.XX) or VEF (Bs. X,XX)
  */
-export function formatCurrency(amount: number, currency: 'USD' | 'VEF', rate: number = 1): string {
+export function formatCurrency(amount: number, currency: 'USD' | 'VEF' | undefined = 'USD', rate: number | undefined = 1): string {
   if (currency === 'VEF') {
     const amountVef = amount * rate
     return new Intl.NumberFormat('es-VE', {
