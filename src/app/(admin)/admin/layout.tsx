@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import AdminNav from '@/components/admin/AdminNav'
+import { L2AuthProvider } from '@/components/auth/L2AuthProvider'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -84,7 +85,9 @@ export default async function AdminLayout({
 					</form>
 				</header>
 
-				<main className="flex-1 overflow-y-auto p-6 md:p-8">{children}</main>
+				<main className="flex-1 overflow-y-auto p-6 md:p-8">
+					<L2AuthProvider>{children}</L2AuthProvider>
+				</main>
 			</div>
 		</div>
 	)

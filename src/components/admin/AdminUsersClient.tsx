@@ -7,6 +7,7 @@ import { Ban, Mail, MapPin, Search, Trash2, UserPlus, Users, X } from 'lucide-re
 import AdminHeader from '@/components/ui/AdminHeader'
 import Modal from '@/components/ui/Modal'
 import { bulkBanUsers, bulkDeleteUsers, createManagedUser } from '@/actions/admin-users'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 type AdminUserRow = {
 	id: string
@@ -51,13 +52,14 @@ type AdminUsersClientProps = {
 function formatDate(value: string) {
 	return new Intl.DateTimeFormat('es-VE', {
 		dateStyle: 'medium',
-		dateTimeStyle: 'short',
+		timeStyle: 'short',
 	}).format(new Date(value))
 }
 
 export default function AdminUsersClient({ rows, currentRole, currentUserId, filters, feedback, summary, pagination }: AdminUsersClientProps) {
 	const [selectedIds, setSelectedIds] = useState<string[]>([])
 	const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+	const { requireL2 } = useL2Auth()
 
 	const allVisibleSelected = rows.length > 0 && rows.every((row) => selectedIds.includes(row.id))
 	const hasSelection = selectedIds.length > 0
@@ -99,6 +101,21 @@ export default function AdminUsersClient({ rows, currentRole, currentUserId, fil
 			if (i >= 1) pages.push(i)
 		}
 		return pages
+	}
+
+	const handleBulkBan = async (formData: FormData) => {
+		if (!(await requireL2())) return
+		await bulkBanUsers(formData)
+	}
+
+	const handleBulkDelete = async (formData: FormData) => {
+		if (!(await requireL2())) return
+		await bulkDeleteUsers(formData)
+	}
+
+	const handleCreateUser = async (formData: FormData) => {
+		if (!(await requireL2())) return
+		await createManagedUser(formData)
 	}
 
 	return (
@@ -195,11 +212,11 @@ export default function AdminUsersClient({ rows, currentRole, currentUserId, fil
 										<X className="h-4 w-4" />
 										Limpiar selección
 									</button>
-									<button formAction={bulkBanUsers} className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition duration-200 hover:border-[#be123c] hover:text-[#be123c]">
+									<button formAction={handleBulkBan} className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition duration-200 hover:border-[#be123c] hover:text-[#be123c]">
 										<Ban className="h-4 w-4" />
 										Banear seleccionados
 									</button>
-									<button formAction={bulkDeleteUsers} className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-[#fda4af] bg-white px-4 text-sm font-semibold text-[#be123c] transition duration-200 hover:border-[#be123c] hover:bg-[#fff1f2]">
+									<button formAction={handleBulkDelete} className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl border border-[#fda4af] bg-white px-4 text-sm font-semibold text-[#be123c] transition duration-200 hover:border-[#be123c] hover:bg-[#fff1f2]">
 										<Trash2 className="h-4 w-4" />
 										Eliminar seleccionados
 									</button>
@@ -282,7 +299,7 @@ export default function AdminUsersClient({ rows, currentRole, currentUserId, fil
 			</div>
 
 			<Modal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} title="Crear usuario">
-				<form action={createManagedUser} className="space-y-4">
+				<form action={handleCreateUser} className="space-y-4">
 					<input type="hidden" name="return_role" value={filters.role} />
 					<input type="hidden" name="return_dni" value={filters.dni} />
 					<input type="hidden" name="return_name" value={filters.name} />

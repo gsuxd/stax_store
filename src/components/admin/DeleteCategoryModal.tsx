@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Modal from '@/components/ui/Modal'
 import type { Database } from '@/types/database.types'
 import { deleteCategory } from '@/actions/admin-mutations'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 type DeleteCategoryModalProps = {
 	isOpen: boolean
@@ -17,6 +18,7 @@ export default function DeleteCategoryModal({ isOpen, onClose, onSuccess, catego
 	const router = useRouter()
 	const [isLoading, setIsLoading] = useState(false)
 	const [errorMessage, setErrorMessage] = useState<string | null>(null)
+	const { requireL2 } = useL2Auth()
 
 	const handleClose = () => {
 		if (isLoading) {
@@ -33,6 +35,8 @@ export default function DeleteCategoryModal({ isOpen, onClose, onSuccess, catego
 		}
 
 		setErrorMessage(null)
+
+		if (!(await requireL2())) return
 		setIsLoading(true)
 
 		try {

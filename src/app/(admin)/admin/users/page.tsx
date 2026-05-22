@@ -8,6 +8,8 @@ type SearchParams = Promise<{
 	name?: string | string[]
 	message?: string | string[]
 	error?: string | string[]
+	page?: string | string[]
+	perPage?: string | string[]
 }>
 
 type AdminUserRow = {
@@ -28,7 +30,7 @@ function getFirst(value?: string | string[]) {
 
 async function fetchAllUsers() {
 	const serviceClient = createServiceClient()
-	const users = [] as Awaited<ReturnType<typeof serviceClient.auth.admin.listUsers>>['data']['users']
+	const users: any[] = []
 	let page = 1
 
 	while (true) {

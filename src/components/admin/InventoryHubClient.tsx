@@ -12,6 +12,7 @@ import { Tooltip } from '@/components/ui/Tooltip'
 import AdminHeader from '@/components/ui/AdminHeader'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { deleteProduct, updateProductVariantStock } from '@/actions/admin-mutations'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 type InventoryHubClientProps = {
 	products: ProductWithRelations[]
@@ -33,6 +34,7 @@ export default function InventoryHubClient({ products, categories, brands, total
 	const [toast, setToast] = useState<{ id: string, message: string } | null>(null)
 	const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set())
 	const router = useRouter()
+	const { requireL2 } = useL2Auth()
 
 	const showToast = (id: string, message: string) => {
 		setToast({ id, message })
@@ -55,6 +57,7 @@ export default function InventoryHubClient({ products, categories, brands, total
 
 	const updateStock = async (variantId: string, newStock: number) => {
 		if (newStock < 0) return
+		if (!(await requireL2())) return
 		setUpdatingId(variantId)
 
 		try {
@@ -72,6 +75,7 @@ export default function InventoryHubClient({ products, categories, brands, total
 
 	const handleDeleteProduct = async (id: string) => {
 		if (!window.confirm('¿Estás seguro de eliminar este producto? Esta acción no se puede deshacer y eliminará todo su inventario.')) return;
+		if (!(await requireL2())) return;
 		
 		try {
 			await deleteProduct(id)

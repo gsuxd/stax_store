@@ -170,8 +170,8 @@ export default function BrandTableClient({ brands, pagination }: BrandTableClien
 					{/* If the parent page passes pagination via query params, controls will navigate accordingly. */}
 					{/* Keep minimal controls for now: prev/next based on page param */}
 									{(() => {
-										const page = pagination?.page ?? parseInt(searchParams?.get('page') || '1', 10) || 1
-										const perPage = pagination?.perPage ?? parseInt(searchParams?.get('perPage') || '20', 10) || 20
+										const page = pagination?.page ?? (parseInt(searchParams?.get('page') || '1', 10) || 1)
+										const perPage = pagination?.perPage ?? (parseInt(searchParams?.get('perPage') || '20', 10) || 20)
 										const total = pagination?.total
 										const totalPages = total ? Math.max(1, Math.ceil(total / perPage)) : undefined
 

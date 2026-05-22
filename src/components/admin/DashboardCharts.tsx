@@ -185,7 +185,7 @@ export default function DashboardCharts({ sales, promotions, kpis }: DashboardCh
                     backgroundColor: '#ffffff',
                     color: '#111827',
                   }}
-                  formatter={(value: unknown, name: string) => {
+                  formatter={(value: unknown, name: any) => {
                     const label = name === 'count' ? 'Ventas' : 'Ingresos'
                     return name === 'count' ? [String(value), label] : [`$${Number(value).toLocaleString()}`, label]
                   }}
@@ -298,7 +298,7 @@ export default function DashboardCharts({ sales, promotions, kpis }: DashboardCh
                       backgroundColor: '#ffffff',
                       color: '#111827',
                     }}
-                    formatter={(value: unknown, name: string) => {
+                    formatter={(value: unknown, name: any) => {
                       if (name === 'count') return [String(value), 'Ventas']
                       return [`$${Number(value).toLocaleString()}`, 'Descuento total']
                     }}

@@ -11,6 +11,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { productSchema, type ProductFormValues } from "@/lib/validations/admin";
 import { slugify } from "@/lib/utils/formatters";
 import { saveProduct } from "@/actions/admin-mutations";
+import { useL2Auth } from "@/components/auth/L2AuthProvider";
 
 export default function useProductForm({ initialData, categories, brands } : { initialData?: unknown, categories: any[], brands: any[] }) {
   const parsedInitialData = initialData as Record<string, any> | undefined;
@@ -27,6 +28,7 @@ export default function useProductForm({ initialData, categories, brands } : { i
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
   const router = useRouter();
+  const { requireL2 } = useL2Auth();
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema) as Resolver<ProductFormValues>,
@@ -78,6 +80,8 @@ export default function useProductForm({ initialData, categories, brands } : { i
       setErrorMessage('Debes seleccionar al menos una imagen para el producto.');
       return;
     }
+
+    if (!(await requireL2())) return;
 
     setIsLoading(true);
 

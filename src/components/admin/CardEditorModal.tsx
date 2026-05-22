@@ -9,6 +9,7 @@ import { UploadCloud } from 'lucide-react'
 import type { PromotionCard } from '@/types/promotions'
 import { upsertPromotionCard } from '@/actions/promotions'
 import { getImageDimensions, isFourByThree } from '@/lib/utils/image'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 const cardFormSchema = z.object({
   id: z.string().uuid().optional(),
@@ -56,6 +57,7 @@ export default function CardEditorModal({
 }) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string>('')
+  const { requireL2 } = useL2Auth()
 
   const { register, handleSubmit, reset, clearErrors, setError, control, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(cardFormSchema),
@@ -127,6 +129,8 @@ export default function CardEditorModal({
   }
 
   async function onSubmit(values: CardFormValues) {
+    if (!(await requireL2())) return
+
     try {
       const resolvedImageUrl = await uploadSelectedImage(values)
       if (!resolvedImageUrl) return

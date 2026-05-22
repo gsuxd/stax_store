@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import type { Database } from '@/types/database.types'
 import { formatCurrency, formatDate } from '@/lib/utils/formatters'
 import { updateSaleStatus } from '@/actions/admin-mutations'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
 
@@ -74,8 +75,11 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 	const [status, setStatus] = useState<SaleStatus | null>(sale.status)
 	const [updating, setUpdating] = useState(false)
 	const router = useRouter()
+	const { requireL2 } = useL2Auth()
 
 	const handleStatusChange = async (newStatus: SaleStatus) => {
+		if (!(await requireL2())) return
+
 		setUpdating(true)
 		setStatus(newStatus)
 		try {

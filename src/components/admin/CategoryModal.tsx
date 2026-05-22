@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form'
 import Modal from '@/components/ui/Modal'
 import type { Database } from '@/types/database.types'
 import { upsertCategory } from '@/actions/admin-mutations'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 type CategoryOption = {
   id: string
@@ -44,6 +45,7 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
   const router = useRouter()
   const isSlugManuallyEdited = useRef(false)
   const isEditing = Boolean(initialData?.id)
+  const { requireL2 } = useL2Auth()
 
   const {
     register,
@@ -131,6 +133,8 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
   }
 
   const onSubmit = async (formData: CategoryFormData) => {
+    if (!(await requireL2())) return
+
     try {
       const trimmedName = formData.name.trim()
       const normalizedSlug = slugify(formData.slug)

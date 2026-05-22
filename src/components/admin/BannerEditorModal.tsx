@@ -9,6 +9,7 @@ import { UploadCloud } from 'lucide-react'
 import type { PromotionBanner } from '@/types/promotions'
 import { upsertPromotionBanner } from '@/actions/promotions'
 import { getImageDimensions, isSixteenByNine } from '@/lib/utils/image'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 const bannerFormSchema = z.object({
   id: z.string().uuid().optional(),
@@ -60,6 +61,7 @@ export default function BannerEditorModal({
 }) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string>('')
+  const { requireL2 } = useL2Auth()
 
   const { register, handleSubmit, reset, clearErrors, setError, setValue, control, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(bannerFormSchema),
@@ -140,6 +142,8 @@ export default function BannerEditorModal({
   }
 
   async function onSubmit(values: BannerFormValues) {
+    if (!(await requireL2())) return
+
     try {
       const resolvedImageUrl = await uploadSelectedImage(values)
       if (!resolvedImageUrl) return

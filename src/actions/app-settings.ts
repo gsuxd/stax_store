@@ -3,12 +3,20 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { requireL2AuthServer } from './l2-auth'
 
 export async function updateSiteSettings(formData: FormData) {
   const registration_open = formData.has('registration_open')
   const maintenance_mode = formData.has('maintenance_mode')
   const session_duration_minutes = Number(formData.get('session_duration_minutes') || 120)
   const max_login_attempts = Number(formData.get('max_login_attempts') || 5)
+
+  try {
+    await requireL2AuthServer()
+  } catch (e: any) {
+    if (e.message === 'L2_AUTH_REQUIRED') redirect(`/admin/settings?error=Acción%20bloqueada:%20Autenticación%20Nivel%202%20(Passkey)%20requerida.`)
+    throw e
+  }
 
   const service = createServiceClient()
 

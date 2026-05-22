@@ -7,18 +7,19 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { upsertPromotion } from '@/actions/promotions'
 import type { Promotion, PromotionTargetOption } from '@/types/promotions'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 const promotionFormSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(2),
   discount_type: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']),
-  discount_value: z.coerce.number().min(0.01),
+  discount_value: z.number().min(0.01),
   target_type: z.enum(['PRODUCT', 'CATEGORY', 'BRAND']),
   target_id: z.string().uuid(),
-  min_price_threshold: z.string().optional().default(''),
-  start_date: z.string().optional().default(''),
-  end_date: z.string().optional().default(''),
-  is_active: z.boolean().default(true),
+  min_price_threshold: z.string().optional(),
+  start_date: z.string().optional(),
+  end_date: z.string().optional(),
+  is_active: z.boolean(),
 })
 
 type PromotionFormValues = z.infer<typeof promotionFormSchema>
@@ -96,6 +97,7 @@ export default function PromotionEditorModal({
     resolver: zodResolver(promotionFormSchema),
     defaultValues: promotionDefaults,
   })
+  const { requireL2 } = useL2Auth()
 
   const targetType = watch('target_type')
   const targetOptions = getTargetOptions(targetType, products, categories, brands)
@@ -136,6 +138,8 @@ export default function PromotionEditorModal({
   const activeTargetLabel = targetOptions.find((option) => option.id === watch('target_id'))?.name ?? 'Selecciona un objetivo'
 
   async function onSubmit(values: PromotionFormValues) {
+    if (!(await requireL2())) return
+
     try {
       await upsertPromotion({
         id: values.id,
@@ -144,9 +148,9 @@ export default function PromotionEditorModal({
         discount_value: Number(values.discount_value),
         target_type: values.target_type,
         target_id: values.target_id,
-        min_price_threshold: values.min_price_threshold.trim() === '' ? null : Number(values.min_price_threshold),
-        start_date: normalizeIsoDate(values.start_date),
-        end_date: normalizeIsoDate(values.end_date),
+        min_price_threshold: values.min_price_threshold?.trim() === '' ? null : Number(values.min_price_threshold),
+        start_date: normalizeIsoDate(values.start_date || ''),
+        end_date: normalizeIsoDate(values.end_date || ''),
         is_active: values.is_active,
       })
 

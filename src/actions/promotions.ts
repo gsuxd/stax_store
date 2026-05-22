@@ -3,6 +3,7 @@
 import { revalidateTag } from "next/cache"
 import { z } from "zod"
 import { createClient, createServiceClient } from "@/lib/supabase/server"
+import { requireL2AuthServer } from "./l2-auth"
 import type {
   PromotionBanner,
   PromotionBannerInput,
@@ -113,6 +114,7 @@ export async function getPromotionCards(): Promise<PromotionCard[]> {
 export async function upsertPromotionBanner(
   data: PromotionBannerInput,
 ): Promise<PromotionBanner> {
+  await requireL2AuthServer()
   const parsed = bannerInputSchema.parse(data)
   const supabase = createServiceClient()
 
@@ -166,6 +168,7 @@ export async function upsertPromotionBanner(
 export async function upsertPromotionCard(
   data: PromotionCardInput,
 ): Promise<PromotionCard> {
+  await requireL2AuthServer()
   const parsed = cardInputSchema.parse(data)
   const supabase = createServiceClient()
 
@@ -217,6 +220,7 @@ export async function upsertPromotionCard(
 }
 
 export async function deletePromotionBanner(id: string): Promise<void> {
+  await requireL2AuthServer()
   const parsedId = idSchema.parse(id)
   const supabase = createServiceClient()
 
@@ -233,6 +237,7 @@ export async function deletePromotionBanner(id: string): Promise<void> {
 }
 
 export async function deletePromotionCard(id: string): Promise<void> {
+  await requireL2AuthServer()
   const parsedId = idSchema.parse(id)
   const supabase = createServiceClient()
 
@@ -249,6 +254,7 @@ export async function deletePromotionCard(id: string): Promise<void> {
 }
 
 export async function upsertPromotion(data: PromotionInput): Promise<Promotion> {
+  await requireL2AuthServer()
   const parsed = promotionInputSchema.parse(data)
   const supabase = createServiceClient()
 
@@ -285,6 +291,7 @@ export async function upsertPromotion(data: PromotionInput): Promise<Promotion> 
 }
 
 export async function deletePromotion(id: string): Promise<void> {
+  await requireL2AuthServer()
   const parsedId = idSchema.parse(id)
   const supabase = createServiceClient()
 
@@ -301,6 +308,7 @@ export async function deletePromotion(id: string): Promise<void> {
 }
 
 export async function uploadPromotionImage(file: File, scope: 'banners' | 'cards'): Promise<string> {
+  await requireL2AuthServer()
   const supabase = createServiceClient()
   const extension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
   const randomSuffix = Math.random().toString(36).slice(2, 10)

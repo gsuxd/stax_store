@@ -19,6 +19,7 @@ import { useCartCalculations } from "@/hooks/useCartCalculations";
 import type { PromotionOption } from "@/types/promotions";
 import { createSale } from "@/actions/admin-mutations";
 import type { Database } from "@/types/database.types";
+import { useL2Auth } from "@/components/auth/L2AuthProvider";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type Json =
@@ -82,6 +83,7 @@ function parseAttributes(attrs: Json): string {
 // ── Component ──────────────────────────────────────────────────────────────
 export default function SaleForm({ products, promotions }: { products: SaleProduct[]; promotions: PromotionOption[] }) {
   const router = useRouter();
+  const { requireL2 } = useL2Auth();
 
   const {
     register,
@@ -190,6 +192,8 @@ export default function SaleForm({ products, promotions }: { products: SaleProdu
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const onSubmit = async (values: SaleFormValues) => {
+    if (!(await requireL2())) return;
+
     try {
       const sale = await createSale({
         customer_name: values.customer_name,

@@ -62,7 +62,6 @@ export default async function AdminDashboardPage() {
           ))}
         </div>
       </section>
-
       <DashboardCharts sales={sales} promotions={promotions} kpis={kpis} />
     </div>
   )

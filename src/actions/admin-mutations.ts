@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/database.types'
+import { requireL2AuthServer } from './l2-auth'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
 
@@ -120,6 +121,7 @@ function revalidateCatalogViews() {
 }
 
 export async function saveProduct(input: z.infer<typeof productInputSchema>) {
+  await requireL2AuthServer()
   const parsed = productInputSchema.parse(input)
   const service = createServiceClient()
 
@@ -222,6 +224,7 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
 }
 
 export async function updateProductVariantStock(variantId: string, stock: number) {
+  await requireL2AuthServer()
   const service = createServiceClient()
   const { error } = await service.from('product_variant').update({ stock }).eq('id', variantId)
 
@@ -233,6 +236,7 @@ export async function updateProductVariantStock(variantId: string, stock: number
 }
 
 export async function deleteProduct(productId: string) {
+  await requireL2AuthServer()
   const service = createServiceClient()
 
   await service.from('product_image').delete().eq('product_id', productId)
@@ -249,6 +253,7 @@ export async function deleteProduct(productId: string) {
 }
 
 export async function upsertBrand(input: z.infer<typeof brandInputSchema>) {
+  await requireL2AuthServer()
   const parsed = brandInputSchema.parse(input)
   const service = createServiceClient()
 
@@ -296,6 +301,7 @@ export async function upsertBrand(input: z.infer<typeof brandInputSchema>) {
 }
 
 export async function upsertCategory(input: z.infer<typeof categoryInputSchema>) {
+  await requireL2AuthServer()
   const parsed = categoryInputSchema.parse(input)
   const service = createServiceClient()
 
@@ -333,6 +339,7 @@ export async function upsertCategory(input: z.infer<typeof categoryInputSchema>)
 }
 
 export async function deleteCategory(categoryId: string) {
+  await requireL2AuthServer()
   const service = createServiceClient()
   const { error } = await service.from('category').delete().eq('id', categoryId)
 
@@ -344,6 +351,7 @@ export async function deleteCategory(categoryId: string) {
 }
 
 export async function createSale(input: z.infer<typeof saleInputSchema>) {
+  await requireL2AuthServer()
   const parsed = saleInputSchema.parse(input)
   const service = createServiceClient()
 
@@ -428,6 +436,7 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
 }
 
 export async function updateSaleStatus(saleId: string, status: SaleStatus) {
+  await requireL2AuthServer()
   const service = createServiceClient()
   const { error } = await service.from('sale').update({ status }).eq('id', saleId)
 

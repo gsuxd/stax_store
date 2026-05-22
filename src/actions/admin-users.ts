@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { requireL2AuthServer } from './l2-auth'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 const MANAGED_ROLES = new Set(['customer', 'admin'])
@@ -57,6 +58,14 @@ function buildReturnUrl(formData: FormData, defaults: { message?: string; error?
 
 export async function createManagedUser(formData: FormData) {
 	const { authClient, role: currentRole } = await getCurrentAdminContext()
+	
+	try {
+		await requireL2AuthServer()
+	} catch (e: any) {
+		if (e.message === 'L2_AUTH_REQUIRED') redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		throw e
+	}
+
 	const serviceClient = createServiceClient()
 
 	const email = getText(formData, 'email')
@@ -137,6 +146,14 @@ export async function createManagedUser(formData: FormData) {
 
 export async function bulkBanUsers(formData: FormData) {
 	const { authClient, userId: currentUserId, role: currentRole } = await getCurrentAdminContext()
+
+	try {
+		await requireL2AuthServer()
+	} catch (e: any) {
+		if (e.message === 'L2_AUTH_REQUIRED') redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		throw e
+	}
+
 	const serviceClient = createServiceClient()
 	const selectedIds = getSelectedIds(formData)
 
@@ -173,6 +190,14 @@ export async function bulkBanUsers(formData: FormData) {
 
 export async function bulkDeleteUsers(formData: FormData) {
 	const { authClient, userId: currentUserId, role: currentRole } = await getCurrentAdminContext()
+	
+	try {
+		await requireL2AuthServer()
+	} catch (e: any) {
+		if (e.message === 'L2_AUTH_REQUIRED') redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		throw e
+	}
+
 	const serviceClient = createServiceClient()
 	const selectedIds = getSelectedIds(formData)
 

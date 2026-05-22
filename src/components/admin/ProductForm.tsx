@@ -405,9 +405,7 @@ export default function ProductForm({ categories, brands, initialData }: Product
               </p>
             </div>
           </div>
-          <SpecificationsBuilder 
-            //@ts-expect-error- Control type mismatch, but it works fine and is properly typed in the hook
-          control={control} />
+          <SpecificationsBuilder control={control} />
         </div>
 
         <div className="space-y-6 md:col-span-2">

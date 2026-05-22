@@ -84,30 +84,30 @@ export type Database = {
       }
       category: {
         Row: {
-          id: string
           icon_class: string | null
-          show_in_navbar: boolean | null
-          navbar_index: number | null
+          id: string
           is_active: boolean | null
           name: string
+          navbar_index: number
+          show_in_navbar: boolean
           slug: string
         }
         Insert: {
-          id?: string
           icon_class?: string | null
-          show_in_navbar?: boolean | null
-          navbar_index?: number | null
+          id?: string
           is_active?: boolean | null
           name: string
+          navbar_index?: number
+          show_in_navbar?: boolean
           slug: string
         }
         Update: {
-          id?: string
           icon_class?: string | null
-          show_in_navbar?: boolean | null
-          navbar_index?: number | null
+          id?: string
           is_active?: boolean | null
           name?: string
+          navbar_index?: number
+          show_in_navbar?: boolean
           slug?: string
         }
         Relationships: []
@@ -145,30 +145,30 @@ export type Database = {
           id: number
           is_manual_override: boolean | null
           last_updated_at: string | null
-          registration_open: boolean
           maintenance_mode: boolean
-          session_duration_minutes: number
           max_login_attempts: number
+          registration_open: boolean
+          session_duration_minutes: number
         }
         Insert: {
           current_bcv_rate: number
           id?: number
           is_manual_override?: boolean | null
           last_updated_at?: string | null
-          registration_open?: boolean
           maintenance_mode?: boolean
-          session_duration_minutes?: number
           max_login_attempts?: number
+          registration_open?: boolean
+          session_duration_minutes?: number
         }
         Update: {
           current_bcv_rate?: number
           id?: number
           is_manual_override?: boolean | null
           last_updated_at?: string | null
-          registration_open?: boolean
           maintenance_mode?: boolean
-          session_duration_minutes?: number
           max_login_attempts?: number
+          registration_open?: boolean
+          session_duration_minutes?: number
         }
         Relationships: []
       }
@@ -262,6 +262,51 @@ export type Database = {
           },
         ]
       }
+      passkeys: {
+        Row: {
+          backed_up: boolean
+          counter: number
+          created_at: string
+          credential_id: string
+          device_type: string
+          friendly_name: string | null
+          id: string
+          last_used_at: string | null
+          public_key: string
+          transports: string[] | null
+          user_id: string
+          webauthn_user_id: string
+        }
+        Insert: {
+          backed_up?: boolean
+          counter?: number
+          created_at?: string
+          credential_id: string
+          device_type?: string
+          friendly_name?: string | null
+          id?: string
+          last_used_at?: string | null
+          public_key: string
+          transports?: string[] | null
+          user_id: string
+          webauthn_user_id: string
+        }
+        Update: {
+          backed_up?: boolean
+          counter?: number
+          created_at?: string
+          credential_id?: string
+          device_type?: string
+          friendly_name?: string | null
+          id?: string
+          last_used_at?: string | null
+          public_key?: string
+          transports?: string[] | null
+          user_id?: string
+          webauthn_user_id?: string
+        }
+        Relationships: []
+      }
       product: {
         Row: {
           brand_id: string | null
@@ -272,7 +317,6 @@ export type Database = {
           is_published: boolean | null
           name: string
           price_usd: number
-          search_vector: unknown
           sku: string
           slug: string
           specifications: Json | null
@@ -286,7 +330,6 @@ export type Database = {
           is_published?: boolean | null
           name: string
           price_usd: number
-          search_vector?: unknown
           sku: string
           slug: string
           specifications?: Json | null
@@ -300,7 +343,6 @@ export type Database = {
           is_published?: boolean | null
           name?: string
           price_usd?: number
-          search_vector?: unknown
           sku?: string
           slug?: string
           specifications?: Json | null
@@ -692,7 +734,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_superadmin: { Args: never; Returns: boolean }
     }
     Enums: {
       sale_status:
@@ -841,3 +883,4 @@ export const Constants = {
     },
   },
 } as const
+

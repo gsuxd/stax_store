@@ -48,7 +48,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
 	if (error) throw new Error(error.message)
 
-	const total = count ?? null
+	const total = count ?? undefined
 
 	return (
 		<div className="p-6 lg:p-8">

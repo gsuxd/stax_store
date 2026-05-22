@@ -10,6 +10,7 @@ import PromotionOffersEditor from '@/components/admin/PromotionOffersEditor'
 import { deletePromotionBanner, deletePromotionCard, upsertPromotionBanner, upsertPromotionCard } from '@/actions/promotions'
 import type { Promotion, PromotionBanner, PromotionCard, PromotionCardType, PromotionTargetOption } from '@/types/promotions'
 import Link from 'next/link'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 type PromotionTab = 'banners' | 'cards' | 'offers'
 
@@ -99,12 +100,14 @@ function BannerEditor({
 	const [draggingId, setDraggingId] = useState<string | null>(null)
 	const bannersRef = useRef(banners)
 	const sortedBanners = useMemo(() => [...banners].sort((a, b) => a.sort_order - b.sort_order), [banners])
+	const { requireL2 } = useL2Auth()
 
 	useEffect(() => {
 		bannersRef.current = sortedBanners
 	}, [sortedBanners])
 
 	const persistOrder = async (orderedBanners: PromotionBanner[]) => {
+		if (!(await requireL2())) return
 		const normalized = normalizeSortOrder(orderedBanners)
 		await Promise.all(
 			normalized.map((banner) =>
@@ -148,6 +151,7 @@ function BannerEditor({
 
 	const handleDelete = async (banner: PromotionBanner) => {
 		if (!window.confirm(`Eliminar banner "${banner.title}"?`)) return
+		if (!(await requireL2())) return
 
 		setBusyId(banner.id)
 		try {
@@ -240,12 +244,14 @@ function CardEditor({
 	const [draggingId, setDraggingId] = useState<string | null>(null)
 	const cardsRef = useRef(cards)
 	const sortedCards = useMemo(() => [...cards].sort((a, b) => a.sort_order - b.sort_order), [cards])
+	const { requireL2 } = useL2Auth()
 
 	useEffect(() => {
 		cardsRef.current = sortedCards
 	}, [sortedCards])
 
 	const persistOrder = async (orderedCards: PromotionCard[]) => {
+		if (!(await requireL2())) return
 		const normalized = normalizeSortOrder(orderedCards)
 		await Promise.all(
 			normalized.map((card) =>
@@ -290,6 +296,7 @@ function CardEditor({
 
 	const handleDelete = async (card: PromotionCard) => {
 		if (!window.confirm(`Eliminar tarjeta "${card.title}"?`)) return
+		if (!(await requireL2())) return
 
 		setBusyId(card.id)
 		try {

@@ -9,6 +9,7 @@ import { brandSchema, type BrandFormValues } from '@/lib/validations/admin'
 import { z } from 'zod'
 import type { Database } from '@/types/database.types'
 import { upsertBrand } from '@/actions/admin-mutations'
+import { useL2Auth } from '@/components/auth/L2AuthProvider'
 
 type BrandRow = Database['public']['Tables']['brand']['Row']
 
@@ -42,6 +43,7 @@ export default function BrandModal({ isOpen, onClose, onSuccess, initialData = n
 
 	const [logoFile, setLogoFile] = useState<File | null>(null)
 	const [logoInputKey, setLogoInputKey] = useState(0)
+	const { requireL2 } = useL2Auth()
 
 	const {
 		register,
@@ -109,6 +111,8 @@ export default function BrandModal({ isOpen, onClose, onSuccess, initialData = n
 	}
 
 	const onSubmit = async (values: BrandFormValues) => {
+		if (!(await requireL2())) return
+
 		try {
 			if (!isEditing && !logoFile) {
 				setError('logo', { type: 'manual', message: 'Debes seleccionar un logo para la marca.' })
