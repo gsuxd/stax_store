@@ -5,6 +5,10 @@ interface NavbarState {
   openCartPreview: () => void
   closeCartPreview: () => void
   toggleCartPreview: () => void
+  isSideMenuOpen: boolean
+  openSideMenu: () => void
+  closeSideMenu: () => void
+  toggleSideMenu: () => void
 }
 
 export const useNavbarStore = create<NavbarState>()((set) => ({
@@ -14,5 +18,12 @@ export const useNavbarStore = create<NavbarState>()((set) => ({
   toggleCartPreview: () =>
     set((state) => ({
       isCartPreviewOpen: !state.isCartPreviewOpen,
+    })),
+  isSideMenuOpen: false,
+  openSideMenu: () => set({ isSideMenuOpen: true }),
+  closeSideMenu: () => set({ isSideMenuOpen: false }),
+  toggleSideMenu: () =>
+    set((state) => ({
+      isSideMenuOpen: !state.isSideMenuOpen,
     })),
 }))

@@ -2,6 +2,7 @@
 
 import type { Dispatch, DragEvent, SetStateAction } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import usePromotionsHub from '@/hooks/usePromotionsHub'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
 import { GripVertical, Pencil, Percent, Plus, Tag, Trash2 } from 'lucide-react'
@@ -391,55 +392,29 @@ type PromotionsHubClientProps = {
 }
 
 export default function PromotionsHubClient({ banners, cards, promotions, products, categories, brands, loadError = null }: PromotionsHubClientProps) {
-	const [activeTab, setActiveTab] = useState<PromotionTab>('banners')
-	const [toast, setToastState] = useState<ToastState | null>(null)
-	const [bannerItems, setBannerItems] = useState(banners)
-	const [cardItems, setCardItems] = useState(cards)
-	const [isBannerModalOpen, setIsBannerModalOpen] = useState(false)
-	const [bannerInitialValues, setBannerInitialValues] = useState<PromotionBanner | null>(null)
-	const [isCardModalOpen, setIsCardModalOpen] = useState(false)
-	const [cardInitialValues, setCardInitialValues] = useState<PromotionCard | null>(null)
-	const router = useRouter()
-	const supabase = useMemo(
-		() => createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!),
-		[],
-	)
+ 	const {
+ 		activeTab,
+ 		setActiveTab,
+ 		toast,
+ 		setToast,
+ 		bannerItems,
+ 		setBannerItems,
+ 		cardItems,
+ 		setCardItems,
+ 		isBannerModalOpen,
+ 		setIsBannerModalOpen,
+ 		bannerInitialValues,
+ 		setBannerInitialValues,
+ 		isCardModalOpen,
+ 		setIsCardModalOpen,
+ 		cardInitialValues,
+ 		setCardInitialValues,
+ 		refresh,
+ 		uploadPromotionImage,
+ 	} = usePromotionsHub({ banners, cards, promotions, products, categories, brands, loadError })
 
-	useEffect(() => {
-		setBannerItems(banners)
-	}, [banners])
 
-	useEffect(() => {
-		setCardItems(cards)
-	}, [cards])
-
-	const setToast = (nextToast: ToastState) => {
-		setToastState(nextToast)
-		window.setTimeout(() => setToastState(null), 3000)
-	}
-
-	const refresh = () => {
-		router.refresh()
-	}
-
-	const uploadPromotionImage = async (file: File, scope: 'banners' | 'cards') => {
-		const fileName = createPromotionFileName(scope, file)
-		const { error: uploadError } = await supabase.storage.from(PROMOTION_BUCKET).upload(fileName, file, { upsert: false })
-
-		if (uploadError) {
-			throw new Error(`No se pudo subir la imagen: ${uploadError.message}`)
-		}
-
-		const { data } = supabase.storage.from(PROMOTION_BUCKET).getPublicUrl(fileName)
-		return data.publicUrl
-	}
-
-	useEffect(() => {
-		if (!loadError) return
-		setToast({ tone: 'error', message: loadError })
-	}, [loadError])
-
-	return (
+ 	return (
 		<section className="space-y-6">
 			<Toast toast={toast} />
 

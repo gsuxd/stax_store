@@ -1,8 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useEffect } from 'react'
-import { useDebounce } from 'use-debounce'
+import useInventoryFilters from '@/hooks/useInventoryFilters'
 import MultiSelectSearch from '@/components/ui/MultiSelectSearch'
 
 type SelectOption = {
@@ -16,69 +14,17 @@ type InventoryFiltersProps = {
 }
 
 export default function InventoryFilters({ categories, brands }: InventoryFiltersProps) {
-	const router = useRouter()
-	const searchParams = useSearchParams()
 
-	const currentQ = searchParams.get('q') || ''
-	const currentCategories = searchParams.get('categories')?.split(',').filter(Boolean) || []
-	const currentBrands = searchParams.get('brands')?.split(',').filter(Boolean) || []
-
-	const [searchTerm, setSearchTerm] = useState(currentQ)
-	const [debouncedSearch] = useDebounce(searchTerm, 400)
-
-	const [selectedCategories, setSelectedCategories] = useState<string[]>(currentCategories)
-	const [selectedBrands, setSelectedBrands] = useState<string[]>(currentBrands)
-	
-	const [debouncedCategories] = useDebounce(selectedCategories, 600)
-	const [debouncedBrands] = useDebounce(selectedBrands, 600)
-
-	// Sync when URL params change from outside (e.g., clearing filters)
-	useEffect(() => {
-		setSearchTerm(searchParams.get('q') || '')
-		setSelectedCategories(searchParams.get('categories')?.split(',').filter(Boolean) || [])
-		setSelectedBrands(searchParams.get('brands')?.split(',').filter(Boolean) || [])
-	}, [searchParams])
-
-	useEffect(() => {
-		const newQ = debouncedSearch
-		const newCats = debouncedCategories.join(',')
-		const newBrands = debouncedBrands.join(',')
-		
-		const params = new URLSearchParams(searchParams.toString())
-		let hasChanges = false
-
-		if (newQ !== (searchParams.get('q') || '')) {
-			if (newQ) params.set('q', newQ)
-			else params.delete('q')
-			hasChanges = true
-		}
-
-		if (newCats !== (searchParams.get('categories') || '')) {
-			if (newCats) params.set('categories', newCats)
-			else params.delete('categories')
-			hasChanges = true
-		}
-
-		if (newBrands !== (searchParams.get('brands') || '')) {
-			if (newBrands) params.set('brands', newBrands)
-			else params.delete('brands')
-			hasChanges = true
-		}
-
-		if (hasChanges) {
-			router.replace(`/admin/inventory?${params.toString()}`)
-		}
-	// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [debouncedSearch, debouncedCategories, debouncedBrands])
-
-	const clearFilters = () => {
-		setSearchTerm('')
-		setSelectedCategories([])
-		setSelectedBrands([])
-		router.replace('/admin/inventory')
-	}
-
-	const hasActiveFilters = currentQ || currentCategories.length > 0 || currentBrands.length > 0
+	  const {
+	    searchTerm,
+	    setSearchTerm,
+	    selectedCategories,
+	    setSelectedCategories,
+	    selectedBrands,
+	    setSelectedBrands,
+	    clearFilters,
+	    hasActiveFilters,
+	  } = useInventoryFilters()
 
 	return (
 		<div className="flex flex-col gap-4 rounded-3xl border border-[#e5e7eb] bg-white p-4 shadow-[0_14px_40px_rgba(17,24,39,0.03)] xl:flex-row xl:items-start">
@@ -101,7 +47,7 @@ export default function InventoryFilters({ categories, brands }: InventoryFilter
 					value={searchTerm}
 					onChange={(e) => setSearchTerm(e.target.value)}
 					placeholder="Buscar por nombre o SKU..."
-					className="min-h-[48px] w-full rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] pl-10 pr-4 text-sm text-[#1C1C1C] outline-none transition placeholder:text-[#8A8A8A] focus:border-[#0047AB] focus:bg-white focus:ring-2 focus:ring-[#0047AB]/20"
+					className="min-h-12 w-full rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] pl-10 pr-4 text-sm text-[#1C1C1C] outline-none transition placeholder:text-[#8A8A8A] focus:border-[#0047AB] focus:bg-white focus:ring-2 focus:ring-[#0047AB]/20"
 				/>
 			</div>
 
@@ -131,7 +77,7 @@ export default function InventoryFilters({ categories, brands }: InventoryFilter
 					<button
 						type="button"
 						onClick={clearFilters}
-						className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-2xl border border-[#D3D3D3] bg-white px-4 text-sm font-semibold text-[#4A4A4A] transition duration-200 hover:border-[#0047AB] hover:bg-[#87CEEB]/35 hover:text-[#0047AB]"
+						className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl border border-[#D3D3D3] bg-white px-4 text-sm font-semibold text-[#4A4A4A] transition duration-200 hover:border-[#0047AB] hover:bg-[#87CEEB]/35 hover:text-[#0047AB]"
 					>
 						Limpiar
 					</button>

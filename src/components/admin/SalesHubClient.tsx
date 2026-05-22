@@ -1,14 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Eye, Plus } from "lucide-react";
 import type { Database } from "@/types/database.types";
 import { formatCurrency } from "@/lib/utils/formatters";
 import AdminHeader from "@/components/ui/AdminHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
+import MultiSelectSearch from "@/components/ui/MultiSelectSearch";
 
 type SaleStatus = Database["public"]["Enums"]["sale_status"];
+
+const STATUS_OPTIONS: { value: SaleStatus | ''; label: string }[] = [
+  { value: '', label: 'Todos los estados' },
+  { value: 'pendiente', label: 'Pendiente' },
+  { value: 'pagado', label: 'Pagado' },
+  { value: 'enviado', label: 'Enviado' },
+  { value: 'completado', label: 'Completado' },
+  { value: 'cancelado', label: 'Cancelado' },
+]
+
+const CURRENCY_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Todas las monedas' },
+  { value: 'USD', label: 'USD' },
+  { value: 'VES', label: 'VES' },
+]
 
 type Sale = {
   id: string;
@@ -21,26 +37,58 @@ type Sale = {
   } | null;
 };
 
+type CustomerOption = {
+  id: string;
+  name: string;
+};
+
 
 function shortId(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }
 
-export default function SalesHubClient({ sales, pagination }: { sales: Sale[]; pagination?: { page: number; perPage: number; total?: number } }) {
+export default function SalesHubClient({ sales, customers = [], pagination }: { sales: Sale[]; customers?: CustomerOption[]; pagination?: { page: number; perPage: number; total?: number } }) {
   const pathname = usePathname()
+  const router = useRouter()
   const searchParams = useSearchParams()
 
   const perPageOptions = [10, 20, 50]
+  const statusFilter = searchParams?.get('status') || ''
+  const currencyFilter = searchParams?.get('currency') || ''
+  const selectedCustomerIds = searchParams?.get('customers')?.split(',').filter(Boolean) || []
 
-  const buildPageHref = (newPage: number, perPage?: number) => {
+  const buildHref = ({
+    newPage = page,
+    nextPerPage = perPage,
+    nextStatus = statusFilter,
+    nextCurrency = currencyFilter,
+    nextCustomers = selectedCustomerIds,
+  }: {
+    newPage?: number
+    nextPerPage?: number
+    nextStatus?: string
+    nextCurrency?: string
+    nextCustomers?: string[]
+  } = {}) => {
     const params = new URLSearchParams(searchParams?.toString() || '')
     params.set('page', String(newPage))
-    if (perPage) params.set('perPage', String(perPage))
-    return `${pathname}?${params.toString()}`
+    params.set('perPage', String(nextPerPage))
+
+    if (nextStatus) params.set('status', nextStatus)
+    else params.delete('status')
+
+    if (nextCurrency) params.set('currency', nextCurrency)
+    else params.delete('currency')
+
+    if (nextCustomers.length > 0) params.set('customers', nextCustomers.join(','))
+    else params.delete('customers')
+
+    const queryString = params.toString()
+    return queryString ? `${pathname}?${queryString}` : pathname
   }
 
-  const page = pagination?.page ?? parseInt(searchParams?.get('page') || '1', 10) || 1
-  const perPage = pagination?.perPage ?? parseInt(searchParams?.get('perPage') || '20', 10) || 20
+  const page = pagination?.page ?? parseInt(searchParams?.get('page') || '1', 10)
+  const perPage = pagination?.perPage ?? parseInt(searchParams?.get('perPage') || '20', 10)
   const total = pagination?.total
   const totalPages = total ? Math.max(1, Math.ceil((total || 0) / perPage)) : undefined
   return (
@@ -61,6 +109,70 @@ export default function SalesHubClient({ sales, pagination }: { sales: Sale[]; p
 
       {/* Table */}
       <div className="stx-hover-lift overflow-hidden rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
+        <div className="border-b border-[#f1f5f9] bg-[#f8fafc] px-4 py-4 sm:px-6">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div className="grid gap-3 sm:grid-cols-2 lg:min-w-130">
+              <label className="space-y-1.5 sm:col-span-2">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                  Clientes
+                </span>
+                <MultiSelectSearch
+                  options={customers}
+                  selectedIds={selectedCustomerIds}
+                  onSelect={(nextIds) => router.push(buildHref({ newPage: 1, nextCustomers: nextIds }))}
+                  placeholder="Buscar por nombre o DNI..."
+                  noOptionsMessage="No se encontraron clientes"
+                />
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                  Estado
+                </span>
+                <select
+                  value={statusFilter}
+                  onChange={(event) => router.push(buildHref({ newPage: 1, nextStatus: event.target.value }))}
+                  className="h-11 w-full rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm text-[#1C1C1C] outline-none transition focus:border-[#0047AB] focus:ring-2 focus:ring-[#0047AB]/20"
+                >
+                  {STATUS_OPTIONS.map((option) => (
+                    <option key={option.value || 'all-statuses'} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                  Moneda
+                </span>
+                <select
+                  value={currencyFilter}
+                  onChange={(event) => router.push(buildHref({ newPage: 1, nextCurrency: event.target.value }))}
+                  className="h-11 w-full rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm text-[#1C1C1C] outline-none transition focus:border-[#0047AB] focus:ring-2 focus:ring-[#0047AB]/20"
+                >
+                  {CURRENCY_OPTIONS.map((option) => (
+                    <option key={option.value || 'all-currencies'} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {(statusFilter || currencyFilter) ? (
+                <Link
+                  href={buildHref({ newPage: 1, nextStatus: '', nextCurrency: '' })}
+                  className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition hover:border-[#0047AB] hover:text-[#0047AB]"
+                >
+                  Limpiar filtros
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
         {sales.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100">
@@ -132,7 +244,7 @@ export default function SalesHubClient({ sales, pagination }: { sales: Sale[]; p
                     </td>
                     <td className="px-6 py-4">
                       <span className="font-semibold tabular-nums text-[#111827]">
-                        {formatCurrency(sale.final_total_usd)}
+                        {formatCurrency(sale.final_total_usd, "USD")}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -160,26 +272,77 @@ export default function SalesHubClient({ sales, pagination }: { sales: Sale[]; p
         )}
       </div>
       {pagination ? (
-        <div className="mt-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="text-sm text-slate-600">Página {page}{totalPages ? ` de ${totalPages}` : ''}</div>
-            <div className="flex items-center gap-2">
-              {perPageOptions.map((opt) => (
-                <Link key={opt} href={buildPageHref(1, opt)} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-sm ${perPage === opt ? 'bg-(--primary) text-white' : 'bg-white border border-[#d3d3d3] text-[#4a4a4a]'}`}>{opt}</Link>
-              ))}
+        <div className="mt-4 space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="text-sm text-slate-600">
+              Página {page}
+              {totalPages ? ` de ${totalPages}` : ''}
+            </div>
+            <div className="flex items-center gap-2 rounded-2xl border border-[#e5e7eb] bg-white px-3 py-2">
+              <span className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">
+                Por página
+              </span>
+              <div className="flex items-center gap-2">
+                {perPageOptions.map((opt) => (
+                  <Link
+                    key={opt}
+                    href={buildHref({ newPage: 1, nextPerPage: opt })}
+                    className={`inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-sm font-medium transition ${
+                      perPage === opt
+                        ? 'bg-[#0047AB] text-white shadow-sm'
+                        : 'border border-[#d3d3d3] bg-white text-[#4a4a4a] hover:border-[#0047AB] hover:text-[#0047AB]'
+                    }`}
+                  >
+                    {opt}
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {page > 1 ? <Link href={buildPageHref(page - 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
-            {totalPages ? (
-              Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                const p = Math.max(1, Math.min(totalPages, page - 2 + i))
-                return (
-                  <Link key={p} href={buildPageHref(p, perPage)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === page ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</Link>
-                )
-              })
-            ) : null}
-            {(!totalPages || page < (totalPages || 0)) ? <Link href={buildPageHref(page + 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl bg-(--primary) px-3 py-2 text-sm font-medium text-white">Siguiente</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Siguiente</span>}
+
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {page > 1 ? (
+              <Link
+                href={buildHref({ newPage: page - 1, nextPerPage: perPage })}
+                className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a] transition hover:border-[#0047AB] hover:text-[#0047AB]"
+              >
+                Anterior
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">
+                Anterior
+              </span>
+            )}
+            {totalPages
+              ? Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  const p = Math.max(1, Math.min(totalPages, page - 2 + i))
+                  return (
+                    <Link
+                      key={p}
+                      href={buildHref({ newPage: p, nextPerPage: perPage })}
+                      className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-sm transition ${
+                        p === page
+                          ? 'bg-[#0047AB] text-white shadow-sm'
+                          : 'border border-[#e5e7eb] bg-white text-[#4a4a4a] hover:border-[#0047AB] hover:text-[#0047AB]'
+                      }`}
+                    >
+                      {p}
+                    </Link>
+                  )
+                })
+              : null}
+            {(!totalPages || page < (totalPages || 0)) ? (
+              <Link
+                href={buildHref({ newPage: page + 1, nextPerPage: perPage })}
+                className="inline-flex items-center gap-2 rounded-2xl bg-[#0047AB] px-3 py-2 text-sm font-medium text-white transition hover:bg-[#003380]"
+              >
+                Siguiente
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">
+                Siguiente
+              </span>
+            )}
           </div>
         </div>
       ) : null}

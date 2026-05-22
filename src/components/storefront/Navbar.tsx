@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { useEffect, useRef, useState } from 'react'
+import React from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
   ChevronDown,
@@ -15,11 +15,11 @@ import {
   UserRound,
 } from 'lucide-react'
 import useNavbarProductSearch from '@/hooks/useNavbarProductSearch'
+import useNavbarLogic from '@/hooks/useNavbarLogic'
 import { useCartStore } from '@/store/cartStore'
 import { useCurrencyStore } from '@/store/currencyStore'
 import { useNavbarStore } from '@/store/navbarStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
-import { createClient } from '@/lib/supabase/client'
 import supabaseLoader from '@/lib/supabase/image-loader'
 
 type NavbarCategory = {
@@ -41,26 +41,32 @@ function normalizeIconClass(value: string | null) {
 }
 
 export default function Navbar({ categories }: NavbarProps) {
-  const [supabase] = useState(() => createClient())
-  const cartItems = useCartStore((state) => state.items)
-  const lastAddedAt = useCartStore((state) => state.lastAddedAt)
-  const isCartPreviewOpen = useNavbarStore((state) => state.isCartPreviewOpen)
-  const openCartPreview = useNavbarStore((state) => state.openCartPreview)
-  const closeCartPreview = useNavbarStore((state) => state.closeCartPreview)
-  const toggleCartPreview = useNavbarStore((state) => state.toggleCartPreview)
-  const cartItemsCount = cartItems.length
+  const cartStore = useCartStore((state) => ({ items: state.items, lastAddedAt: state.lastAddedAt }))
+  const isSideMenuOpen = useNavbarStore((state) => state.isSideMenuOpen)
+  const closeSideMenu = useNavbarStore((state) => state.closeSideMenu)
+  const toggleSideMenu = useNavbarStore((state) => state.toggleSideMenu)
   const currency = useCurrencyStore((s) => s.currency)
   const setCurrency = useCurrencyStore((s) => s.setCurrency)
   const { formatPrice } = useCurrencyDisplay()
-  const [openCurrency, setOpenCurrency] = useState(false)
-  const [openProfile, setOpenProfile] = useState(false)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [cartPreviewMounted, setCartPreviewMounted] = useState(false)
-  const [countPulse, setCountPulse] = useState(false)
-  const cartMenuRef = useRef<HTMLDivElement | null>(null)
-  const cartPreviewTimerRef = useRef<number | null>(null)
-  const cartPreviewUnmountTimerRef = useRef<number | null>(null)
-  const countPulseTimerRef = useRef<number | null>(null)
+  const {
+    cartItems,
+    cartItemsCount,
+    cartPreviewItems,
+    isCartPreviewOpen,
+    openCartPreview,
+    closeCartPreview,
+    toggleCartPreview,
+    openCurrency,
+    setOpenCurrency,
+    openProfile,
+    setOpenProfile,
+    isAuthenticated,
+    user,
+    cartPreviewMounted,
+    countPulse,
+    cartMenuRef,
+  } = useNavbarLogic()
+  const lastAddedAt = cartStore.lastAddedAt
   const {
     searchQuery,
     setSearchQuery,
@@ -85,6 +91,7 @@ export default function Navbar({ categories }: NavbarProps) {
     supabase.auth.getUser().then(({ data }) => {
       if (isMounted) {
         setIsAuthenticated(Boolean(data.user))
+        setUser(data.user ?? null)
       }
     })
 
@@ -92,6 +99,7 @@ export default function Navbar({ categories }: NavbarProps) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setIsAuthenticated(Boolean(session?.user))
+      setUser(session?.user ?? null)
     })
 
     return () => {
@@ -194,7 +202,7 @@ export default function Navbar({ categories }: NavbarProps) {
     }
   }, [lastAddedAt])
 
-  const cartPreviewItems = cartItems.slice(0, 3)
+  // cartPreviewItems provided by `useNavbarLogic`
 
   return (
     <header className="sticky top-0 z-50 border-b border-(--border) bg-white shadow-(--shadow-sm)">
@@ -202,6 +210,7 @@ export default function Navbar({ categories }: NavbarProps) {
         <button
           type="button"
           aria-label="Abrir menu"
+          onClick={() => toggleSideMenu()}
           className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-(--border) text-(--text-2) transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary) md:hidden"
         >
           <Menu className="h-5 w-5" />
@@ -420,7 +429,7 @@ export default function Navbar({ categories }: NavbarProps) {
                 setOpenProfile((prev) => !prev)
                 setOpenCurrency(false)
               }}
-              className="inline-flex h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] px-3 text-[11px] font-medium text-[#303030] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
+              className="hidden md:inline-flex h-10 flex-col items-center justify-center gap-0.5 rounded-[10px] px-3 text-[11px] font-medium text-[#303030] transition duration-200 hover:bg-(--bg-soft) hover:text-(--primary)"
               aria-label="Perfil"
             >
               <UserRound className="h-4.5 w-4.5" />
@@ -519,7 +528,7 @@ export default function Navbar({ categories }: NavbarProps) {
         ) : null}
       </div>
 
-      <div className="border-t border-(--border) bg-white">
+      <div className="hidden md:block border-t border-(--border) bg-white">
         <div className="mx-auto flex h-(--nav-sub-h) w-full max-w-7xl items-center gap-1 overflow-x-auto px-5 text-sm sm:px-6">
           <Link
             href="/"
@@ -545,6 +554,78 @@ export default function Navbar({ categories }: NavbarProps) {
           </Link>
         </div>
       </div>
+      {isSideMenuOpen ? (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => closeSideMenu()} />
+          <aside className={`relative z-10 w-72.5 max-w-full bg-white shadow-lg transform transition-transform duration-200 ${isSideMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className="flex items-center justify-between border-b border-(--border) p-4">
+                <div style={{ fontFamily: 'var(--font-display)' }} className="text-lg font-black">StaxShop</div>
+              <button type="button" aria-label="Cerrar" onClick={() => closeSideMenu()} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-(--text-2)">
+                ✕
+              </button>
+            </div>
+
+              <div className="px-4 pt-3 pb-2">
+                {isAuthenticated ? (
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-(--bg-soft) text-(--primary) font-bold">
+                      {(() => {
+                        const name = user?.user_metadata?.full_name || user?.email || ''
+                        return name ? name.charAt(0).toUpperCase() : 'U'
+                      })()}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">Hola, {user?.user_metadata?.full_name || user?.email?.split('@')[0]}</p>
+                      <Link href="/profile" onClick={() => closeSideMenu()} className="text-xs text-(--text-2) underline">Ver mi cuenta</Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold">Hola, visitante</p>
+                      <Link href="/login" onClick={() => closeSideMenu()} className="text-xs text-(--primary) font-semibold">Iniciar sesión →</Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <nav className="p-4">
+              <div className="mb-4">
+                <h3 className="mb-2 text-sm font-semibold">Categorías</h3>
+                <ul className="flex flex-col gap-2">
+                  {authorizedCategories.map((cat) => (
+                    <li key={`drawer-cat-${cat.id}`}>
+                      <Link href={`/listing?category=${encodeURIComponent(cat.id)}`} onClick={() => closeSideMenu()} className="block rounded-md px-3 py-2 text-sm text-(--text-2) hover:bg-(--bg-soft)">
+                        {cat.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mb-4 border-t border-(--border) pt-4">
+                <h3 className="mb-2 text-sm font-semibold">Mi cuenta</h3>
+                {isAuthenticated ? (
+                  <>
+                    <Link href="/profile" onClick={() => closeSideMenu()} className="block px-3 py-2 text-sm text-(--text-2) hover:bg-(--bg-soft)">Mi perfil</Link>
+                    <Link href="/favorites" onClick={() => closeSideMenu()} className="block px-3 py-2 text-sm text-(--text-2) hover:bg-(--bg-soft)">Favoritos</Link>
+                    <Link href="/orders" onClick={() => closeSideMenu()} className="block px-3 py-2 text-sm text-(--text-2) hover:bg-(--bg-soft)">Mis compras</Link>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/login" onClick={() => closeSideMenu()} className="block px-3 py-2 text-sm text-(--text-2) hover:bg-(--bg-soft)">Iniciar sesión</Link>
+                    <Link href="/register" onClick={() => closeSideMenu()} className="block px-3 py-2 text-sm text-(--text-2) hover:bg-(--bg-soft)">Registro</Link>
+                  </>
+                )}
+              </div>
+
+              <div className="pt-2">
+                <Link href="/cart" onClick={() => closeSideMenu()} className="inline-flex w-full items-center justify-center rounded-md bg-(--primary) px-4 py-2 text-sm font-semibold text-white">Ver carrito</Link>
+              </div>
+            </nav>
+          </aside>
+        </div>
+      ) : null}
     </header>
   )
 }
