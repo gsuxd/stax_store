@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Shield, Sparkles } from 'lucide-react'
+import { Shield, Sparkles, Rocket } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { checkSuperadminExists } from '@/actions/setup'
 import AdminLoginCard from '@/components/auth/AdminLoginCard'
+import CreateSuperadminForm from '@/components/auth/CreateSuperadminForm'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -19,9 +21,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 		: resolvedSearchParams.message
 
 	const supabase = await createClient()
-	const {
-		data: { user },
-	} = await supabase.auth.getUser()
+	const [
+		{
+			data: { user },
+		},
+		hasSuperadmin,
+	] = await Promise.all([
+		supabase.auth.getUser(),
+		checkSuperadminExists(),
+	])
 
 	if (user) {
 		const { data: adminProfile } = await supabase
@@ -35,6 +43,54 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 		}
 
 		redirect('/')
+	}
+
+	// ── Sin superadmin → mostrar formulario de setup inicial ──
+	if (!hasSuperadmin) {
+		return (
+			<main className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(0,71,171,0.16),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(135,206,235,0.2),transparent_30%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] px-4 py-6 text-[#1c1c1c] sm:px-6 lg:px-8">
+				<div className="absolute inset-x-0 top-0 h-24 bg-[linear-gradient(90deg,rgba(0,71,171,0.08),rgba(0,71,171,0))]" />
+				<div className="relative mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-6xl flex-col justify-center lg:flex-row lg:items-stretch lg:gap-8">
+					<section className="relative hidden overflow-hidden rounded-4xl border border-white/60 bg-[#0047ab] p-8 text-white shadow-[0_30px_80px_rgba(0,71,171,0.24)] lg:flex lg:w-[46%] lg:flex-col lg:justify-between">
+						<div className="absolute -right-16 top-8 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
+						<div className="absolute bottom-0 left-0 h-64 w-64 rounded-full bg-[#87ceeb]/20 blur-3xl" />
+
+						<div className="relative space-y-6">
+							<Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition hover:text-white">
+								<Shield className="h-4 w-4" />
+								Stax Store Admin
+							</Link>
+
+							<div>
+								<p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.22em] text-white/80">
+									<Rocket className="h-3.5 w-3.5" />
+									Primer acceso
+								</p>
+								<h1 style={{ fontFamily: 'var(--font-display)' }} className="max-w-md text-3xl font-black leading-none tracking-[-0.04em] lg:text-5xl">
+									Configura tu tienda en segundos.
+								</h1>
+								<p className="mt-5 max-w-md text-sm leading-6 text-white/78 sm:text-base">
+									Crea la cuenta de superadministrador para empezar a gestionar productos, pedidos y la configuración de Stax Store.
+								</p>
+							</div>
+						</div>
+
+						<div className="relative grid gap-3 sm:grid-cols-2">
+							<div className="rounded-2xl border border-white/12 bg-white/8 p-4 backdrop-blur">
+								<p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">Control total</p>
+								<p className="mt-2 text-sm leading-6 text-white/86">Esta cuenta tendrá acceso completo al panel de administración y gestión de usuarios.</p>
+							</div>
+							<div className="rounded-2xl border border-white/12 bg-white/8 p-4 backdrop-blur">
+								<p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">Un solo paso</p>
+								<p className="mt-2 text-sm leading-6 text-white/86">Solo necesitas un correo y contraseña. Luego podrás crear más administradores.</p>
+							</div>
+						</div>
+					</section>
+
+					<CreateSuperadminForm initialMessage={message ?? null} />
+				</div>
+			</main>
+		)
 	}
 
 	return (
