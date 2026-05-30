@@ -10,6 +10,7 @@ export async function updateSiteSettings(formData: FormData) {
   const maintenance_mode = formData.has('maintenance_mode')
   const session_duration_minutes = Number(formData.get('session_duration_minutes') || 120)
   const max_login_attempts = Number(formData.get('max_login_attempts') || 5)
+  const whatsapp_number = (formData.get('whatsapp_number') as string)?.trim() || null
 
   try {
     await requireL2AuthServer()
@@ -27,6 +28,7 @@ export async function updateSiteSettings(formData: FormData) {
       maintenance_mode,
       session_duration_minutes,
       max_login_attempts,
+      whatsapp_number,
     })
     .eq('id', 1)
 
@@ -42,6 +44,7 @@ export async function updateSiteSettings(formData: FormData) {
       maintenance_mode,
       session_duration_minutes,
       max_login_attempts,
+      whatsapp_number,
     })
 
     if (insertErr) {
@@ -70,6 +73,7 @@ export async function getSiteSettings() {
       maintenance_mode: false,
       session_duration_minutes: 120,
       max_login_attempts: 5,
+      whatsapp_number: null,
     }
   }
 

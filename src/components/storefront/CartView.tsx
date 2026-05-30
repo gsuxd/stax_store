@@ -1,21 +1,87 @@
 'use client'
 
+import { useState, useCallback } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
+import { Minus, Plus, ShoppingBag, Trash2, Send, X, Loader2 } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
 import supabaseLoader from '@/lib/supabase/image-loader'
+import { saveCart } from '@/actions/cart'
 
-export default function CartView() {
+export default function CartView({ whatsappNumber }: { whatsappNumber?: string | null }) {
   const items = useCartStore((state) => state.items)
   const removeItem = useCartStore((state) => state.removeItem)
   const updateQuantity = useCartStore((state) => state.updateQuantity)
+  const clearCart = useCartStore((state) => state.clearCart)
   const { formatPrice } = useCurrencyDisplay()
+
+  // Estado del modal de checkout
+  const [showCheckout, setShowCheckout] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState('')
 
   const subtotal = items.reduce((sum, item) => sum + Number(item.price_usd) * item.cartQuantity, 0)
   const iva = subtotal * 0.16
   const total = subtotal + iva
+
+  const handleCheckout = useCallback(async () => {
+    if (items.length === 0) return
+    if (!whatsappNumber) {
+      setError('El número de WhatsApp no está configurado. Contacta a soporte.')
+      return
+    }
+
+    setSaving(true)
+    setError(null)
+
+    try {
+      const cartItems = items.map((item) => ({
+        product_id: item.id,
+        variant_id: item.variantId ?? null,
+        variant_sku: item.variantSku ?? null,
+        name: item.name,
+        sku: item.sku,
+        price_usd: Number(item.price_usd),
+        quantity: item.cartQuantity,
+        image_url: item.image_url ?? null,
+      }))
+
+      const { id } = await saveCart({
+        items: cartItems,
+        subtotal_usd: subtotal,
+        iva_usd: iva,
+        total_usd: total,
+        customer_name: customerName.trim() || undefined,
+        customer_phone: customerPhone.trim() || undefined,
+      })
+
+      clearCart()
+
+      // Construir mensaje de WhatsApp
+      const itemsList = items
+        .map((item) => `• ${item.cartQuantity}x ${item.name} (${formatPrice(Number(item.price_usd) * item.cartQuantity)})`)
+        .join('\n')
+
+      const message = encodeURIComponent(
+        `🛒 *Nuevo pedido #${id.slice(0, 8)}*\n\n` +
+        `*Cliente:* ${customerName.trim() || 'No indicado'}\n` +
+        `*Teléfono:* ${customerPhone.trim() || 'No indicado'}\n\n` +
+        `*Productos:*\n${itemsList}\n\n` +
+        `*Subtotal:* ${formatPrice(subtotal)}\n` +
+        `*IVA (16%):* ${formatPrice(iva)}\n` +
+        `*Total:* ${formatPrice(total)}\n\n` +
+        `_ID del carrito: ${id}_`
+      )
+
+      window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank', 'noopener,noreferrer')
+    } catch (err: any) {
+      setError(err?.message ?? 'Error al guardar el carrito. Intenta de nuevo.')
+      setSaving(false)
+    }
+  }, [items, subtotal, iva, total, customerName, customerPhone, formatPrice, clearCart, whatsappNumber])
 
   return (
     <section className="mx-auto w-full max-w-7xl px-5 py-6">
@@ -28,6 +94,7 @@ export default function CartView() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        {/* Lista de productos */}
         <div className="space-y-4">
           <div className="flex items-center justify-between rounded-2xl border border-[#D3D3D3] bg-white p-4">
             <h1 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-black text-[#1C1C1C]">Mi Carrito</h1>
@@ -115,6 +182,7 @@ export default function CartView() {
           )}
         </div>
 
+        {/* Resumen y botón de checkout */}
         <aside className="stx-hover-lift h-fit rounded-2xl border border-[#D3D3D3] bg-white p-5">
           <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black text-[#1C1C1C]">Resumen del pedido</h2>
           <div className="mt-4 space-y-2 text-sm">
@@ -136,13 +204,112 @@ export default function CartView() {
 
           <button
             type="button"
-            className="stx-btn-primary mt-5 h-11 w-full text-sm"
+            onClick={() => setShowCheckout(true)}
+            className="stx-btn-primary mt-5 flex h-11 w-full items-center justify-center gap-2 text-sm"
             disabled={items.length === 0}
           >
             Continuar compra
           </button>
+
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-[#8A8A8A]">
+            Serás redirigido a WhatsApp para coordinar el pago y envío con un asesor.
+          </p>
         </aside>
       </div>
+
+      {/* Modal de checkout */}
+      {showCheckout && (
+        <div className="stx-modal-overlay">
+          <div className="stx-modal">
+            <div className="stx-modal-header">
+              <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black text-(--foreground)">
+                Finalizar pedido
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowCheckout(false)}
+                className="stx-modal-close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mb-4 text-sm text-(--text-2)">
+              Deja tus datos de contacto y te atenderemos por WhatsApp para coordinar el pago y envío.
+            </p>
+
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="checkout-name" className="mb-1 block text-xs font-semibold text-(--text-2)">
+                  Nombre
+                </label>
+                <input
+                  id="checkout-name"
+                  type="text"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Tu nombre completo"
+                  className="stx-input h-10 w-full rounded-xl px-3 text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="checkout-phone" className="mb-1 block text-xs font-semibold text-(--text-2)">
+                  Teléfono
+                </label>
+                <input
+                  id="checkout-phone"
+                  type="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="Ej: 04141234567"
+                  className="stx-input h-10 w-full rounded-xl px-3 text-sm"
+                />
+              </div>
+            </div>
+
+            {error && (
+              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{error}</p>
+            )}
+
+            {/* Resumen rápido */}
+            <div className="mt-4 rounded-xl border border-(--bg-soft) bg-[#FAFAFA] px-4 py-3">
+              <div className="flex items-center justify-between text-xs text-(--text-2)">
+                <span>{items.length} {items.length === 1 ? 'artículo' : 'artículos'}</span>
+                <span className="font-bold text-(--foreground)">{formatPrice(total)}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCheckout}
+              disabled={saving}
+              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] text-sm font-bold text-white transition duration-200 hover:bg-[#1da851] hover:shadow-[0_6px_24px_rgba(37,211,102,.28)] disabled:opacity-60"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Guardando pedido…
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  Enviar pedido por WhatsApp
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowCheckout(false)}
+              className="stx-btn-secondary mt-2 h-9 w-full rounded-xl text-xs font-semibold"
+            >
+              Cancelar y seguir comprando
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   )
+}
 }

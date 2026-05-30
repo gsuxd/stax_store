@@ -728,6 +728,62 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      },
+      saved_cart: {
+        Row: {
+          id: string
+          customer_name: string | null
+          customer_phone: string | null
+          customer_email: string | null
+          cart_data: Record<string, unknown> | null
+          subtotal_usd: number
+          iva_usd: number
+          total_usd: number
+          notes: string | null
+          status: string
+          created_at: string
+          attended_at: string | null
+          attended_by: string | null
+        }
+        Insert: {
+          id?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          customer_email?: string | null
+          cart_data?: Record<string, unknown> | null
+          subtotal_usd: number
+          iva_usd: number
+          total_usd: number
+          notes?: string | null
+          status?: string
+          created_at?: string
+          attended_at?: string | null
+          attended_by?: string | null
+        }
+        Update: {
+          id?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          customer_email?: string | null
+          cart_data?: Record<string, unknown> | null
+          subtotal_usd?: number
+          iva_usd?: number
+          total_usd?: number
+          notes?: string | null
+          status?: string
+          created_at?: string
+          attended_at?: string | null
+          attended_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_cart_attended_by_fkey"
+            columns: ["attended_by"]
+            isOneToOne: false
+            referencedRelation: "admin_profile"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

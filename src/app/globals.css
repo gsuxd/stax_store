@@ -214,6 +214,51 @@ body {
   .stx-hover-card:hover .icon-span {
     transform: scale(1.18) rotate(-6deg);
   }
+
+  .stx-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    padding: 1rem;
+  }
+
+  .stx-modal {
+    width: 100%;
+    max-width: 28rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: #fff;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .stx-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+
+  .stx-modal-close {
+    display: inline-flex;
+    height: 2rem;
+    width: 2rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    color: var(--text-3);
+    transition: background-color var(--transition), color var(--transition);
+  }
+
+  .stx-modal-close:hover {
+    background: var(--bg-soft);
+    color: var(--foreground);
+  }
 }
 
 /* Category emoji hover styles (specific to category cards) */

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/database.types'
 import { requireL2AuthServer } from './l2-auth'
+import { deleteSavedCart } from './cart'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
 
@@ -71,6 +72,7 @@ const saleInputSchema = z.object({
   promotion_id: z.uuid().optional().nullable(),
   promotion_discount_usd: z.coerce.number().min(0).optional().nullable(),
   items: z.array(saleItemSchema).min(1),
+  saved_cart_id: z.string().uuid().optional().nullable(),
 })
 
 function slugify(value: string) {
@@ -432,6 +434,12 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
   revalidatePath('/admin/sales')
   revalidatePath(`/admin/sales/${sale.id}`)
   revalidatePath('/admin/inventory')
+
+  // Si la venta proviene de un carrito guardado, eliminarlo
+  if (parsed.saved_cart_id) {
+    await deleteSavedCart(parsed.saved_cart_id)
+  }
+
   return { id: sale.id }
 }
 

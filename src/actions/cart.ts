@@ -1,0 +1,190 @@
+"use server"
+
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { revalidatePath } from 'next/cache'
+
+// TODO: Quitar 'as any' cuando se regenere Database tras aplicar la migración saved_cart
+
+// Tipo para un ítem del carrito guardado (snapshot ligero)
+export type SavedCartItem = {
+  product_id: string
+  variant_id: string | null
+  variant_sku: string | null
+  name: string
+  sku: string
+  price_usd: number
+  quantity: number
+  image_url: string | null
+}
+
+// Payload para guardar el carrito
+export type SaveCartPayload = {
+  items: SavedCartItem[]
+  subtotal_usd: number
+  iva_usd: number
+  total_usd: number
+  customer_name?: string
+  customer_phone?: string
+  customer_email?: string
+  notes?: string
+}
+
+// Resultado del carrito guardado completo
+export type SavedCart = {
+  id: string
+  customer_name: string | null
+  customer_phone: string | null
+  customer_email: string | null
+  cart_data: SavedCartItem[]
+  subtotal_usd: number
+  iva_usd: number
+  total_usd: number
+  notes: string | null
+  status: string
+  created_at: string
+  attended_at: string | null
+}
+
+/**
+ * Guarda el carrito en la base de datos y devuelve el ID.
+ * El storefront llama esto ANTES de redirigir a WhatsApp.
+ */
+export async function saveCart(payload: SaveCartPayload): Promise<{ id: string }> {
+  const supabase = await createClient()
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result: any = await supabase
+    .from('saved_cart' as any)
+    .insert({
+      customer_name: payload.customer_name?.trim() || null,
+      customer_phone: payload.customer_phone?.trim() || null,
+      customer_email: payload.customer_email?.trim() || null,
+      cart_data: payload.items as unknown as Json,
+      subtotal_usd: payload.subtotal_usd,
+      iva_usd: payload.iva_usd,
+      total_usd: payload.total_usd,
+      notes: payload.notes?.trim() || null,
+      status: 'pending',
+    })
+    .select('id')
+    .single()
+
+  if (result.error || !result.data) {
+    throw new Error(`Error al guardar el carrito: ${result.error?.message ?? 'Error desconocido'}`)
+  }
+
+  return { id: result.data.id }
+}
+
+/**
+ * Obtiene un carrito guardado por ID (admin).
+ */
+export async function getSavedCart(cartId: string): Promise<SavedCart | null> {
+  const service = createServiceClient()
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result: any = await service
+    .from('saved_cart' as any)
+    .select('*')
+    .eq('id', cartId)
+    .single()
+
+  if (result.error || !result.data) return null
+
+  const d = result.data
+  return {
+    id: d.id,
+    customer_name: d.customer_name,
+    customer_phone: d.customer_phone,
+    customer_email: d.customer_email,
+    cart_data: (d.cart_data as unknown as SavedCartItem[]) ?? [],
+    subtotal_usd: d.subtotal_usd,
+    iva_usd: d.iva_usd,
+    total_usd: d.total_usd,
+    notes: d.notes,
+    status: d.status,
+    created_at: d.created_at,
+    attended_at: d.attended_at,
+  }
+}
+
+/**
+ * Lista los carritos guardados (admin), más recientes primero.
+ */
+export async function listSavedCarts(): Promise<SavedCart[]> {
+  const service = createServiceClient()
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result: any = await service
+    .from('saved_cart' as any)
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(50)
+
+  if (!result.data) return []
+
+  return result.data.map((row: any) => ({
+    id: row.id,
+    customer_name: row.customer_name,
+    customer_phone: row.customer_phone,
+    customer_email: row.customer_email,
+    cart_data: (row.cart_data as unknown as SavedCartItem[]) ?? [],
+    subtotal_usd: row.subtotal_usd,
+    iva_usd: row.iva_usd,
+    total_usd: row.total_usd,
+    notes: row.notes,
+    status: row.status,
+    created_at: row.created_at,
+    attended_at: row.attended_at,
+  }))
+}
+
+/**
+ * Actualiza el estado de un carrito guardado (admin).
+ */
+export async function updateSavedCartStatus(
+  cartId: string,
+  status: 'pending' | 'attended' | 'completed' | 'cancelled',
+): Promise<void> {
+  const service = createServiceClient()
+
+  const update: Record<string, unknown> = { status }
+  if (status === 'attended') {
+    update.attended_at = new Date().toISOString()
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result: any = await service
+    .from('saved_cart' as any)
+    .update(update)
+    .eq('id', cartId)
+
+  if (result.error) {
+    throw new Error(`Error al actualizar el estado: ${result.error.message}`)
+  }
+
+  revalidatePath('/admin/saved-carts')
+}
+
+/**
+ * Elimina un carrito guardado (admin).
+ * Se usa cuando el carrito se convierte en una venta formal.
+ */
+export async function deleteSavedCart(cartId: string): Promise<void> {
+  const service = createServiceClient()
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const result: any = await service
+    .from('saved_cart' as any)
+    .delete()
+    .eq('id', cartId)
+
+  if (result.error) {
+    throw new Error(`Error al eliminar el carrito: ${result.error.message}`)
+  }
+
+  revalidatePath('/admin/saved-carts')
+}
+
+// Tipo JSON para Supabase
+type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]

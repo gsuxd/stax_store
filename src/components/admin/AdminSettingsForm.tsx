@@ -61,6 +61,18 @@ export default function AdminSettingsForm({ settings }: AdminSettingsFormProps) 
         </label>
       </div>
 
+      <label className="grid gap-2">
+        <span className="text-sm font-medium">Número de WhatsApp para checkout</span>
+        <input
+          name="whatsapp_number"
+          type="text"
+          defaultValue={settings?.whatsapp_number ?? ''}
+          placeholder="Ej: 584141234567"
+          className="h-10 rounded-2xl border px-3 font-mono text-sm"
+        />
+        <span className="text-xs text-slate-500">Código de país + número, sin espacios ni símbolos. Este número recibirá los pedidos del storefront.</span>
+      </label>
+
       <div className="flex justify-end gap-3 pt-2">
         <button type="submit" className="inline-flex h-11 items-center justify-center rounded-2xl bg-(--primary) px-4 text-sm font-semibold text-white transition duration-200 hover:bg-(--primary-dark)">Guardar</button>
       </div>

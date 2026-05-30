@@ -3,11 +3,24 @@ import { createClient } from '@/lib/supabase/server'
 import SaleForm, { type SaleProduct } from '@/components/admin/SaleForm'
 import AdminHeader from '@/components/ui/AdminHeader'
 import type { PromotionOption } from '@/types/promotions'
+import type { SavedCartItem } from '@/actions/cart'
 
-export default async function NewSalePage() {
+export type PreloadedCart = {
+  id: string
+  customer_name: string | null
+  customer_phone: string | null
+  items: SavedCartItem[]
+}
+
+export default async function NewSalePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cartId?: string }>
+}) {
+  const { cartId } = await searchParams
   const supabase = await createClient()
 
-  const [productsResult, promotionsResult] = await Promise.all([
+  const [productsResult, promotionsResult, cartResult] = await Promise.all([
     supabase
       .from('product')
       .select('id, name, image_url, price_usd, product_variant(id, name, sku, stock, attributes, price_adjustment)')
@@ -18,6 +31,10 @@ export default async function NewSalePage() {
       .select('id, name, discount_type, discount_value, target_type, min_price_threshold')
       .eq('is_active', true)
       .order('name', { ascending: true }),
+
+    cartId
+      ? supabase.from('saved_cart' as any).select('*').eq('id', cartId).single()
+      : Promise.resolve(null),
   ])
 
   const { data: products, error } = productsResult
@@ -30,6 +47,18 @@ export default async function NewSalePage() {
     target_type: p.target_type,
     min_price_threshold: p.min_price_threshold != null ? Number(p.min_price_threshold) : null,
   }))
+
+  // Preparar datos precargados del carrito
+  let preloadedCart: PreloadedCart | undefined
+  if (cartResult && !(cartResult instanceof Promise) && (cartResult as any).data) {
+    const c = (cartResult as any).data
+    preloadedCart = {
+      id: c.id,
+      customer_name: c.customer_name,
+      customer_phone: c.customer_phone,
+      items: (c.cart_data as SavedCartItem[]) ?? [],
+    }
+  }
 
   if (error) {
     console.log('Error fetching products for sale form:', error)
@@ -58,21 +87,43 @@ export default async function NewSalePage() {
   return (
     <div className="space-y-6 p-6 lg:p-8">
       <AdminHeader
-        title="Registrar Nueva Venta"
+        title={preloadedCart ? 'Convertir Carrito en Venta' : 'Registrar Nueva Venta'}
         section="Ventas"
         actionButton={
-          <Link
-            href="/admin/sales"
-            className="inline-flex h-10 items-center justify-center rounded-xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4A4A4A] transition duration-200 hover:border-[#0047AB] hover:bg-[#87CEEB]/35 hover:text-[#0047AB]"
-          >
-            Volver a ventas
-          </Link>
+          <div className="flex gap-2">
+            {preloadedCart && (
+              <Link
+                href="/admin/saved-carts"
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4A4A4A] transition duration-200 hover:border-[#0047AB] hover:bg-[#87CEEB]/35 hover:text-[#0047AB]"
+              >
+                ← Volver a carritos
+              </Link>
+            )}
+            <Link
+              href="/admin/sales"
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4A4A4A] transition duration-200 hover:border-[#0047AB] hover:bg-[#87CEEB]/35 hover:text-[#0047AB]"
+            >
+              Volver a ventas
+            </Link>
+          </div>
         }
       />
+
+      {preloadedCart && (
+        <div className="rounded-2xl border border-(--border) bg-(--bg-soft)/30 p-4 text-sm">
+          <p className="font-semibold text-(--foreground)">
+            📋 Precargando carrito <code className="rounded bg-(--bg-soft) px-1.5 py-0.5 font-mono text-xs">{preloadedCart.id.slice(0, 8)}</code>
+          </p>
+          <p className="mt-1 text-(--text-3)">
+            Los datos del cliente y productos se han precargado. Revisa y completa los datos de pago antes de registrar la venta.
+          </p>
+        </div>
+      )}
 
       <SaleForm
         products={(products as unknown as SaleProduct[]) ?? []}
         promotions={promotions}
+        preloadedCart={preloadedCart}
       />
     </div>
   )

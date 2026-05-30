@@ -20,6 +20,7 @@ import type { PromotionOption } from "@/types/promotions";
 import { createSale } from "@/actions/admin-mutations";
 import type { Database } from "@/types/database.types";
 import { useL2Auth } from "@/components/auth/L2AuthProvider";
+import type { PreloadedCart } from "@/app/(admin)/admin/sales/new/page";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type Json =
@@ -81,9 +82,18 @@ function parseAttributes(attrs: Json): string {
 }
 
 // ── Component ──────────────────────────────────────────────────────────────
-export default function SaleForm({ products, promotions }: { products: SaleProduct[]; promotions: PromotionOption[] }) {
+export default function SaleForm({
+  products,
+  promotions,
+  preloadedCart,
+}: {
+  products: SaleProduct[];
+  promotions: PromotionOption[];
+  preloadedCart?: PreloadedCart;
+}) {
   const router = useRouter();
   const { requireL2 } = useL2Auth();
+  const savedCartId = preloadedCart?.id;
 
   const {
     register,
@@ -91,6 +101,7 @@ export default function SaleForm({ products, promotions }: { products: SaleProdu
     control,
     setValue,
     watch,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<SaleFormValues>({
     resolver: zodResolver(saleSchema) as Resolver<SaleFormValues>,
@@ -190,6 +201,32 @@ export default function SaleForm({ products, promotions }: { products: SaleProdu
     setValue("promotion_discount_usd", Math.round(promoDiscount * 100) / 100);
   }, [watchedPromotionId, subtotal, promotions, setValue]);
 
+  // ── Precargar datos desde un carrito guardado ─────────────────────────
+  useEffect(() => {
+    if (!preloadedCart) return;
+
+    const defaults: SaleFormValues = {
+      currency_paid: "USD",
+      customer_name: preloadedCart.customer_name || "",
+      customer_phone: preloadedCart.customer_phone || "",
+      customer_email: "",
+      shipping_address: "",
+      payment_reference: "",
+      custom_discount_usd: undefined,
+      promotion_id: "",
+      promotion_discount_usd: undefined,
+      exchange_rate_snapshot: undefined,
+      items: preloadedCart.items.map((item) => ({
+        product_id: item.product_id,
+        variant_id: item.variant_id || "",
+        quantity: item.quantity,
+        unit_price: item.price_usd,
+      })),
+    };
+
+    reset(defaults);
+  }, [preloadedCart, reset]);
+
   // ── Submit ─────────────────────────────────────────────────────────────
   const onSubmit = async (values: SaleFormValues) => {
     if (!(await requireL2())) return;
@@ -212,6 +249,7 @@ export default function SaleForm({ products, promotions }: { products: SaleProdu
           quantity: item.quantity,
           unit_price: item.unit_price,
         })),
+        saved_cart_id: savedCartId || null,
       });
 
       router.push(`/admin/sales/${sale.id}`);
