@@ -3,11 +3,16 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { Database } from '@/types/database.types'
 
+// En Docker, usa la URL interna (ej. http://host.docker.internal:54321)
+// para evitar resolver el dominio. Fuera de Docker, usa la URL pública.
+const SUPABASE_URL =
+  process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!
+
 export async function createClient() {
   const cookieStore = await cookies()
 
   return createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
@@ -33,7 +38,7 @@ export async function createClient() {
 // (for example to write to `global_settings`). Keep the key out of client bundles.
 export function createServiceClient() {
   return createSupabaseClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    SUPABASE_URL,
     process.env.SUPABASE_SECRET_KEY!,
   )
 }
