@@ -1,0 +1,19 @@
+services:
+  stax-web:
+    container_name: stax_store_prod
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env.production
+    environment:
+      - NODE_ENV=production
+    networks:
+      - stax-network
+
+networks:
+  stax-network:
+    driver: bridge

@@ -1,9 +1,0 @@
-{
-	"servers": {
-		"my-mcp-server-08107f98": {
-			"url": "http://localhost:54321/mcp",
-			"type": "http"
-		}
-	},
-	"inputs": []
-}
