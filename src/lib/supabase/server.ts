@@ -42,3 +42,22 @@ export function createServiceClient() {
     process.env.SUPABASE_SECRET_KEY!,
   )
 }
+
+/**
+ * Convierte una URL de storage generada por getPublicUrl() a la URL pública.
+ *
+ * Cuando el servidor corre en Docker y usa SUPABASE_INTERNAL_URL
+ * (ej. http://host.docker.internal:54321), getPublicUrl() devuelve una URL
+ * interna que el navegador no puede resolver. Esta función reemplaza el prefijo
+ * interno por NEXT_PUBLIC_SUPABASE_URL para que las imágenes sean accesibles
+ * desde el cliente.
+ */
+export function toPublicStorageUrl(internalUrl: string): string {
+  if (process.env.SUPABASE_INTERNAL_URL) {
+    return internalUrl.replace(
+      process.env.SUPABASE_INTERNAL_URL,
+      process.env.NEXT_PUBLIC_SUPABASE_URL!
+    )
+  }
+  return internalUrl
+}

@@ -1,24 +1,7 @@
 "use server"
 
-import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
-
-const searchProductsInputSchema = z.object({
-  query: z.string().trim().optional(),
-  categoryIds: z.array(z.string().uuid()).optional(),
-  brandId: z.uuid().optional(),
-  minPrice: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.coerce.number().optional(),
-  ),
-  maxPrice: z.preprocess(
-    (value) => (value === "" ? undefined : value),
-    z.coerce.number().optional(),
-  ),
-  sortBy: z.enum(["relevance", "price_asc", "price_desc", "newest"]),
-  page: z.coerce.number().int().min(1),
-  limit: z.coerce.number().int().min(1).max(50),
-})
+import { searchProductsInputSchema, autocompleteInputSchema } from "./schema/search.schema"
 
 export type ProductCardData = {
   id: string
@@ -175,12 +158,7 @@ export async function searchProducts(input: SearchProductsInput): Promise<Search
   }
 }
 
-const autocompleteInputSchema = z.object({
-  query: z.string().trim().optional(),
-  limit: z.coerce.number().int().min(1).max(50),
-})
-
-type AutocompleteInput = z.input<typeof autocompleteInputSchema>
+export type AutocompleteInput = z.input<typeof autocompleteInputSchema>
 
 export async function autocompleteProducts(input: AutocompleteInput) {
   const parsed = autocompleteInputSchema.parse(input)
