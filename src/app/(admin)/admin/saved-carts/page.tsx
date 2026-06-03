@@ -6,7 +6,7 @@ export default async function SavedCartsPage() {
 
   // Solo carritos pendientes — los convertidos a venta se eliminan automáticamente
   const { data: carts, error } = await supabase
-    .from('saved_cart' as any)
+    .from('saved_cart')
     .select('*')
     .eq('status', 'pending')
     .order('created_at', { ascending: false })

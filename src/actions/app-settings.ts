@@ -3,6 +3,7 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { Database } from '@/types/database.types'
 import { requireL2AuthServer } from './l2-auth'
 
 export async function updateSiteSettings(formData: FormData) {
@@ -14,38 +15,37 @@ export async function updateSiteSettings(formData: FormData) {
 
   try {
     await requireL2AuthServer()
-  } catch (e: any) {
-    if (e.message === 'L2_AUTH_REQUIRED') redirect(`/admin/settings?error=Acción%20bloqueada:%20Autenticación%20Nivel%202%20(Passkey)%20requerida.`)
-    throw e
+  } catch (error: unknown) {
+    if (error instanceof Error && error.message === 'L2_AUTH_REQUIRED') redirect(`/admin/settings?error=Acción%20bloqueada:%20Autenticación%20Nivel%202%20(Passkey)%20requerida.`)
+    throw error
   }
 
   const service = createServiceClient()
+  const updatePayload: Database['public']['Tables']['global_settings']['Update'] = {
+    registration_open,
+    maintenance_mode,
+    session_duration_minutes,
+    max_login_attempts,
+    whatsapp_number,
+  }
 
   const { error } = await service
     .from('global_settings')
-    .update({
-      registration_open,
-      maintenance_mode,
-      session_duration_minutes,
-      max_login_attempts,
-      whatsapp_number,
-    })
+    .update(updatePayload)
     .eq('id', 1)
 
   // If update didn't find a row, insert one with safe defaults for required columns
   if (error && error.code !== '0') {
     // try insert as fallback
-    const { error: insertErr } = await service.from('global_settings').insert({
+    const insertPayload: Database['public']['Tables']['global_settings']['Insert'] = {
       id: 1,
       current_bcv_rate: 0,
       is_manual_override: false,
       last_updated_at: new Date().toISOString(),
-      registration_open,
-      maintenance_mode,
-      session_duration_minutes,
-      max_login_attempts,
-      whatsapp_number,
-    })
+      ...updatePayload,
+    }
+
+    const { error: insertErr } = await service.from('global_settings').insert(insertPayload)
 
     if (insertErr) {
       redirect(`/admin/settings?error=${encodeURIComponent(insertErr.message)}`)

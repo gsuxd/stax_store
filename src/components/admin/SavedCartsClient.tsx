@@ -114,7 +114,7 @@ export default function SavedCartsClient({ carts, whatsappNumber }: { carts: Sav
   if (carts.length === 0) {
     return (
       <div className="p-6">
-        <AdminHeader title="Carritos guardados" subtitle="Pedidos enviados desde el storefront vía WhatsApp" />
+        <AdminHeader title="Carritos guardados" description="Pedidos enviados desde el storefront vía WhatsApp" />
         <div className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#D3D3D3] bg-white py-16 text-center">
           <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F4] text-[#8A8A8A]">
             <ShoppingCart className="h-6 w-6" />
@@ -128,7 +128,7 @@ export default function SavedCartsClient({ carts, whatsappNumber }: { carts: Sav
 
   return (
     <div className="p-6">
-      <AdminHeader title="Carritos guardados" subtitle={`${carts.length} pedido${carts.length === 1 ? '' : 's'} pendiente${carts.length === 1 ? '' : 's'}`} />
+      <AdminHeader title="Carritos guardados" description={`${carts.length} pedido${carts.length === 1 ? '' : 's'} pendiente${carts.length === 1 ? '' : 's'}`} />
 
       <div className="mt-6 space-y-3">
         {carts.map((cart) => {

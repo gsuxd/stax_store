@@ -312,4 +312,4 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
     </section>
   )
 }
-}
+

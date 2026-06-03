@@ -34,7 +34,7 @@ export async function createInitialSuperadmin(formData: FormData) {
   const parsed = initialSuperadminSchema.safeParse(raw)
 
   if (!parsed.success) {
-    const firstError = parsed.error.errors[0]?.message ?? 'Datos inválidos'
+    const firstError = parsed.error.issues[0]?.message ?? 'Datos inválidos'
     return redirect(`/login?message=${encodeURIComponent(firstError)}`)
   }
 

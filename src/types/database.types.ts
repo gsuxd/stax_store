@@ -149,6 +149,7 @@ export type Database = {
           max_login_attempts: number
           registration_open: boolean
           session_duration_minutes: number
+          whatsapp_number: string | null
         }
         Insert: {
           current_bcv_rate: number
@@ -159,6 +160,7 @@ export type Database = {
           max_login_attempts?: number
           registration_open?: boolean
           session_duration_minutes?: number
+          whatsapp_number?: string | null
         }
         Update: {
           current_bcv_rate?: number
@@ -169,6 +171,7 @@ export type Database = {
           max_login_attempts?: number
           registration_open?: boolean
           session_duration_minutes?: number
+          whatsapp_number?: string | null
         }
         Relationships: []
       }

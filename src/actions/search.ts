@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { searchProductsInputSchema, autocompleteInputSchema } from "./schema/search.schema"
+import { z } from "zod"
 
 export type ProductCardData = {
   id: string
