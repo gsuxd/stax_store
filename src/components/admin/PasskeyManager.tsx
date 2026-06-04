@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { KeyRound, Loader2, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser'
@@ -34,7 +35,7 @@ export default function PasskeyManager() {
 	const [message, setMessage] = useState<string | null>(null)
 	const [actionId, setActionId] = useState<string | null>(null)
 	const [supportsWebAuthn, setSupportsWebAuthn] = useState(false)
-	const [pendingRegistration, setPendingRegistration] = useState<any | null>(null)
+	const [pendingRegistration, setPendingRegistration] = useState<unknown | null>(null)
 	const [passkeyName, setPasskeyName] = useState('')
 
 	const refreshPasskeys = useCallback(async () => {
@@ -76,7 +77,7 @@ export default function PasskeyManager() {
 			const options = await generateRegistrationOptionsAction()
 
 			// 2. Pedir al navegador crear la passkey (con timeout de 60s por bugs nativos del navegador)
-			const regResp = (await Promise.race([
+			const regResp = await Promise.race([
 				startRegistration({ optionsJSON: options }),
 				new Promise((_, reject) =>
 					setTimeout(
@@ -84,16 +85,16 @@ export default function PasskeyManager() {
 						60000
 					)
 				),
-			])) as any
+			])
 
 			// 3. Guardar en estado para mostrar el modal de nombre
 			setActionId(null) // Quitamos el spinner del botón principal
 			setPendingRegistration(regResp)
-		} catch (err: any) {
-			if (err.name === 'NotAllowedError') {
+		} catch (err: unknown) {
+			if (err instanceof Error && err.name === 'NotAllowedError') {
 				setError('Registro cancelado o bloqueado.')
 			} else {
-				setError(err.message ?? 'No se pudo registrar la passkey')
+				setError(err instanceof Error ? err.message : 'No se pudo registrar la passkey')
 			}
 			setActionId(null)
 		}
@@ -114,8 +115,8 @@ export default function PasskeyManager() {
 
 			setMessage('Passkey registrada exitosamente.')
 			await refreshPasskeys()
-		} catch (err: any) {
-			setError(err.message ?? 'No se pudo registrar la passkey')
+		} catch (err: unknown) {
+			setError(err instanceof Error ? err.message : 'No se pudo registrar la passkey')
 		} finally {
 			setPendingRegistration(null)
 			setActionId(null)
@@ -242,47 +243,50 @@ export default function PasskeyManager() {
 			</div>
 
 			<div className="mt-6 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-500">
-				Las passkeys son gestionadas localmente por el navegador o tu administrador de contraseñas. Para iniciar sesión, solo necesitas pulsar el botón "Entrar con passkey" en la pantalla de acceso.
+				Las passkeys son gestionadas localmente por el navegador o tu administrador de contraseñas. Para iniciar sesión, solo necesitas pulsar el botón &quot;Entrar con passkey&quot; en la pantalla de acceso.
 			</div>
 
-			{pendingRegistration && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-					<div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
-						<h4 className="text-xl font-bold text-[#111827]">¡Passkey creada!</h4>
-						<p className="mt-2 text-sm text-[#4b5563]">
-							Ingresa un nombre para identificar esta llave (ej. iPhone de Juan, Mac de Trabajo).
-						</p>
-						<input
-							type="text"
-							value={passkeyName}
-							onChange={(e) => setPasskeyName(e.target.value)}
-							placeholder="Passkey personal"
-							className="mt-4 h-12 w-full rounded-2xl border border-[#d1d5db] px-4 text-sm text-[#111827] outline-none transition focus:border-(--primary) focus:ring-1 focus:ring-(--primary)"
-							autoFocus
-							onKeyDown={(e) => {
-								if (e.key === 'Enter') void handleConfirmRegistration(passkeyName)
-							}}
-						/>
-						<div className="mt-6 flex justify-end gap-3">
-							<button
-								onClick={() => {
-									setPendingRegistration(null)
-									setActionId(null)
-								}}
-								className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#4b5563] hover:bg-slate-100"
-							>
-								Cancelar
-							</button>
-							<button
-								onClick={() => void handleConfirmRegistration(passkeyName)}
-								className="rounded-xl bg-(--primary) px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:opacity-90"
-							>
-								Guardar Passkey
-							</button>
-						</div>
-					</div>
-				</div>
-			)}
+			{pendingRegistration
+				? createPortal(
+						<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+							<div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+								<h4 className="text-xl font-bold text-[#111827]">¡Passkey creada!</h4>
+								<p className="mt-2 text-sm text-[#4b5563]">
+									Ingresa un nombre para identificar esta llave (ej. iPhone de Juan, Mac de Trabajo).
+								</p>
+								<input
+									type="text"
+									value={passkeyName}
+									onChange={(e) => setPasskeyName(e.target.value)}
+									placeholder="Passkey personal"
+									className="mt-4 h-12 w-full rounded-2xl border border-[#d1d5db] px-4 text-sm text-[#111827] outline-none transition focus:border-(--primary) focus:ring-1 focus:ring-(--primary)"
+									autoFocus
+									onKeyDown={(e) => {
+										if (e.key === 'Enter') void handleConfirmRegistration(passkeyName)
+									}}
+								/>
+								<div className="mt-6 flex justify-end gap-3">
+									<button
+										onClick={() => {
+											setPendingRegistration(null)
+											setActionId(null)
+										}}
+										className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[#4b5563] hover:bg-slate-100"
+									>
+										Cancelar
+									</button>
+									<button
+										onClick={() => void handleConfirmRegistration(passkeyName)}
+										className="rounded-xl bg-(--primary) px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:opacity-90"
+									>
+										Guardar Passkey
+									</button>
+								</div>
+							</div>
+						</div>,
+						document.body,
+					)
+				: null}
 		</section>
 	)
 }
