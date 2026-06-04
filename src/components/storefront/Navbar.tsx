@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import useNavbarProductSearch from '@/hooks/useNavbarProductSearch'
 import useNavbarLogic from '@/hooks/useNavbarLogic'
-import { useCartStore } from '@/store/cartStore'
 import { useCurrencyStore } from '@/store/currencyStore'
 import { useNavbarStore } from '@/store/navbarStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
@@ -48,11 +47,9 @@ export default function Navbar({ categories }: NavbarProps) {
   const setCurrency = useCurrencyStore((s) => s.setCurrency)
   const { formatPrice } = useCurrencyDisplay()
   const {
-    cartItems,
     cartItemsCount,
     cartPreviewItems,
     isCartPreviewOpen,
-    openCartPreview,
     closeCartPreview,
     toggleCartPreview,
     openCurrency,

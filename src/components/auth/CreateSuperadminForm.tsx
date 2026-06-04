@@ -90,7 +90,7 @@ export default function CreateSuperadminForm({ initialMessage }: CreateSuperadmi
                 name="email"
                 type="email"
                 autoComplete="email"
-                placeholder="admin@staxstore.com"
+                placeholder="admin@shopstax.com"
                 required
                 className="h-12 w-full rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] px-4 pr-12 text-sm text-[#1c1c1c] outline-none transition duration-200 placeholder:text-[#8a8a8a] focus:border-[#0047ab] focus:bg-white"
               />

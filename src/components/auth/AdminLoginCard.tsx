@@ -23,10 +23,8 @@ export default function AdminLoginCard({ initialMessage }: AdminLoginCardProps) 
 	const [message, setMessage] = useState<string | null>(initialMessage ?? null)
 	const [action, setAction] = useState<'password' | 'passkey' | null>(null)
 	const [passkeySupported, setPasskeySupported] = useState(true)
-	const [mounted, setMounted] = useState(false)
 
 	useEffect(() => {
-		setMounted(true)
 		setPasskeySupported(browserSupportsWebAuthn())
 	}, [])
 
@@ -104,11 +102,11 @@ export default function AdminLoginCard({ initialMessage }: AdminLoginCardProps) 
 			}
 
 			goToAdminPanel()
-		} catch (err: any) {
-			if (err.name === 'NotAllowedError') {
+		} catch (err: unknown) {
+			if (err instanceof Error && err.name === 'NotAllowedError') {
 				setMessage('Autenticación cancelada o bloqueada.')
 			} else {
-				setMessage(err.message ?? 'Error al iniciar sesión con passkey')
+				setMessage(err instanceof Error ? err.message : 'Error al iniciar sesión con passkey')
 			}
 			setAction(null)
 		}
@@ -157,7 +155,7 @@ export default function AdminLoginCard({ initialMessage }: AdminLoginCardProps) 
 								name="email"
 								type="email"
 								autoComplete="email"
-								placeholder="admin@staxstore.com"
+								placeholder="admin@shopstax.com"
 								required
 								value={email}
 								onChange={(event) => setEmail(event.target.value)}

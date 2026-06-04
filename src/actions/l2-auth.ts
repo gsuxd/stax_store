@@ -6,8 +6,8 @@ import { isoBase64URL } from '@simplewebauthn/server/helpers'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { SignJWT, jwtVerify } from 'jose'
 
-const RP_ID = process.env.NODE_ENV === 'production' ? 'staxstore.com' : 'localhost'
-const EXPECTED_ORIGIN = process.env.NODE_ENV === 'production' ? ['https://staxstore.com'] : ['http://localhost:3000', 'http://127.0.0.1:3000']
+const RP_ID = process.env.NODE_ENV === 'production' ? 'shopstax.com' : 'localhost'
+const EXPECTED_ORIGIN = process.env.NODE_ENV === 'production' ? ['https://shopstax.com'] : ['http://localhost:3000', 'http://127.0.0.1:3000']
 const JWT_SECRET = new TextEncoder().encode(process.env.SUPABASE_SECRET_KEY || 'stax_default_secret_key')
 const SUDO_COOKIE_NAME = 'stax_sudo_token'
 const CHALLENGE_COOKIE_NAME = 'l2_passkey_challenge'

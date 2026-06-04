@@ -13,8 +13,8 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 // Use your actual RP Name and RP ID
 const RP_NAME = 'Stax Store'
 // Use window.location.hostname in a real app, but for server actions we need to know the origin
-const RP_ID = process.env.NODE_ENV === 'production' ? 'staxstore.com' : 'localhost'
-const EXPECTED_ORIGIN = process.env.NODE_ENV === 'production' ? ['https://staxstore.com'] : ['http://localhost:3000', 'http://127.0.0.1:3000']
+const RP_ID = process.env.NODE_ENV === 'production' ? 'shopstax.com' : 'localhost'
+const EXPECTED_ORIGIN = process.env.NODE_ENV === 'production' ? ['https://shopstax.com'] : ['http://localhost:3000', 'http://127.0.0.1:3000']
 
 // Helpers for the challenge cookie
 async function getChallengeCookie() {
