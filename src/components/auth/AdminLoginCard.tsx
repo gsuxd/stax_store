@@ -7,6 +7,7 @@ import { ArrowRight, KeyRound, LockKeyhole } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser'
 import { generateAuthenticationOptionsAction, verifyAuthenticationResponseAction } from '@/actions/passkeys'
+import { signInAdminWithPassword } from '@/actions/auth'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -65,20 +66,10 @@ export default function AdminLoginCard({ initialMessage }: AdminLoginCardProps) 
 		setAction('password')
 		setMessage(null)
 
-		const { error } = await supabase.auth.signInWithPassword({
-			email: email.trim(),
-			password,
-		})
+		const result = await signInAdminWithPassword(email, password)
 
-		if (error) {
-			setMessage(error.message)
-			setAction(null)
-			return
-		}
-
-		const access = await ensureAdminAccess()
-		if (!access.ok) {
-			setMessage(access.message)
+		if (!result.ok) {
+			setMessage(result.message)
 			setAction(null)
 			return
 		}

@@ -41,7 +41,6 @@ function normalizeIconClass(value: string | null) {
 }
 
 export default function Navbar({ categories }: NavbarProps) {
-  const cartStore = useCartStore((state) => ({ items: state.items, lastAddedAt: state.lastAddedAt }))
   const isSideMenuOpen = useNavbarStore((state) => state.isSideMenuOpen)
   const closeSideMenu = useNavbarStore((state) => state.closeSideMenu)
   const toggleSideMenu = useNavbarStore((state) => state.toggleSideMenu)
@@ -66,7 +65,6 @@ export default function Navbar({ categories }: NavbarProps) {
     countPulse,
     cartMenuRef,
   } = useNavbarLogic()
-  const lastAddedAt = cartStore.lastAddedAt
   const {
     searchQuery,
     setSearchQuery,
