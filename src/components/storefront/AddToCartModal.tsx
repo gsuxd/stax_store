@@ -1,6 +1,6 @@
 'use client'
 
-import { ReactNode, useEffect, useMemo, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Minus, Plus, ShoppingCart } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
@@ -35,6 +35,7 @@ function AddToCartModal({ product, isOpen, onClose, initialVariant = null }: Add
 	const [quantity, setQuantity] = useState(1)
 	const [isLoading, setIsLoading] = useState(false)
 	const [loadError, setLoadError] = useState<string | null>(null)
+	const wasOpenRef = useRef(false)
 
 	const hasVariants = variants.length > 0
 	const priceAdjustment = selectedVariant?.price_adjustment ?? 0
@@ -93,12 +94,14 @@ function AddToCartModal({ product, isOpen, onClose, initialVariant = null }: Add
 	}, [isOpen, initialVariant, product.id])
 
 	useEffect(() => {
-		if (!isOpen) {
+		if (wasOpenRef.current && !isOpen) {
 			setVariants([])
 			setSelectedVariant(initialVariant ?? null)
 			setQuantity(1)
 			setLoadError(null)
 		}
+
+		wasOpenRef.current = isOpen
 	}, [initialVariant, isOpen])
 
 	const incrementQuantity = () => {
