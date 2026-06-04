@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { KeyRound, Loader2, Plus, Trash2 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
 import { startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser'
-import { generateRegistrationOptionsAction, verifyRegistrationResponseAction } from '@/actions/passkeys'
+import { generateRegistrationOptionsAction, verifyRegistrationResponseAction, getMyPasskeysAction, deleteMyPasskeyAction } from '@/actions/passkeys'
 
 type PasskeyItem = {
 	id: string
@@ -28,7 +27,6 @@ function formatDate(value?: string | null) {
 }
 
 export default function PasskeyManager() {
-	const [supabase] = useState(() => createClient())
 	const [passkeys, setPasskeys] = useState<PasskeyItem[]>([])
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
@@ -42,21 +40,16 @@ export default function PasskeyManager() {
 		setLoading(true)
 		setError(null)
 
-		const { data, error: loadError } = await supabase
-			.from('passkeys')
-			.select('*')
-			.order('created_at', { ascending: false})
-
-		if (loadError) {
+		try {
+			const data = await getMyPasskeysAction()
+			setPasskeys(data)
+		} catch (err: unknown) {
 			setPasskeys([])
-			setError(loadError.message)
+			setError(err instanceof Error ? err.message : 'Error al cargar las passkeys')
+		} finally {
 			setLoading(false)
-			return
 		}
-
-		setPasskeys(data ?? [])
-		setLoading(false)
-	}, [supabase])
+	}, [])
 
 	useEffect(() => {
 		setSupportsWebAuthn(browserSupportsWebAuthn())
@@ -133,20 +126,15 @@ export default function PasskeyManager() {
 		setError(null)
 		setMessage(null)
 
-		const { error: deleteError } = await supabase
-			.from('passkeys')
-			.delete()
-			.eq('id', passkeyId)
-
-		if (deleteError) {
-			setError(deleteError.message)
+		try {
+			await deleteMyPasskeyAction(passkeyId)
+			setMessage('Passkey eliminada')
+			await refreshPasskeys()
+		} catch (err: unknown) {
+			setError(err instanceof Error ? err.message : 'Error al eliminar la passkey')
+		} finally {
 			setActionId(null)
-			return
 		}
-
-		setMessage('Passkey eliminada')
-		await refreshPasskeys()
-		setActionId(null)
 	}
 
 	return (

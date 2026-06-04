@@ -253,3 +253,51 @@ export async function verifyAuthenticationResponseAction(response: any) {
 
 	return { ok: true }
 }
+
+// 5. List my passkeys (server action — avoids httpOnly cookie issues in browser)
+export async function getMyPasskeysAction() {
+	const supabase = await createClient()
+
+	const {
+		data: { user },
+	} = await supabase.auth.getUser()
+
+	if (!user) {
+		return []
+	}
+
+	const { data, error } = await supabase
+		.from('passkeys')
+		.select('*')
+		.eq('user_id', user.id)
+		.order('created_at', { ascending: false })
+
+	if (error) {
+		throw new Error(`Error al cargar las passkeys: ${error.message}`)
+	}
+
+	return data ?? []
+}
+
+// 6. Delete a passkey (server action — avoids httpOnly cookie issues in browser)
+export async function deleteMyPasskeyAction(passkeyId: string) {
+	const supabase = await createClient()
+
+	const {
+		data: { user },
+	} = await supabase.auth.getUser()
+
+	if (!user) {
+		throw new Error('Debes iniciar sesión para eliminar una passkey')
+	}
+
+	const { error } = await supabase
+		.from('passkeys')
+		.delete()
+		.eq('id', passkeyId)
+		.eq('user_id', user.id)
+
+	if (error) {
+		throw new Error(`Error al eliminar la passkey: ${error.message}`)
+	}
+}
