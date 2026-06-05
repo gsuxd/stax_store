@@ -1,6 +1,19 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { ArrowRight, BadgePercent } from 'lucide-react'
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: 'Ofertas y Promociones',
+    description: 'Encuentra las mejores ofertas y promociones activas en StaxShop por producto, categoría o marca.',
+    openGraph: {
+      title: 'Ofertas y Promociones — StaxShop',
+      description: 'Encuentra las mejores ofertas y promociones activas en StaxShop por producto, categoría o marca.',
+      type: 'website',
+    },
+  }
+}
 
 function formatDiscountType(discountType: string | null, discountValue: number) {
   if (discountType === 'PERCENTAGE') return `${discountValue}% de descuento`

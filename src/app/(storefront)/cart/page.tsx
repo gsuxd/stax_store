@@ -1,5 +1,18 @@
+import type { Metadata } from 'next'
 import CartView from '@/components/storefront/CartView'
 import { createServiceClient } from '@/lib/supabase/server'
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: 'Mi Carrito',
+    description: 'Revisa los productos en tu carrito de compras y finaliza tu pedido por WhatsApp.',
+    openGraph: {
+      title: 'Mi Carrito — StaxShop',
+      description: 'Revisa los productos en tu carrito de compras y finaliza tu pedido por WhatsApp.',
+      type: 'website',
+    },
+  }
+}
 
 export default async function CartPage() {
   const service = createServiceClient()

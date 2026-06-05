@@ -70,11 +70,19 @@ export async function generateMetadata({
   const resolvedSearchParams = await searchParams
   const query = resolvedSearchParams.query?.trim()
 
+  const title = query ? `Resultados para “${query}”` : 'Productos'
+  const description = query
+    ? `Resultados de búsqueda para “${query}” en StaxShop.`
+    : 'Explora el catálogo de productos publicados en StaxShop.'
+
   return {
-    title: query ? `Resultados para “${query}”` : 'Productos',
-    description: query
-      ? `Resultados de búsqueda para “${query}” en StaxShop.`
-      : 'Explora el catálogo de productos publicados en StaxShop.',
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+    },
   }
 }
 

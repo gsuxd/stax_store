@@ -3,11 +3,12 @@
 import { useState, useCallback } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Minus, Plus, ShoppingBag, Trash2, Send, X, Loader2 } from 'lucide-react'
+import { Minus, Plus, ShoppingBag, Trash2, Send, X, Loader2, Share2 } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
 import supabaseLoader from '@/lib/supabase/image-loader'
 import { saveCart } from '@/actions/cart'
+import ShareCartClient from '@/components/storefront/ShareCartClient'
 
 export default function CartView({ whatsappNumber }: { whatsappNumber?: string | null }) {
   const items = useCartStore((state) => state.items)
@@ -23,9 +24,53 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
 
+  // Estado de compartir carrito
+  const [sharing, setSharing] = useState(false)
+  const [shareError, setShareError] = useState<string | null>(null)
+  const [shareData, setShareData] = useState<{ id: string; total_usd: number; customer_name: string | null } | null>(null)
+
   const subtotal = items.reduce((sum, item) => sum + Number(item.price_usd) * item.cartQuantity, 0)
   const iva = subtotal * 0.16
   const total = subtotal + iva
+
+  const handleShareCart = useCallback(async () => {
+    if (items.length === 0) return
+
+    setSharing(true)
+    setShareError(null)
+
+    try {
+      const cartItems = items.map((item) => ({
+        product_id: item.id,
+        variant_id: item.variantId ?? null,
+        variant_sku: item.variantSku ?? null,
+        name: item.name,
+        sku: item.sku,
+        price_usd: Number(item.price_usd),
+        quantity: item.cartQuantity,
+        image_url: item.image_url ?? null,
+      }))
+
+      const { id } = await saveCart({
+        items: cartItems,
+        subtotal_usd: subtotal,
+        iva_usd: iva,
+        total_usd: total,
+        customer_name: customerName.trim() || undefined,
+        customer_phone: customerPhone.trim() || undefined,
+      })
+
+      setShareData({
+        id,
+        total_usd: total,
+        customer_name: customerName.trim() || null,
+      })
+      setSharing(false)
+    } catch (err: any) {
+      setShareError(err?.message ?? 'Error al generar el enlace. Intenta de nuevo.')
+      setSharing(false)
+    }
+  }, [items, subtotal, iva, total, customerName, customerPhone])
 
   const handleCheckout = useCallback(async () => {
     if (items.length === 0) return
@@ -211,11 +256,96 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
             Continuar compra
           </button>
 
+          <button
+            type="button"
+            onClick={handleShareCart}
+            disabled={sharing || items.length === 0}
+            className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#D3D3D3] bg-white text-sm font-semibold text-[#4A4A4A] transition duration-200 hover:border-[#0047AB] hover:text-[#0047AB] disabled:opacity-50"
+          >
+            {sharing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Generando enlace…
+              </>
+            ) : (
+              <>
+                <Share2 className="h-4 w-4" />
+                Compartir carrito
+              </>
+            )}
+          </button>
+
           <p className="mt-3 text-center text-[11px] leading-relaxed text-[#8A8A8A]">
             Serás redirigido a WhatsApp para coordinar el pago y envío con un asesor.
           </p>
         </aside>
       </div>
+
+      {/* Panel de compartir carrito */}
+      {shareData && (
+        <div className="stx-modal-overlay">
+          <div className="stx-modal max-w-md!">
+            <div className="stx-modal-header">
+              <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black text-[#1C1C1C]">
+                ¡Carrito compartido!
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShareData(null)}
+                className="stx-modal-close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mb-4 text-sm text-[#8A8A8A]">
+              Copia el enlace o compártelo directamente. Quien lo reciba podrá ver los productos y comprarlos.
+            </p>
+
+            {/* Link box */}
+            <div className="flex items-center gap-2 rounded-xl border border-[#D3D3D3] bg-[#F8FAFC] px-3 py-2.5">
+              <input
+                type="text"
+                readOnly
+                value={`${typeof window !== 'undefined' ? window.location.origin : ''}/cart/share/${shareData.id}`}
+                className="flex-1 bg-transparent text-xs font-mono text-[#1C1C1C] outline-none"
+                onFocus={(e) => e.target.select()}
+              />
+            </div>
+
+            <ShareCartClient
+              shareUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/cart/share/${shareData.id}`}
+              title={`Carrito compartido${shareData.customer_name ? ` de ${shareData.customer_name}` : ''}`}
+              whatsappNumber={whatsappNumber}
+              cart={shareData}
+            />
+
+            <button
+              type="button"
+              onClick={() => setShareData(null)}
+              className="stx-btn-secondary mt-4 h-9 w-full rounded-xl text-xs font-semibold"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Error de compartir */}
+      {shareError && (
+        <div className="stx-modal-overlay">
+          <div className="stx-modal max-w-sm!">
+            <p className="text-sm font-semibold text-red-600">{shareError}</p>
+            <button
+              type="button"
+              onClick={() => setShareError(null)}
+              className="stx-btn-secondary mt-3 h-9 w-full rounded-xl text-xs font-semibold"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Modal de checkout */}
       {showCheckout && (

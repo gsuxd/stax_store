@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ProductCard from '@/components/storefront/ProductCard'
@@ -7,6 +8,40 @@ import ProductCharacteristics from '@/components/storefront/ProductCharacteristi
 import ProductReviews from '@/components/storefront/ProductReviews'
 import { createClient } from '@/lib/supabase/server'
 import { DynamicVariant } from '@/components/storefront/DynamicVariantSelector'
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  const { slug } = await params
+  const supabase = await createClient()
+
+  const { data: product } = await supabase
+    .from('product')
+    .select('name, description, image_url, price_usd')
+    .eq('slug', slug)
+    .eq('is_published', true)
+    .maybeSingle()
+
+  if (!product) {
+    return { title: 'Producto no encontrado' }
+  }
+
+  const title = product.name
+  const description = product.description?.slice(0, 160) ?? `${product.name} — $${Number(product.price_usd).toFixed(2)} USD. Disponible en StaxShop.`
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      images: product.image_url ? [{ url: product.image_url, width: 800, height: 800, alt: product.name }] : [],
+    },
+  }
+}
 
 export default async function ProductDetailPage({
   params,

@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import ProductCard from '@/components/storefront/ProductCard'
 import PromotionBanners from '@/components/storefront/PromotionBanners'
@@ -25,6 +26,18 @@ function PromotionCardsFallback() {
       </div>
     </section>
   )
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: 'Inicio',
+    description: 'Descubre los mejores productos en StaxShop. Explora categorías, marcas destacadas y ofertas especiales.',
+    openGraph: {
+      title: 'StaxShop — Tu tienda en línea',
+      description: 'Descubre los mejores productos en StaxShop. Explora categorías, marcas destacadas y ofertas especiales.',
+      type: 'website',
+    },
+  }
 }
 
 export default async function StorefrontPage() {
