@@ -35,9 +35,15 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  let user = null
+  try {
+    const { data } = await supabase.auth.getUser()
+    user = data.user
+  } catch (err) {
+    // El refresh token es inválido o expiró — limpiamos cookies y seguimos.
+    // Si el usuario intenta acceder a /admin, será redirigido abajo.
+    console.error('Session refresh failed:', err)
+  }
 
   // ==========================================
   // BARRERA DE SEGURIDAD (ROUTING PERIMETRAL)

@@ -1,11 +1,19 @@
 import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
 import SavedCartsClient from '@/components/admin/SavedCartsClient'
 
 export default async function SavedCartsPage() {
-  const supabase = await createClient()
+  let supabase
+  try {
+    supabase = await createClient()
+  } catch {
+    // La sesión es inválida — redirigimos a login para que el usuario
+    // vuelva a autenticarse y obtenga tokens frescos.
+    redirect('/login')
+  }
 
   // Solo carritos pendientes — los convertidos a venta se eliminan automáticamente
-  const { data: carts, error } = await supabase
+  const { data: carts, error } = await supabase!
     .from('saved_cart')
     .select('*')
     .eq('status', 'pending')
@@ -15,7 +23,7 @@ export default async function SavedCartsPage() {
   if (error) throw new Error(error.message)
 
   // Leer el número de WhatsApp de global_settings
-  const { data: gs } = await supabase
+  const { data: gs } = await supabase!
     .from('global_settings')
     .select('whatsapp_number')
     .eq('id', 1)
