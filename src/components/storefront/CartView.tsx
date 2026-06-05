@@ -316,7 +316,7 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
             <ShareCartClient
               shareUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/cart/share/${shareData.id}`}
               title={`Carrito compartido${shareData.customer_name ? ` de ${shareData.customer_name}` : ''}`}
-              whatsappNumber={whatsappNumber}
+              whatsappNumber={whatsappNumber ?? null}
               cart={shareData}
             />
 
