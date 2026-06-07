@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import { ArrowRight, KeyRound, LockKeyhole } from 'lucide-react'
@@ -116,9 +117,13 @@ export default function AdminLoginCard({ initialMessage }: AdminLoginCardProps) 
 		<section className="flex w-full items-center justify-center lg:w-[54%]">
 			<div className="stx-hover-lift w-full max-w-md rounded-[28px] border border-white/70 bg-white/92 p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] backdrop-blur sm:p-8">
 				<div className="mb-8 lg:hidden">
-					<Link href="/" style={{ fontFamily: 'var(--font-display)' }} className="inline-flex items-center gap-2 text-2xl font-black tracking-[-0.04em] text-[#0047AB]">
-						Stax<span className="text-[#1c1c1c]">Store</span>
-					</Link>
+				<Image
+					src="/logo.png"
+					alt="Stax"
+					width={110}
+					height={34}
+					className="h-8 w-auto"
+				/>
 					<p className="mt-3 text-sm leading-6 text-[#4a4a4a]">Acceso al panel de administración.</p>
 				</div>
 

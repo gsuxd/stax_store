@@ -94,8 +94,15 @@ export default function Navbar({ categories }: NavbarProps) {
           <Menu className="h-5 w-5" />
         </button>
 
-        <Link href="/" style={{ fontFamily: 'var(--font-display)' }} className="shrink-0 text-[1.6rem] font-black leading-none tracking-[-0.04em] text-(--primary)">
-          Stax<span className="text-[#1C1C1C]">Shop</span>
+        <Link href="/" className="shrink-0">
+          <Image
+            src="/logo.png"
+            alt="StaxShop"
+            width={120}
+            height={36}
+            className="h-9 w-auto"
+            priority
+          />
         </Link>
 
         <div ref={desktopSearchRef} className="relative hidden max-w-145 flex-1 md:block">
@@ -437,7 +444,13 @@ export default function Navbar({ categories }: NavbarProps) {
           <div className="absolute inset-0 bg-black/40" onClick={() => closeSideMenu()} />
           <aside className={`relative z-10 w-72.5 max-w-full bg-white shadow-lg transform transition-transform duration-200 ${isSideMenuOpen ? 'translate-x-0' : '-translate-x-full'}`}>
             <div className="flex items-center justify-between border-b border-(--border) p-4">
-                <div style={{ fontFamily: 'var(--font-display)' }} className="text-lg font-black">StaxShop</div>
+                <Image
+                  src="/logo.png"
+                  alt="StaxShop"
+                  width={100}
+                  height={30}
+                  className="h-7 w-auto"
+                />
               <button type="button" aria-label="Cerrar" onClick={() => closeSideMenu()} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-(--text-2)">
                 ✕
               </button>

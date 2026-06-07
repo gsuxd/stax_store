@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -49,11 +50,14 @@ export default async function AdminLayout({
 			<aside className="flex h-full w-72 shrink-0 flex-col border-r border-[#D3D3D3] bg-white">
 				<div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
 					<div>
-						<Link href="/admin" className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.24em] text-[#0047ab] transition duration-200 hover:text-[#191970]">
-							<span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#0047ab] text-xs font-black text-white shadow-[0_10px_24px_rgba(0,71,171,0.2)]">
-								SS
-							</span>
-							Stax Store
+						<Link href="/admin" className="inline-block transition duration-200 hover:opacity-90">
+							<Image
+								src="/logo.png"
+								alt="Stax Store"
+								width={110}
+								height={34}
+								className="h-8 w-auto"
+							/>
 						</Link>
 						<p className="mt-3 text-sm leading-6 text-slate-500">Panel interno para gestión comercial, inventario y configuración.</p>
 					</div>

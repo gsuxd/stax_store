@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
@@ -29,9 +30,13 @@ export default function Footer() {
     <footer className="mt-14 bg-[#1d1d1f] text-white">
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
-          <p className="text-2xl font-black tracking-[-0.02em] text-white">
-            Stax<span className="text-[#87CEEB]">Shop</span>
-          </p>
+          <Image
+            src="/logo.png"
+            alt="StaxShop"
+            width={120}
+            height={36}
+            className="h-9 w-auto brightness-0 invert"
+          />
           <p className="mt-4 max-w-sm text-sm text-white/75">
             Tu destino favorito para moda, belleza, hogar y estilo de vida. Calidad garantizada a un precio justo.
           </p>

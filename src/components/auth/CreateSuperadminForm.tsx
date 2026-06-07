@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import Image from 'next/image'
 import { ArrowRight, LockKeyhole, ShieldCheck, Eye, EyeOff } from 'lucide-react'
 import { createInitialSuperadmin } from '@/actions/setup'
 
@@ -48,12 +49,13 @@ export default function CreateSuperadminForm({ initialMessage }: CreateSuperadmi
     <section className="flex w-full items-center justify-center lg:w-[54%]">
       <div className="stx-hover-lift w-full max-w-md rounded-[28px] border border-white/70 bg-white/92 p-6 shadow-[0_24px_80px_rgba(15,23,42,0.08)] backdrop-blur sm:p-8">
         <div className="mb-8 lg:hidden">
-          <span
-            style={{ fontFamily: 'var(--font-display)' }}
-            className="inline-flex items-center gap-2 text-2xl font-black tracking-[-0.04em] text-[#0047AB]"
-          >
-            Stax<span className="text-[#1c1c1c]">Store</span>
-          </span>
+          <Image
+            src="/logo.png"
+            alt="Stax"
+            width={110}
+            height={34}
+            className="h-8 w-auto"
+          />
           <p className="mt-3 text-sm leading-6 text-[#4a4a4a]">Configuración inicial del panel.</p>
         </div>
 

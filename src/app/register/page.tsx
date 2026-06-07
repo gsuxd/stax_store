@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ArrowRight, CheckCircle2, LockKeyhole, Shield, Sparkles, UserRound } from 'lucide-react'
@@ -120,9 +121,14 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
 					<div className="absolute bottom-0 left-0 h-64 w-64 rounded-full bg-[#87ceeb]/20 blur-3xl" />
 
 					<div className="relative space-y-6">
-						<Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-white/85 transition hover:text-white">
-							<Shield className="h-4 w-4" />
-							Stax Store
+<Link href="/" className="inline-block transition hover:opacity-90">
+						<Image
+							src="/logo.png"
+							alt="Stax"
+							width={120}
+							height={36}
+							className="h-9 w-auto brightness-0 invert"
+						/>
 						</Link>
 
 						<div>
