@@ -39,6 +39,10 @@ export default function RootLayout({
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css"
         />
+        <link
+          rel="icon"
+          href="/favicon.png"
+        />
       </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
