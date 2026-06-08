@@ -14,15 +14,15 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: {
-    default: 'StaxShop — Tu tienda en línea',
-    template: '%s — StaxShop',
+    default: 'Shop Stax — Tu tienda en línea',
+    template: '%s — Shop Stax',
   },
-  description: 'Descubre los mejores productos en StaxShop. Compra fácil y rápido con asesoría personalizada por WhatsApp.',
+  description: 'Descubre los mejores productos en Shop Stax. Compra fácil y rápido con asesoría personalizada por WhatsApp.',
   openGraph: {
-    title: 'StaxShop — Tu tienda en línea',
-    description: 'Descubre los mejores productos en StaxShop. Compra fácil y rápido con asesoría personalizada por WhatsApp.',
+    title: 'Shop Stax — Tu tienda en línea',
+    description: 'Descubre los mejores productos en Shop Stax. Compra fácil y rápido con asesoría personalizada por WhatsApp.',
     type: 'website',
-    siteName: 'StaxShop',
+    siteName: 'Shop Stax',
     locale: 'es_VE',
   },
 };

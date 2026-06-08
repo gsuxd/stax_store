@@ -28,7 +28,7 @@ export async function getExchangeRate(): Promise<ExchangeRateResult> {
   try {
     const res = await fetch("https://ve.dolarapi.com/v1/cotizaciones", {
       method: "GET",
-      headers: { "User-Agent": "StaxStore/1.0" },
+      headers: { "User-Agent": "ShopStax/1.0" },
       cache: "no-store",
     })
 

@@ -76,7 +76,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 									Configura tu tienda en segundos.
 								</h1>
 								<p className="mt-5 max-w-md text-sm leading-6 text-white/78 sm:text-base">
-									Crea la cuenta de superadministrador para empezar a gestionar productos, pedidos y la configuración de Stax Store.
+									Crea la cuenta de superadministrador para empezar a gestionar productos, pedidos y la configuración de Shop Stax.
 								</p>
 							</div>
 						</div>
@@ -127,7 +127,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 								Controla el catálogo desde un panel limpio y seguro.
 							</h1>
 							<p className="mt-5 max-w-md text-sm leading-6 text-white/78 sm:text-base">
-								Ingresa con tu contraseña o con una passkey registrada para gestionar productos, pedidos y configuración interna de Stax Store.
+								Ingresa con tu contraseña o con una passkey registrada para gestionar productos, pedidos y configuración interna de Shop Stax.
 							</p>
 						</div>
 					</div>

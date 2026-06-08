@@ -41,7 +41,7 @@ export async function generateMetadata({
       title,
       description,
       type: 'website',
-      siteName: 'StaxShop',
+      siteName: 'Shop Stax',
     },
   }
 }

@@ -29,7 +29,7 @@ export async function generateMetadata({
   }
 
   const title = product.name
-  const description = product.description?.slice(0, 160) ?? `${product.name} — $${Number(product.price_usd).toFixed(2)} USD. Disponible en StaxShop.`
+  const description = product.description?.slice(0, 160) ?? `${product.name} — $${Number(product.price_usd).toFixed(2)} USD. Disponible en Shop Stax.`
 
   return {
     title,

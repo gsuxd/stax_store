@@ -1,4 +1,4 @@
-# Stax Store Design System Guide
+# Shop Stax Design System Guide
 
 This document is now aligned to the original reference styles in `/Users/gsu/dev/work/sara/page/css` and should be treated as canonical for storefront visuals.
 

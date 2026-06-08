@@ -44,7 +44,7 @@ export default function ProductGallery({ images, discountBadge, shareTitle }: Pr
   const handleShare = async (target: 'facebook' | 'instagram' | 'whatsapp' | 'copy') => {
     const url = window.location.href
     const title = shareTitle || document.title
-    const shareText = `${title} - Stax Store`
+    const shareText = `${title} - Shop Stax`
 
     if (target === 'copy') {
       await navigator.clipboard.writeText(url)

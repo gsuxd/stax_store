@@ -157,7 +157,7 @@ export default function InventoryHubClient({ products, categories, brands, total
 		link.setAttribute('href', url)
 		
 		const dateStr = new Date().toISOString().split('T')[0]
-		link.setAttribute('download', `inventario_stax_store_${dateStr}.csv`)
+		link.setAttribute('download', `inventario_shop_stax_${dateStr}.csv`)
 		
 		document.body.appendChild(link)
 		link.click()

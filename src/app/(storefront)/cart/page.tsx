@@ -7,7 +7,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: 'Mi Carrito',
     description: 'Revisa los productos en tu carrito de compras y finaliza tu pedido por WhatsApp.',
     openGraph: {
-      title: 'Mi Carrito — StaxShop',
+      title: 'Mi Carrito — Shop Stax',
       description: 'Revisa los productos en tu carrito de compras y finaliza tu pedido por WhatsApp.',
       type: 'website',
     },

@@ -140,7 +140,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
 								Crea tu perfil para comprar más rápido y seguir tus pedidos.
 							</h1>
 							<p className="mt-5 max-w-md text-sm leading-6 text-white/78 sm:text-base">
-								Registra tu cuenta de cliente, guarda tus datos de envío y usa el mismo acceso en todo Stax Store.
+								Registra tu cuenta de cliente, guarda tus datos de envío y usa el mismo acceso en todo Shop Stax.
 							</p>
 						</div>
 					</div>

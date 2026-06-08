@@ -53,7 +53,7 @@ export default async function AdminLayout({
 						<Link href="/admin" className="inline-block transition duration-200 hover:opacity-90">
 							<Image
 								src="/logo.png"
-								alt="Stax Store"
+								alt="Shop Stax"
 								width={110}
 								height={34}
 								className="h-8 w-auto"
@@ -73,9 +73,9 @@ export default async function AdminLayout({
 			<div className="flex-1 flex flex-col overflow-hidden">
 				<header className="h-16 min-h-16 shrink-0 border-b border-[#D3D3D3] bg-white flex items-center justify-between px-6">
 					<div>
-						<p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Stax Store</p>
+						<p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">Shop Stax</p>
 						<div className="flex items-center gap-2">
-							<h1 className="text-lg font-semibold tracking-[-0.03em] text-slate-900">Stax Store | Admin</h1>
+							<h1 className="text-lg font-semibold tracking-[-0.03em] text-slate-900">Shop Stax | Admin</h1>
 							{isSuperadmin ? (
 								<span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-700">
 									Superadmin activo

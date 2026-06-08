@@ -72,8 +72,8 @@ export async function generateMetadata({
 
   const title = query ? `Resultados para “${query}”` : 'Productos'
   const description = query
-    ? `Resultados de búsqueda para “${query}” en StaxShop.`
-    : 'Explora el catálogo de productos publicados en StaxShop.'
+    ? `Resultados de búsqueda para “${query}” en Shop Stax.`
+    : 'Explora el catálogo de productos publicados en Shop Stax.'
 
   return {
     title,

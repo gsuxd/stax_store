@@ -6,10 +6,10 @@ import { ArrowRight, BadgePercent } from 'lucide-react'
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Ofertas y Promociones',
-    description: 'Encuentra las mejores ofertas y promociones activas en StaxShop por producto, categoría o marca.',
+    description: 'Encuentra las mejores ofertas y promociones activas en Shop Stax por producto, categoría o marca.',
     openGraph: {
-      title: 'Ofertas y Promociones — StaxShop',
-      description: 'Encuentra las mejores ofertas y promociones activas en StaxShop por producto, categoría o marca.',
+      title: 'Ofertas y Promociones — Shop Stax',
+      description: 'Encuentra las mejores ofertas y promociones activas en Shop Stax por producto, categoría o marca.',
       type: 'website',
     },
   }

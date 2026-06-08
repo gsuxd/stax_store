@@ -42,7 +42,7 @@ export default async function AdminDashboardPage() {
               Panel administrativo
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6b7280]">
-              Vista general de operación, inventario y rendimiento comercial de Stax Store.
+              Vista general de operación, inventario y rendimiento comercial de Shop Stax.
             </p>
           </div>
           <span className="inline-flex items-center rounded-full border border-[#d1d5db] bg-[#f8fafc] px-3 py-1 text-xs font-semibold text-[#111827]">

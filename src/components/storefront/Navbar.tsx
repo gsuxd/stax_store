@@ -97,7 +97,7 @@ export default function Navbar({ categories }: NavbarProps) {
         <Link href="/" className="shrink-0">
           <Image
             src="/logo.png"
-            alt="StaxShop"
+            alt="Shop Stax"
             width={120}
             height={36}
             className="h-9 w-auto"
@@ -446,7 +446,7 @@ export default function Navbar({ categories }: NavbarProps) {
             <div className="flex items-center justify-between border-b border-(--border) p-4">
                 <Image
                   src="/logo.png"
-                  alt="StaxShop"
+                  alt="Shop Stax"
                   width={100}
                   height={30}
                   className="h-7 w-auto"

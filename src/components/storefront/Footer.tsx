@@ -32,7 +32,7 @@ export default function Footer() {
         <div>
           <Image
             src="/logo.png"
-            alt="StaxShop"
+            alt="Shop Stax"
             width={120}
             height={36}
             className="h-9 w-auto brightness-0 invert"
@@ -119,7 +119,7 @@ export default function Footer() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 text-sm text-white/70 sm:px-6">
-          <p>© 2025 Stax. Todos los derechos reservados.</p>
+          <p>© 2025 Shop Stax. Todos los derechos reservados.</p>
           <div className="flex items-center gap-2">
             <span className="rounded-full border border-white/20 px-3 py-1 text-xs">USDT</span>
             <span className="rounded-full border border-white/20 px-3 py-1 text-xs">PayPal</span>

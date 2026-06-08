@@ -31,10 +31,10 @@ function PromotionCardsFallback() {
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Inicio',
-    description: 'Descubre los mejores productos en StaxShop. Explora categorías, marcas destacadas y ofertas especiales.',
+    description: 'Descubre los mejores productos en Shop Stax. Explora categorías, marcas destacadas y ofertas especiales.',
     openGraph: {
-      title: 'StaxShop — Tu tienda en línea',
-      description: 'Descubre los mejores productos en StaxShop. Explora categorías, marcas destacadas y ofertas especiales.',
+      title: 'Shop Stax — Tu tienda en línea',
+      description: 'Descubre los mejores productos en Shop Stax. Explora categorías, marcas destacadas y ofertas especiales.',
       type: 'website',
     },
   }
