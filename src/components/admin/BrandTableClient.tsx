@@ -182,7 +182,7 @@ export default function BrandTableClient({ brands, pagination }: BrandTableClien
 										}
 
 										return (
-											<div className="mt-4 flex items-center justify-end gap-3">
+											<div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-end">
 												{page > 1 ? <a href={buildPageHref(page - 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</a> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
 												{pageWindow().map((p) => (
 													<a key={p} href={buildPageHref(p, perPage)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === page ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</a>

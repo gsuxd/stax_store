@@ -423,7 +423,7 @@ export default function PromotionsHubClient({ banners, cards, promotions, produc
 						<p className="mt-3 max-w-2xl text-sm leading-6 text-[#6b7280]">Administra los banners principales y las tarjetas promocionales con edición en vivo, orden manual y acciones seguras.</p>
 						<p className="mt-3 max-w-2xl text-sm leading-6 text-[#6b7280]">Para cada oferta, recomendamos acompañarla con un banner o una card si quieres que tenga más visibilidad en la portada.</p>
 					</div>
-					<div className="rounded-full border border-[#d1d5db] bg-[#f8fafc] px-3 py-1 text-xs font-semibold text-[#111827]">
+					<div className="rounded-full border border-[#d1d5db] bg-[#f8fafc] px-3 py-1 text-xs font-semibold text-[#111827] whitespace-nowrap">
 						{banners.length} banners · {cards.length} tarjetas
 					</div>
 				</div>

@@ -63,7 +63,7 @@ export default async function NewSalePage({
   if (error) {
     console.log('Error fetching products for sale form:', error)
     return (
-      <div className="space-y-6 p-6 lg:p-8">
+      <div className="space-y-6">
         <AdminHeader
           title="Registrar Nueva Venta"
           section="Ventas"
@@ -85,7 +85,7 @@ export default async function NewSalePage({
   }
 
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="space-y-6">
       <AdminHeader
         title={preloadedCart ? 'Convertir Carrito en Venta' : 'Registrar Nueva Venta'}
         section="Ventas"

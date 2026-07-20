@@ -128,7 +128,7 @@ export default function AdminUsersClient({ rows, currentRole, currentUserId, fil
 						section="Administración"
 					/>
 
-					<div className="grid grid-cols-2 gap-3 xl:w-105 xl:grid-cols-4">
+					<div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:max-w-105">
 						{[
 							{ label: 'Total', value: summary.totalCount },
 							{ label: 'Clientes', value: summary.customerCount },
@@ -152,7 +152,7 @@ export default function AdminUsersClient({ rows, currentRole, currentUserId, fil
 			<div className="gap-6 w-full">
 				<section className="space-y-6 rounded-3xl border border-[#e5e7eb] bg-white p-4 shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
 
-					<form method="get" className="grid gap-4 rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)_auto]">
+					<form method="get" className="grid gap-4 rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4 sm:grid-cols-2 lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)_auto]">
 						<label className="grid gap-2 text-sm font-semibold text-[#1c1c1c]">
 							<span>Rol</span>
 							<select name="role" defaultValue={filters.role || 'all'} className="h-11 rounded-2xl border border-[#d8dee8] bg-white px-3 text-sm text-[#111827] outline-none focus:border-(--primary)">
@@ -176,12 +176,12 @@ export default function AdminUsersClient({ rows, currentRole, currentUserId, fil
 								<input name="name" defaultValue={filters.name} placeholder="Buscar por nombre o correo" className="w-full bg-transparent text-sm text-[#111827] outline-none placeholder:text-[#9ca3af]" />
 							</div>
 						</label>
-						<div className="flex items-end gap-3">
-							<button type="submit" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-(--primary) px-4 text-sm font-semibold text-white transition duration-200 hover:bg-(--primary-dark)">
+						<div className="flex items-end gap-3 sm:col-span-2 lg:col-span-1">
+							<button type="submit" className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-(--primary) px-4 text-sm font-semibold text-white transition duration-200 hover:bg-(--primary-dark) sm:flex-none">
 								<Search className="h-4 w-4" />
 								Filtrar
 							</button>
-							<Link href="/admin/users" className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition duration-200 hover:border-[#0047ab] hover:text-[#0047ab]">
+							<Link href="/admin/users" className="inline-flex h-11 flex-1 items-center justify-center rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition duration-200 hover:border-[#0047ab] hover:text-[#0047ab] sm:flex-none">
 								Limpiar
 							</Link>
 						</div>
@@ -353,28 +353,28 @@ export default function AdminUsersClient({ rows, currentRole, currentUserId, fil
 						</button>
 					</div>
 				</form>
+			</Modal>
 
-				{/* Pagination controls */}
-				{pagination ? (
-					<div className="mt-4 flex items-center justify-between">
-						<div className="flex items-center gap-4">
-							<div className="text-sm text-slate-600">Página {currentPage}</div>
-							<div className="flex items-center gap-2">
-								{perPageOptions.map((opt) => (
-									<Link key={opt} href={buildPageHref(1, opt)} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-sm ${currentPerPage === opt ? 'bg-(--primary) text-white' : 'bg-white border border-[#d3d3d3] text-[#4a4a4a]'}`}>{opt}</Link>
-								))}
-							</div>
-						</div>
-						<div className="flex items-center gap-2">
-							{pagination.hasPrev ? <Link href={buildPageHref(currentPage - 1)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
-							{pageWindow().map((p) => (
-								<Link key={p} href={buildPageHref(p)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === currentPage ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</Link>
+			{/* Pagination controls (fuera del Modal) */}
+			{pagination ? (
+				<div className="mt-4 flex flex-col gap-3 rounded-3xl border border-[#e5e7eb] bg-white p-4 shadow-[0_8px_24px_rgba(17,24,39,0.04)] sm:flex-row sm:items-center sm:justify-between">
+					<div className="flex flex-wrap items-center gap-3">
+						<div className="text-sm text-slate-600">Página {currentPage}</div>
+						<div className="flex flex-wrap items-center gap-2">
+							{perPageOptions.map((opt) => (
+								<Link key={opt} href={buildPageHref(1, opt)} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-xs sm:text-sm ${currentPerPage === opt ? 'bg-(--primary) text-white' : 'bg-white border border-[#d3d3d3] text-[#4a4a4a]'}`}>{opt}</Link>
 							))}
-							{pagination.hasNext ? <Link href={buildPageHref(currentPage + 1)} className="inline-flex items-center gap-2 rounded-2xl bg-(--primary) px-3 py-2 text-sm font-medium text-white">Siguiente</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Siguiente</span>}
 						</div>
 					</div>
-				) : null}
-			</Modal>
+					<div className="flex flex-wrap items-center gap-2">
+						{pagination.hasPrev ? <Link href={buildPageHref(currentPage - 1)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
+						{pageWindow().map((p) => (
+							<Link key={p} href={buildPageHref(p)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === currentPage ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</Link>
+						))}
+						{pagination.hasNext ? <Link href={buildPageHref(currentPage + 1)} className="inline-flex items-center gap-2 rounded-2xl bg-(--primary) px-3 py-2 text-sm font-medium text-white">Siguiente</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Siguiente</span>}
+					</div>
+				</div>
+			) : null}
 		</div>
 	)
 }

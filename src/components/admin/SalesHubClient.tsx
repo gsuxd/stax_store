@@ -111,7 +111,7 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
       <div className="stx-hover-lift overflow-hidden rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
         <div className="border-b border-[#f1f5f9] bg-[#f8fafc] px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            <div className="grid gap-3 sm:grid-cols-2 lg:min-w-130">
+            <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[480px]">
               <label className="space-y-1.5 sm:col-span-2">
                 <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
                   Clientes
@@ -164,7 +164,7 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
               {(statusFilter || currencyFilter) ? (
                 <Link
                   href={buildHref({ newPage: 1, nextStatus: '', nextCurrency: '' })}
-                  className="inline-flex h-11 items-center justify-center rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition hover:border-[#0047AB] hover:text-[#0047AB]"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-[#d3d3d3] bg-white px-4 text-sm font-semibold text-[#4a4a4a] transition hover:border-[#0047AB] hover:text-[#0047AB] sm:w-auto"
                 >
                   Limpiar filtros
                 </Link>
@@ -273,16 +273,16 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
       </div>
       {pagination ? (
         <div className="mt-4 space-y-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-2">
             <div className="text-sm text-slate-600">
               Página {page}
               {totalPages ? ` de ${totalPages}` : ''}
             </div>
-            <div className="flex items-center gap-2 rounded-2xl border border-[#e5e7eb] bg-white px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e5e7eb] bg-white px-3 py-2">
               <span className="text-xs font-medium uppercase tracking-[0.16em] text-slate-500">
                 Por página
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {perPageOptions.map((opt) => (
                   <Link
                     key={opt}
@@ -300,7 +300,7 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-end">
             {page > 1 ? (
               <Link
                 href={buildHref({ newPage: page - 1, nextPerPage: perPage })}

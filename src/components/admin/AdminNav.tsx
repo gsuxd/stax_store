@@ -24,7 +24,11 @@ const navigationItems = [
 	{ href: '/admin/settings',   label: 'Configuración', icon: Settings,        exact: false },
 ]
 
-export default function AdminNav() {
+type AdminNavProps = {
+	onNavigate?: () => void
+}
+
+export default function AdminNav({ onNavigate }: AdminNavProps = {}) {
 	const pathname = usePathname()
 
 	return (
@@ -42,6 +46,7 @@ export default function AdminNav() {
 						<li key={item.href}>
 							<Link
 								href={item.href}
+								onClick={onNavigate}
 								className={[
 									'flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-medium transition duration-200',
 									isActive

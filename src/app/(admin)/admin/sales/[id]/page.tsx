@@ -30,7 +30,7 @@ export default async function SaleDetailPage({
 	if (error || !sale) notFound()
 
 	return (
-		<div className="space-y-6 p-6 lg:p-8">
+		<div className="space-y-6">
 			<header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 				<div>
 					<p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#0047AB]">Ventas</p>

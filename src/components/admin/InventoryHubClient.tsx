@@ -171,17 +171,17 @@ export default function InventoryHubClient({ products, categories, brands, total
 				description={`${totalCount} ${totalCount === 1 ? 'producto encontrado' : 'productos encontrados'}`}
 				section="Administración"
 				actionButton={
-					<div className="flex items-center gap-2">
+					<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
 						<button
 							onClick={exportToCSV}
-							className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#d3d3d3] bg-white px-4 text-sm font-medium text-[#4A4A4A] transition duration-200 hover:bg-slate-50"
+							className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#d3d3d3] bg-white px-4 text-sm font-medium text-[#4A4A4A] transition duration-200 hover:bg-slate-50 sm:w-auto"
 						>
 							<Download size={18} />
 							Exportar CSV
 						</button>
 						<Link
 							href="/admin/inventory/new"
-							className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#0047AB] px-5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(0,71,171,0.2)] transition duration-200 hover:bg-[#191970] focus:outline-none focus:ring-2 focus:ring-[#0047AB] focus:ring-offset-2"
+							className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-xl bg-[#0047AB] px-5 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(0,71,171,0.2)] transition duration-200 hover:bg-[#191970] focus:outline-none focus:ring-2 focus:ring-[#0047AB] focus:ring-offset-2 sm:w-auto"
 						>
 							+ Nuevo Producto
 						</Link>
@@ -196,16 +196,16 @@ export default function InventoryHubClient({ products, categories, brands, total
 			</div>
 
 			{pagination ? (
-				<div className="mt-4 flex items-center justify-between px-6">
-					<div className="flex items-center gap-4">
+				<div className="mt-4 flex flex-col gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:p-2">
+					<div className="flex flex-wrap items-center gap-3">
 						<div className="text-sm text-slate-600">Página {page}{totalPages ? ` de ${totalPages}` : ''}</div>
-						<div className="flex items-center gap-2">
+						<div className="flex flex-wrap items-center gap-2">
 							{perPageOptions.map((opt) => (
-								<Link key={opt} href={buildPageHrefLocal(1, opt)} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-sm ${perPage === opt ? 'bg-(--primary) text-white' : 'bg-white border border-[#d3d3d3] text-[#4a4a4a]'}`}>{opt}</Link>
+								<Link key={opt} href={buildPageHrefLocal(1, opt)} className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2 text-xs sm:text-sm ${perPage === opt ? 'bg-(--primary) text-white' : 'bg-white border border-[#d3d3d3] text-[#4a4a4a]'}`}>{opt}</Link>
 							))}
 						</div>
 					</div>
-					<div className="flex items-center gap-2">
+					<div className="flex flex-wrap items-center gap-2">
 						{page > 1 ? <Link href={buildPageHrefLocal(page - 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
 						{totalPages ? (
 							Array.from({ length: Math.min(5, totalPages) }, (_, i) => {

@@ -48,7 +48,7 @@ export default async function AdminProfilePage({ searchParams }: { searchParams:
 	const roleLabel = adminProfile.role === 'superadmin' ? 'Superadmin' : 'Admin'
 
 	return (
-		<div className="space-y-8 p-6 lg:space-y-10 lg:p-8">
+		<div className="space-y-8 lg:space-y-10">
 			<section className="stx-hover-lift rounded-3xl border border-[#e5e7eb] bg-white p-6 shadow-[0_14px_40px_rgba(17,24,39,0.05)] lg:p-8">
 				<AdminHeader
 					title="Mi perfil"
