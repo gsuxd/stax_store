@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 stax-store.tar
+
+# logs (rotación diaria; los archives .zip también)
+/logs/
 # debug
 npm-debug.log*
 yarn-debug.log*

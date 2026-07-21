@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import SalesHubClient from '@/components/admin/SalesHubClient'
 import type { Database } from '@/types/database.types'
 
@@ -46,7 +47,10 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 		.order('created_at', { ascending: false })
 		.range(start, end)
 
-	if (error) throw new Error(error.message)
+	if (error) {
+		logger.error('SalesPage', 'Error al cargar ventas', { error: error.message })
+		throw new Error(error.message)
+	}
 
 	const total = count ?? undefined
 

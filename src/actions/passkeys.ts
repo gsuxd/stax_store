@@ -10,6 +10,7 @@ import {
 } from '@simplewebauthn/server'
 import { isoBase64URL } from '@simplewebauthn/server/helpers'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { logger, throwLogged } from '@/lib/logger'
 
 // Use your actual RP Name and RP ID
 const RP_NAME = 'Shop Stax'
@@ -87,11 +88,12 @@ export async function verifyRegistrationResponseAction(response: any, friendlyNa
 	} = await supabase.auth.getUser()
 
 	if (!user) {
-		throw new Error('Debes iniciar sesión para registrar una passkey')
+		throwLogged('verifyRegistrationResponseAction', 'Usuario no autenticado')
 	}
 
 	const expectedChallenge = await getChallengeCookie()
 	if (!expectedChallenge) {
+		logger.warn('verifyRegistrationResponseAction', 'Challenge cookie ausente')
 		throw new Error('No se encontró el challenge de validación. Intenta de nuevo.')
 	}
 
@@ -105,12 +107,14 @@ export async function verifyRegistrationResponseAction(response: any, friendlyNa
 			requireUserVerification: false,
 		})
 	} catch (error: any) {
+		logger.warn('verifyRegistrationResponseAction', 'Verificación de registro falló', { error: error.message })
 		throw new Error(`Fallo en la verificación: ${error.message}`)
 	}
 
 	const { verified, registrationInfo } = verification
 
 	if (!verified || !registrationInfo) {
+		logger.warn('verifyRegistrationResponseAction', 'Registro no verificado', { userId: user.id })
 		throw new Error('La passkey no pudo ser verificada')
 	}
 
@@ -118,7 +122,7 @@ export async function verifyRegistrationResponseAction(response: any, friendlyNa
 	const { id, publicKey, counter, transports } = credential
 
 	const serviceClient = createServiceClient()
-	
+
 	const finalName = friendlyName?.trim() ? friendlyName.trim() : `Passkey en ${credentialDeviceType}`
 
 	const newPasskey = {
@@ -136,11 +140,17 @@ export async function verifyRegistrationResponseAction(response: any, friendlyNa
 	const { error } = await serviceClient.from('passkeys').insert(newPasskey)
 
 	if (error) {
-		throw new Error(`Error al guardar la passkey: ${error.message}`)
+		throwLogged('verifyRegistrationResponseAction', 'Error al guardar la passkey', error, {
+			userId: user.id,
+		})
 	}
 
 	await clearChallengeCookie()
 
+	logger.info('verifyRegistrationResponseAction', 'Passkey registrada', {
+		userId: user.id,
+		friendlyName: finalName,
+	})
 	return { ok: true }
 }
 
@@ -160,6 +170,7 @@ export async function generateAuthenticationOptionsAction() {
 export async function verifyAuthenticationResponseAction(response: any) {
 	const expectedChallenge = await getChallengeCookie()
 	if (!expectedChallenge) {
+		logger.warn('verifyAuthenticationResponseAction', 'Challenge cookie ausente')
 		throw new Error('No se encontró el challenge de validación. Intenta de nuevo.')
 	}
 
@@ -173,6 +184,7 @@ export async function verifyAuthenticationResponseAction(response: any) {
 		.maybeSingle()
 
 	if (dbError || !passkey) {
+		logger.warn('verifyAuthenticationResponseAction', 'Credencial no encontrada', { credentialId })
 		throw new Error(`Credencial no encontrada o no está registrada. (ID recibido: ${credentialId})`)
 	}
 
@@ -192,10 +204,12 @@ export async function verifyAuthenticationResponseAction(response: any) {
 			requireUserVerification: false,
 		})
 	} catch (error: any) {
+		logger.warn('verifyAuthenticationResponseAction', 'Verificación WebAuthn falló', { error: error.message })
 		throw new Error(`Fallo en la verificación: ${error.message}`)
 	}
 
 	if (!verification.verified) {
+		logger.warn('verifyAuthenticationResponseAction', 'Firma no verificada')
 		throw new Error('No se pudo verificar la firma de la passkey')
 	}
 
@@ -213,12 +227,14 @@ export async function verifyAuthenticationResponseAction(response: any) {
 	// ==========================================
 	// Iniciar sesión en Supabase desde el server
 	// ==========================================
-	
+
 	const { data: userData, error: userError } = await serviceClient.auth.admin.getUserById(passkey.user_id)
 	const userEmail = userData?.user?.email
 
 	if (userError || !userEmail) {
-		throw new Error('Usuario asociado a la passkey no fue encontrado o no tiene correo.')
+		throwLogged('verifyAuthenticationResponseAction', 'Usuario asociado a passkey no encontrado', userError, {
+			passkeyUserId: passkey.user_id,
+		})
 	}
 
 	// Generamos un magic link (esto crea el token en el sistema de Supabase)
@@ -228,7 +244,9 @@ export async function verifyAuthenticationResponseAction(response: any) {
 	})
 
 	if (linkError || !linkData.properties?.action_link) {
-		throw new Error('No se pudo generar el token de sesión interno.')
+		throwLogged('verifyAuthenticationResponseAction', 'No se pudo generar magic link', linkError, {
+			email: userEmail,
+		})
 	}
 
 	// Extraemos el token del action_link
@@ -237,21 +255,27 @@ export async function verifyAuthenticationResponseAction(response: any) {
 	const type = url.searchParams.get('type') as any
 
 	if (!token) {
+		logger.warn('verifyAuthenticationResponseAction', 'Token ausente en magic link')
 		throw new Error('Enlace de sesión inválido.')
 	}
 
 	// Inicializamos el cliente SSR regular para establecer las cookies
 	const supabase = await createClient()
-	
+
 	const { error: verifyError } = await supabase.auth.verifyOtp({
 		token_hash: token,
 		type: type,
 	})
 
 	if (verifyError) {
-		throw new Error(`Error al iniciar sesión: ${verifyError.message}`)
+		throwLogged('verifyAuthenticationResponseAction', 'Error al iniciar sesión con OTP', verifyError, {
+			email: userEmail,
+		})
 	}
 
+	logger.info('verifyAuthenticationResponseAction', 'Login con passkey exitoso', {
+		userId: passkey.user_id,
+	})
 	return { ok: true }
 }
 
@@ -274,7 +298,9 @@ export async function getMyPasskeysAction() {
 		.order('created_at', { ascending: false })
 
 	if (error) {
-		throw new Error(`Error al cargar las passkeys: ${error.message}`)
+		throwLogged('getMyPasskeysAction', 'Error al cargar las passkeys', error, {
+			userId: user.id,
+		})
 	}
 
 	return data ?? []
@@ -299,8 +325,12 @@ export async function deleteMyPasskeyAction(passkeyId: string) {
 		.eq('user_id', user.id)
 
 	if (error) {
-		throw new Error(`Error al eliminar la passkey: ${error.message}`)
+		throwLogged('deleteMyPasskeyAction', 'Error al eliminar la passkey', error, {
+			userId: user.id,
+			passkeyId,
+		})
 	}
 
+	logger.info('deleteMyPasskeyAction', 'Passkey eliminada', { passkeyId, userId: user.id })
 	revalidatePath('/admin/profile')
 }

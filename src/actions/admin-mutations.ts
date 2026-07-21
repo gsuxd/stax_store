@@ -1,8 +1,10 @@
 "use server"
 
 import { revalidatePath, revalidateTag } from 'next/cache'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { createServiceClient, toPublicStorageUrl } from '@/lib/supabase/server'
+import { logger, throwLogged } from '@/lib/logger'
 import type { Database } from '@/types/database.types'
 import { requireL2AuthServer } from './l2-auth'
 import { deleteSavedCart } from './cart'
@@ -14,6 +16,116 @@ import {
 } from './schema/admin-mutations.schema'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
+type ServiceClient = SupabaseClient<Database>
+
+function randomPassword(): string {
+  return crypto.randomUUID() + crypto.randomUUID()
+}
+
+async function findAuthUserIdByEmail(
+  service: ServiceClient,
+  email: string,
+): Promise<string | null> {
+  const normalized = email.toLowerCase()
+  const perPage = 200
+  for (let page = 1; ; page++) {
+    const result = await service.auth.admin.listUsers({ page, perPage })
+    if (result.error) return null
+    const users = result.data?.users ?? []
+    if (users.length === 0) return null
+    const match = users.find((u) => u.email?.toLowerCase() === normalized)
+    if (match) return match.id
+    if (users.length < perPage) return null
+  }
+}
+
+async function ensureCustomerProfileId(
+  service: ServiceClient,
+  parsed: {
+    customer_name: string
+    customer_email?: string | null
+    customer_phone?: string | null
+    shipping_address?: string | null
+  },
+): Promise<string | null> {
+  const phone = parsed.customer_phone?.trim() || null
+  const email = parsed.customer_email?.trim() || null
+
+  if (!phone && !email) return null
+
+  // 1. Cliente existente por teléfono (camino más común para clientes que vuelven)
+  if (phone) {
+    const { data } = await service
+      .from('customer_profile')
+      .select('id')
+      .eq('phone_number', phone)
+      .maybeSingle()
+    if (data?.id) return data.id
+  }
+
+  // 2. Si tenemos email, intentamos reutilizar el auth.users existente
+  let authUserId: string | null = null
+  if (email) {
+    authUserId = await findAuthUserIdByEmail(service, email)
+  }
+
+  // 3. Si no hay usuario de auth, creamos uno con email real o sintético
+  if (!authUserId) {
+    const sanitizedPhone = phone ? phone.replace(/[^\d+]/g, '') : ''
+    const syntheticEmail = `walkin+${sanitizedPhone || crypto.randomUUID()}@stax.local`
+    const authEmail = email || syntheticEmail
+
+    const { data, error } = await service.auth.admin.createUser({
+      email: authEmail,
+      password: randomPassword(),
+      email_confirm: true,
+      phone: phone ?? undefined,
+      user_metadata: {
+        full_name: parsed.customer_name,
+        source: 'walkin_sale',
+      },
+    })
+
+    if (error || !data?.user) {
+      throwLogged('ensureCustomerProfileId', 'No se pudo crear el usuario del cliente', error, {
+        email: authEmail,
+      })
+    }
+    authUserId = data.user.id
+  }
+
+  // 4. Insert del perfil vinculado al usuario de auth (solo si no existe, para
+  //    no pisar datos de un cliente recurrente que entró por email)
+  const { data: existingProfile } = await service
+    .from('customer_profile')
+    .select('id')
+    .eq('id', authUserId)
+    .maybeSingle()
+
+  if (existingProfile?.id) return existingProfile.id
+
+  // `dni` queda null hasta que el cliente lo complete; el tipo generado lo marca
+  // como string hasta regenerar database.types, así que casteamos solo ese campo.
+  const { data: profile, error: profileError } = await service
+    .from('customer_profile')
+    .insert({
+      id: authUserId,
+      full_name: parsed.customer_name,
+      phone_number: phone,
+      shipping_address: parsed.shipping_address?.trim() || null,
+      dni: null as unknown as string,
+    })
+    .select('id')
+    .single()
+
+  if (profileError || !profile) {
+    throwLogged('ensureCustomerProfileId', 'No se pudo crear el perfil del cliente', profileError, {
+      authUserId,
+    })
+  }
+
+  return profile.id
+}
 
 function slugify(value: string) {
   return value
@@ -38,7 +150,9 @@ async function uploadFileToBucket(bucket: string, file: File, fileName: string) 
   const { error } = await service.storage.from(bucket).upload(fileName, file, { upsert: false })
 
   if (error) {
-    throw new Error(`No se pudo subir el archivo: ${error.message}`)
+    throwLogged('uploadFileToBucket', `No se pudo subir el archivo al bucket ${bucket}`, error, {
+      fileName,
+    })
   }
 
   const { data } = service.storage.from(bucket).getPublicUrl(fileName)
@@ -76,6 +190,7 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
   const uploadedUrls: string[] = []
   for (const [index, file] of parsed.newFiles.entries()) {
     if (!(file instanceof File)) {
+      logger.error('saveProduct', 'Archivo de imagen inválido', { index, slug: parsed.slug })
       throw new Error('El archivo de imagen del producto no es válido.')
     }
 
@@ -83,7 +198,10 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
     const { error } = await service.storage.from('products').upload(fileName, file, { upsert: false })
 
     if (error) {
-      throw new Error(`No se pudo subir una imagen del producto: ${error.message}`)
+      throwLogged('saveProduct', 'No se pudo subir una imagen del producto', error, {
+        slug: parsed.slug,
+        fileName: fileName,
+      })
     }
 
     const { data } = service.storage.from('products').getPublicUrl(fileName)
@@ -92,6 +210,7 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
 
   const finalImages = [...parsed.existingImages, ...uploadedUrls]
   if (finalImages.length === 0) {
+    logger.warn('saveProduct', 'Sin imágenes', { slug: parsed.slug })
     throw new Error('Debes seleccionar al menos una imagen para el producto.')
   }
 
@@ -113,7 +232,10 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
   if (isEdit) {
     const { error: updateError } = await service.from('product').update(productData).eq('id', productId)
     if (updateError) {
-      throw new Error(`No se pudo actualizar el producto: ${updateError.message}`)
+      throwLogged('saveProduct', 'No se pudo actualizar el producto', updateError, {
+        productId,
+        slug: parsed.slug,
+      })
     }
 
     await service.from('product_category').delete().eq('product_id', productId)
@@ -127,7 +249,9 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
       .single()
 
     if (insertError || !insertedProduct) {
-      throw new Error(`No se pudo crear el producto: ${insertError?.message ?? 'Error desconocido'}`)
+      throwLogged('saveProduct', 'No se pudo crear el producto', insertError, {
+        slug: parsed.slug,
+      })
     }
 
     productId = insertedProduct.id
@@ -140,7 +264,9 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
 
   const { error: categoryError } = await service.from('product_category').insert(productCategoryRows)
   if (categoryError) {
-    throw new Error(`No se pudo guardar la relación de categorías: ${categoryError.message}`)
+    throwLogged('saveProduct', 'No se pudo guardar la relación de categorías', categoryError, {
+      productId,
+    })
   }
 
   const variantRows = parsed.variants.map((variant) => ({
@@ -155,7 +281,10 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
 
   const { error: variantError } = await service.from('product_variant').insert(variantRows)
   if (variantError) {
-    throw new Error(`No se pudo guardar las variantes: ${variantError.message}`)
+    throwLogged('saveProduct', 'No se pudo guardar las variantes', variantError, {
+      productId,
+      count: variantRows.length,
+    })
   }
 
   const imageRows = finalImages.map((url, index) => ({
@@ -166,9 +295,17 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
 
   const { error: imageError } = await service.from('product_image').insert(imageRows)
   if (imageError) {
-    throw new Error(`No se pudo guardar las imágenes: ${imageError.message}`)
+    throwLogged('saveProduct', 'No se pudo guardar las imágenes', imageError, {
+      productId,
+    })
   }
 
+  logger.info('saveProduct', isEdit ? 'Producto actualizado' : 'Producto creado', {
+    productId,
+    slug: parsed.slug,
+    images: finalImages.length,
+    variants: variantRows.length,
+  })
   revalidateInventoryViews()
   return { id: productId }
 }
@@ -179,9 +316,13 @@ export async function updateProductVariantStock(variantId: string, stock: number
   const { error } = await service.from('product_variant').update({ stock }).eq('id', variantId)
 
   if (error) {
-    throw new Error(`No se pudo actualizar el stock: ${error.message}`)
+    throwLogged('updateProductVariantStock', 'No se pudo actualizar el stock', error, {
+      variantId,
+      stock,
+    })
   }
 
+  logger.info('updateProductVariantStock', 'Stock actualizado', { variantId, stock })
   revalidateInventoryViews()
 }
 
@@ -196,9 +337,10 @@ export async function deleteProduct(productId: string) {
   const { error } = await service.from('product').delete().eq('id', productId)
 
   if (error) {
-    throw new Error(`No se pudo eliminar el producto: ${error.message}`)
+    throwLogged('deleteProduct', 'No se pudo eliminar el producto', error, { productId })
   }
 
+  logger.info('deleteProduct', 'Producto eliminado', { productId })
   revalidateInventoryViews()
 }
 
@@ -210,6 +352,7 @@ export async function upsertBrand(input: z.infer<typeof brandInputSchema>) {
   let logoUrl = parsed.logoUrl ?? null
   if (parsed.logoFile) {
     if (!(parsed.logoFile instanceof File)) {
+      logger.error('upsertBrand', 'Logo inválido', { brandId: parsed.id })
       throw new Error('El logo seleccionado no es válido.')
     }
 
@@ -229,9 +372,12 @@ export async function upsertBrand(input: z.infer<typeof brandInputSchema>) {
   if (parsed.id) {
     const { error } = await service.from('brand').update(brandData).eq('id', parsed.id)
     if (error) {
-      throw new Error(`No se pudo actualizar la marca: ${error.message}`)
+      throwLogged('upsertBrand', 'No se pudo actualizar la marca', error, {
+        brandId: parsed.id,
+      })
     }
 
+    logger.info('upsertBrand', 'Marca actualizada', { brandId: parsed.id, slug: parsed.slug })
     revalidateCatalogViews()
     return { id: parsed.id, name: parsed.name }
   }
@@ -243,9 +389,10 @@ export async function upsertBrand(input: z.infer<typeof brandInputSchema>) {
     .single()
 
   if (error || !createdBrand) {
-    throw new Error(`No se pudo crear la marca: ${error?.message ?? 'Error desconocido'}`)
+    throwLogged('upsertBrand', 'No se pudo crear la marca', error, { slug: parsed.slug })
   }
 
+  logger.info('upsertBrand', 'Marca creada', { brandId: createdBrand!.id, slug: parsed.slug })
   revalidateCatalogViews()
   return createdBrand
 }
@@ -267,9 +414,12 @@ export async function upsertCategory(input: z.infer<typeof categoryInputSchema>)
   if (parsed.id) {
     const { error } = await service.from('category').update(categoryData).eq('id', parsed.id)
     if (error) {
-      throw new Error(`No se pudo actualizar la categoria: ${error.message}`)
+      throwLogged('upsertCategory', 'No se pudo actualizar la categoria', error, {
+        categoryId: parsed.id,
+      })
     }
 
+    logger.info('upsertCategory', 'Categoria actualizada', { categoryId: parsed.id, slug: parsed.slug })
     revalidateCatalogViews()
     return { id: parsed.id, name: parsed.name }
   }
@@ -281,9 +431,10 @@ export async function upsertCategory(input: z.infer<typeof categoryInputSchema>)
     .single()
 
   if (error || !createdCategory) {
-    throw new Error(`No se pudo crear la categoria: ${error?.message ?? 'Error desconocido'}`)
+    throwLogged('upsertCategory', 'No se pudo crear la categoria', error, { slug: parsed.slug })
   }
 
+  logger.info('upsertCategory', 'Categoria creada', { categoryId: createdCategory!.id, slug: parsed.slug })
   revalidateCatalogViews()
   return createdCategory
 }
@@ -294,9 +445,10 @@ export async function deleteCategory(categoryId: string) {
   const { error } = await service.from('category').delete().eq('id', categoryId)
 
   if (error) {
-    throw new Error(`No se pudo eliminar la categoria: ${error.message}`)
+    throwLogged('deleteCategory', 'No se pudo eliminar la categoria', error, { categoryId })
   }
 
+  logger.info('deleteCategory', 'Categoria eliminada', { categoryId })
   revalidateCatalogViews()
 }
 
@@ -305,17 +457,7 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
   const parsed = saleInputSchema.parse(input)
   const service = createServiceClient()
 
-  let customerProfileId: string | null = null
-  const customerPhone = parsed.customer_phone?.trim()
-  if (customerPhone) {
-    const { data: customerProfile } = await service
-      .from('customer_profile')
-      .select('id')
-      .eq('phone_number', customerPhone)
-      .maybeSingle()
-
-    customerProfileId = customerProfile?.id ?? null
-  }
+  const customerProfileId = await ensureCustomerProfileId(service, parsed)
 
   const subtotalUsd = parsed.items.reduce((total, item) => total + item.quantity * item.unit_price, 0)
   const customDiscountUsd = parsed.custom_discount_usd ?? null
@@ -340,7 +482,10 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
     .single()
 
   if (saleError || !sale) {
-    throw new Error(`Error al crear la venta: ${saleError?.message ?? 'Error desconocido'}`)
+    throwLogged('createSale', 'Error al crear la venta', saleError, {
+      itemsCount: parsed.items.length,
+      customerProfileId,
+    })
   }
 
   const itemRows = parsed.items.map((item) => ({
@@ -353,31 +498,35 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
 
   const { error: itemsError } = await service.from('sale_item').insert(itemRows)
   if (itemsError) {
-    throw new Error(`Error al guardar los ítems: ${itemsError.message}`)
+    throwLogged('createSale', 'Error al guardar los ítems', itemsError, { saleId: sale.id })
   }
 
-  const variantIds = [...new Set(parsed.items.map((item) => item.variant_id))]
-  const { data: currentVariants, error: variantsError } = await service
-    .from('product_variant')
-    .select('id, stock')
-    .in('id', variantIds)
+  // Decremento atómico de stock en un solo round-trip (RPC)
+  const stockItems = parsed.items.map((item) => ({
+    variant_id: item.variant_id,
+    quantity: item.quantity,
+  }))
 
-  if (variantsError) {
-    throw new Error(`Error al consultar el inventario: ${variantsError.message}`)
+  type RpcResult = { data: unknown; error: { message: string } | null }
+  const rpcFn = service.rpc as unknown as (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => Promise<RpcResult>
+
+  const { error: stockError } = await rpcFn('decrement_variant_stock', {
+    items: stockItems,
+  })
+
+  if (stockError) {
+    throwLogged('createSale', 'Error al actualizar el stock', stockError, { saleId: sale.id })
   }
 
-  const stockById = new Map((currentVariants ?? []).map((variant) => [variant.id, variant.stock]))
-  await Promise.all(
-    parsed.items.map(async (item) => {
-      const currentStock = stockById.get(item.variant_id) ?? 0
-      const newStock = Math.max(0, currentStock - item.quantity)
-      const { error } = await service.from('product_variant').update({ stock: newStock }).eq('id', item.variant_id)
-
-      if (error) {
-        throw new Error(`Error al actualizar el stock: ${error.message}`)
-      }
-    }),
-  )
+  logger.info('createSale', 'Venta creada', {
+    saleId: sale.id,
+    finalTotalUsd,
+    items: parsed.items.length,
+    currency: parsed.currency_paid,
+  })
 
   revalidatePath('/admin/sales')
   revalidatePath(`/admin/sales/${sale.id}`)
@@ -385,9 +534,14 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
   revalidatePath('/admin')
   revalidatePath('/admin/saved-carts')
 
-  // Si la venta proviene de un carrito guardado, eliminarlo
+  // Limpieza del carrito guardado en segundo plano para no retrasar el redirect
   if (parsed.saved_cart_id) {
-    await deleteSavedCart(parsed.saved_cart_id)
+    void deleteSavedCart(parsed.saved_cart_id).catch((err) => {
+      logger.error('createSale', 'No se pudo eliminar el carrito guardado en background', {
+        error: err instanceof Error ? err.message : String(err),
+        savedCartId: parsed.saved_cart_id,
+      })
+    })
   }
 
   return { id: sale.id }
@@ -399,9 +553,13 @@ export async function updateSaleStatus(saleId: string, status: SaleStatus) {
   const { error } = await service.from('sale').update({ status }).eq('id', saleId)
 
   if (error) {
-    throw new Error(`No se pudo actualizar la venta: ${error.message}`)
+    throwLogged('updateSaleStatus', 'No se pudo actualizar la venta', error, {
+      saleId,
+      status,
+    })
   }
 
+  logger.info('updateSaleStatus', 'Estado de venta actualizado', { saleId, status })
   revalidatePath('/admin/sales')
   revalidatePath(`/admin/sales/${saleId}`)
   revalidatePath('/admin/inventory')
@@ -419,14 +577,16 @@ export async function voidSale(saleId: string) {
     .maybeSingle()
 
   if (saleError) {
-    throw new Error(`No se pudo consultar la venta: ${saleError.message}`)
+    throwLogged('voidSale', 'No se pudo consultar la venta', saleError, { saleId })
   }
 
   if (!sale) {
+    logger.warn('voidSale', 'Venta no encontrada', { saleId })
     throw new Error('La venta no existe.')
   }
 
   if (sale.status === 'cancelado') {
+    logger.warn('voidSale', 'Intento de anular venta ya anulada', { saleId })
     throw new Error('La venta ya se encuentra anulada.')
   }
 
@@ -436,7 +596,9 @@ export async function voidSale(saleId: string) {
     .eq('sale_id', saleId)
 
   if (itemsError) {
-    throw new Error(`No se pudieron obtener los ítems de la venta: ${itemsError.message}`)
+    throwLogged('voidSale', 'No se pudieron obtener los ítems de la venta', itemsError, {
+      saleId,
+    })
   }
 
   const variantIds = [...new Set((items ?? []).map((item) => item.variant_id).filter(Boolean) as string[])]
@@ -448,7 +610,7 @@ export async function voidSale(saleId: string) {
       .in('id', variantIds)
 
     if (variantsError) {
-      throw new Error(`No se pudo consultar el inventario: ${variantsError.message}`)
+      throwLogged('voidSale', 'No se pudo consultar el inventario', variantsError, { saleId })
     }
 
     const stockById = new Map((variants ?? []).map((variant) => [variant.id, variant.stock]))
@@ -463,7 +625,10 @@ export async function voidSale(saleId: string) {
         .eq('id', item.variant_id)
 
       if (error) {
-        throw new Error(`No se pudo restaurar el stock: ${error.message}`)
+        throwLogged('voidSale', 'No se pudo restaurar el stock', error, {
+          variantId: item.variant_id,
+          restoredStock,
+        })
       }
     }
   }
@@ -474,9 +639,10 @@ export async function voidSale(saleId: string) {
     .eq('id', saleId)
 
   if (statusError) {
-    throw new Error(`No se pudo anular la venta: ${statusError.message}`)
+    throwLogged('voidSale', 'No se pudo anular la venta', statusError, { saleId })
   }
 
+  logger.info('voidSale', 'Venta anulada', { saleId, restoredVariants: variantIds.length })
   revalidatePath('/admin/sales')
   revalidatePath(`/admin/sales/${saleId}`)
   revalidatePath('/admin/inventory')
@@ -491,7 +657,10 @@ export async function uploadPromotionImage(file: File, scope: 'banners' | 'cards
 
   const { error: uploadError } = await service.storage.from('products').upload(fileName, file, { upsert: false })
   if (uploadError) {
-    throw new Error(`No se pudo subir la imagen: ${uploadError.message}`)
+    throwLogged('uploadPromotionImage', 'No se pudo subir la imagen', uploadError, {
+      scope,
+      fileName,
+    })
   }
 
   const { data } = service.storage.from('products').getPublicUrl(fileName)

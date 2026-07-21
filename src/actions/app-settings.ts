@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { cacheLife, cacheTag, revalidatePath, revalidateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { Database } from '@/types/database.types'
+import { logger } from '@/lib/logger'
 import { requireL2AuthServer } from './l2-auth'
 
 export async function updateSiteSettings(formData: FormData) {
@@ -16,7 +17,10 @@ export async function updateSiteSettings(formData: FormData) {
   try {
     await requireL2AuthServer()
   } catch (error: unknown) {
-    if (error instanceof Error && error.message === 'L2_AUTH_REQUIRED') redirect(`/admin/settings?error=Acción%20bloqueada:%20Autenticación%20Nivel%202%20(Passkey)%20requerida.`)
+    if (error instanceof Error && error.message === 'L2_AUTH_REQUIRED') {
+      logger.warn('updateSiteSettings', 'L2 requerido')
+      redirect(`/admin/settings?error=Acción%20bloqueada:%20Autenticación%20Nivel%202%20(Passkey)%20requerida.`)
+    }
     throw error
   }
 
@@ -48,9 +52,11 @@ export async function updateSiteSettings(formData: FormData) {
     const { error: insertErr } = await service.from('global_settings').insert(insertPayload)
 
     if (insertErr) {
+      logger.error('updateSiteSettings', 'Fallo al insertar settings (fallback)', { error: insertErr.message })
       redirect(`/admin/settings?error=${encodeURIComponent(insertErr.message)}`)
     }
   } else if (error) {
+    logger.error('updateSiteSettings', 'Fallo al actualizar settings', { error: error.message })
     redirect(`/admin/settings?error=${encodeURIComponent(error.message)}`)
   }
 
@@ -58,6 +64,7 @@ export async function updateSiteSettings(formData: FormData) {
     redirect(`/admin/settings?error=${encodeURIComponent(error.message)}`)
   }
 
+  logger.info('updateSiteSettings', 'Configuración guardada')
   revalidatePath('/admin/settings')
   revalidatePath('/')
   revalidatePath('/register')

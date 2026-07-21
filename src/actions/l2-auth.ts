@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import { generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server'
 import { isoBase64URL } from '@simplewebauthn/server/helpers'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { logger, throwLogged } from '@/lib/logger'
 import { SignJWT, jwtVerify } from 'jose'
 
 const RP_ID = process.env.NODE_ENV === 'production' ? 'shopstax.com' : 'localhost'
@@ -80,7 +81,7 @@ export async function generateL2AuthenticationOptionsAction() {
 	const { data: { user } } = await supabase.auth.getUser()
 
 	if (!user) {
-		throw new Error('No estás autenticado.')
+		throwLogged('generateL2AuthenticationOptionsAction', 'Usuario no autenticado')
 	}
 
 	const { data: userPasskeys } = await supabase
@@ -89,6 +90,7 @@ export async function generateL2AuthenticationOptionsAction() {
 		.eq('user_id', user.id)
 
 	if (!userPasskeys || userPasskeys.length === 0) {
+		logger.warn('generateL2AuthenticationOptionsAction', 'Sin passkeys', { userId: user.id })
 		throw new Error('No tienes passkeys registradas.')
 	}
 
@@ -111,6 +113,7 @@ export async function generateL2AuthenticationOptionsAction() {
 export async function verifyL2AuthenticationResponseAction(response: any) {
 	const expectedChallenge = await getChallengeCookie()
 	if (!expectedChallenge) {
+		logger.warn('verifyL2AuthenticationResponseAction', 'Challenge cookie ausente')
 		throw new Error('No se encontró el challenge de validación. Intenta de nuevo.')
 	}
 
@@ -124,6 +127,7 @@ export async function verifyL2AuthenticationResponseAction(response: any) {
 		.maybeSingle()
 
 	if (dbError || !passkey) {
+		logger.warn('verifyL2AuthenticationResponseAction', 'Passkey no encontrada', { credentialId })
 		throw new Error(`Passkey no encontrada en tu cuenta.`)
 	}
 
@@ -131,6 +135,10 @@ export async function verifyL2AuthenticationResponseAction(response: any) {
 	const supabase = await createClient()
 	const { data: { user } } = await supabase.auth.getUser()
 	if (passkey.user_id !== user?.id) {
+		logger.warn('verifyL2AuthenticationResponseAction', 'Passkey de otro usuario', {
+			passkeyUserId: passkey.user_id,
+			currentUserId: user?.id,
+		})
 		throw new Error('Esta passkey no pertenece a tu usuario actual.')
 	}
 
@@ -150,10 +158,12 @@ export async function verifyL2AuthenticationResponseAction(response: any) {
 			requireUserVerification: false,
 		})
 	} catch (error: any) {
+		logger.warn('verifyL2AuthenticationResponseAction', 'Verificación WebAuthn falló', { error: error.message })
 		throw new Error(`Fallo en la verificación: ${error.message}`)
 	}
 
 	if (!verification.verified) {
+		logger.warn('verifyL2AuthenticationResponseAction', 'Firma no verificada', { userId: user?.id })
 		throw new Error('No se pudo verificar la firma de la passkey')
 	}
 
@@ -184,6 +194,7 @@ export async function verifyL2AuthenticationResponseAction(response: any) {
 		path: '/',
 	})
 
+	logger.info('verifyL2AuthenticationResponseAction', 'L2 auth exitoso', { userId: user?.id })
 	return { ok: true }
 }
 

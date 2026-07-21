@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import ProductForm from '@/components/admin/ProductForm'
 
 function EditProductSkeleton() {
@@ -27,6 +28,7 @@ async function EditProductLoader({ id }: { id: string }) {
 	])
 
 	if (productRes.error || !productRes.data) {
+		logger.warn('EditProductLoader', 'Producto no encontrado', { productId: id, error: productRes.error?.message })
 		notFound()
 	}
 

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { logger } from '@/lib/logger'
 import SavedCartsClient from '@/components/admin/SavedCartsClient'
 
 export default async function SavedCartsPage() {
@@ -16,7 +17,8 @@ export default async function SavedCartsPage() {
       .limit(100)
     if (result.error) throw result.error
     carts = result.data
-  } catch {
+  } catch (err) {
+    logger.error('SavedCartsPage', 'Error al cargar carritos', { error: (err as Error).message })
     // Sesión expirada o rota — redirigimos a login para obtener tokens frescos.
     redirect('/login')
   }
@@ -30,7 +32,8 @@ export default async function SavedCartsPage() {
       .eq('id', 1)
       .maybeSingle()
     whatsappNumber = gs?.whatsapp_number ?? null
-  } catch {
+  } catch (err) {
+    logger.warn('SavedCartsPage', 'No se pudo cargar whatsapp_number', { error: (err as Error).message })
     // No es crítico, seguimos sin el número de WhatsApp.
   }
 

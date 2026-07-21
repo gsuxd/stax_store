@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -17,6 +18,7 @@ export async function signInAdminWithPassword(email: string, password: string): 
 	})
 
 	if (signInError) {
+		logger.warn('signInAdminWithPassword', 'Credenciales inválidas', { email: email.trim() })
 		return { ok: false, message: signInError.message }
 	}
 
@@ -25,6 +27,7 @@ export async function signInAdminWithPassword(email: string, password: string): 
 	} = await supabase.auth.getUser()
 
 	if (!user) {
+		logger.warn('signInAdminWithPassword', 'No se pudo obtener usuario tras login')
 		return { ok: false, message: 'No se pudo completar el inicio de sesión.' }
 	}
 
@@ -35,9 +38,15 @@ export async function signInAdminWithPassword(email: string, password: string): 
 		.maybeSingle()
 
 	if (error || !adminProfile || !ADMIN_ROLES.has(adminProfile.role)) {
+		logger.warn('signInAdminWithPassword', 'Cuenta sin permisos de admin', {
+			userId: user.id,
+			hasProfile: Boolean(adminProfile),
+			role: adminProfile?.role,
+		})
 		await supabase.auth.signOut()
 		return { ok: false, message: 'La cuenta autenticada no tiene permisos de administrador.' }
 	}
 
+	logger.info('signInAdminWithPassword', 'Login admin exitoso', { userId: user.id, role: adminProfile.role })
 	return { ok: true }
 }

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -41,6 +42,7 @@ export async function updateAdminProfile(formData: FormData) {
 	const shippingAddress = getField(formData, 'shipping_address')
 
 	if (!fullName || !dni) {
+		logger.warn('updateAdminProfile', 'Datos incompletos', { hasFullName: Boolean(fullName), hasDni: Boolean(dni) })
 		redirect('/admin/profile?error=Completa tu nombre y DNI/RIF')
 	}
 
@@ -54,9 +56,11 @@ export async function updateAdminProfile(formData: FormData) {
 	})
 
 	if (error) {
+		logger.error('updateAdminProfile', 'Fallo al actualizar datos', { error: error.message })
 		redirect(`/admin/profile?error=${encodeURIComponent(error.message)}`)
 	}
 
+	logger.info('updateAdminProfile', 'Perfil actualizado')
 	revalidatePath('/admin/profile')
 	redirect('/admin/profile?message=Datos actualizados correctamente')
 }
@@ -67,19 +71,23 @@ export async function updateAdminPassword(formData: FormData) {
 	const confirmPassword = getField(formData, 'confirm_password')
 
 	if (password.length < 8) {
+		logger.warn('updateAdminPassword', 'Contraseña muy corta', { length: password.length })
 		redirect('/admin/profile?error=La contraseña debe tener al menos 8 caracteres')
 	}
 
 	if (password !== confirmPassword) {
+		logger.warn('updateAdminPassword', 'Contraseñas no coinciden')
 		redirect('/admin/profile?error=Las contraseñas no coinciden')
 	}
 
 	const { error } = await supabase.auth.updateUser({ password })
 
 	if (error) {
+		logger.error('updateAdminPassword', 'Fallo al actualizar contraseña', { error: error.message })
 		redirect(`/admin/profile?error=${encodeURIComponent(error.message)}`)
 	}
 
+	logger.info('updateAdminPassword', 'Contraseña actualizada')
 	revalidatePath('/admin/profile')
 	redirect('/admin/profile?message=Contraseña actualizada correctamente')
 }

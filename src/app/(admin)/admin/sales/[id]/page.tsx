@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import SaleDetailClient from '@/components/admin/SaleDetailClient'
 
 export default async function SaleDetailPage({
@@ -27,7 +28,10 @@ export default async function SaleDetailPage({
 		.eq('id', id)
 		.single()
 
-	if (error || !sale) notFound()
+	if (error || !sale) {
+		logger.warn('SaleDetailPage', 'Venta no encontrada', { saleId: id, error: error?.message })
+		notFound()
+	}
 
 	return (
 		<div className="space-y-6">

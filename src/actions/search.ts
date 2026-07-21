@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { searchProductsInputSchema, autocompleteInputSchema } from "./schema/search.schema"
+import { throwLogged } from "@/lib/logger"
 import { z } from "zod"
 
 function escapeIlikeWildcards(input: string): string {
@@ -76,7 +77,7 @@ export async function searchProducts(input: SearchProductsInput): Promise<Search
       .in("category_id", parsed.categoryIds)
 
     if (categoryFilterError) {
-      throw new Error(`Error filtering by category: ${categoryFilterError.message}`)
+      throwLogged('searchProducts', 'Error filtering by category', categoryFilterError)
     }
 
     const productIds = Array.from(new Set((productCategoryRows ?? []).map((row) => row.product_id).filter((productId): productId is string => Boolean(productId))))
@@ -124,7 +125,7 @@ export async function searchProducts(input: SearchProductsInput): Promise<Search
   const { data, error, count } = await query.range(start, end)
 
   if (error) {
-    throw new Error(`Error searching products: ${error.message}`)
+    throwLogged('searchProducts', 'Error searching products', error)
   }
 
   const products = ((data ?? []) as unknown as ProductSearchRow[]).map((product) => {
@@ -181,7 +182,7 @@ export async function autocompleteProducts(input: AutocompleteInput) {
   const { data, error } = await query.order("name").limit(parsed.limit)
 
   if (error) {
-    throw new Error(`Error autocompleting products: ${error.message}`)
+    throwLogged('autocompleteProducts', 'Error autocompleting products', error)
   }
 
   const products = ((data ?? []) as unknown as ProductSearchRow[]).map((product) => ({
@@ -218,7 +219,7 @@ export async function getBrandsForCategories(categoryIds: string[]) {
       .order("name", { ascending: true })
 
     if (error) {
-      throw new Error(`Error loading brands: ${error.message}`)
+      throwLogged('getBrandsForCategories', 'Error loading brands', error)
     }
 
     return (data ?? []) as BrandOption[]
@@ -230,7 +231,7 @@ export async function getBrandsForCategories(categoryIds: string[]) {
     .in("category_id", uniqueCategoryIds)
 
   if (categoryError) {
-    throw new Error(`Error loading brands for categories: ${categoryError.message}`)
+    throwLogged('getBrandsForCategories', 'Error loading brands for categories', categoryError)
   }
 
   const productIds = Array.from(
@@ -248,7 +249,7 @@ export async function getBrandsForCategories(categoryIds: string[]) {
     .in("id", productIds)
 
   if (productError) {
-    throw new Error(`Error loading brands for categories: ${productError.message}`)
+    throwLogged('getBrandsForCategories', 'Error loading brands for categories (products)', productError)
   }
 
   const brandMap = new Map<string, BrandOption>()

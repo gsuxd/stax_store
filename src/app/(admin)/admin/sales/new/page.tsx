@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import SaleForm, { type SaleProduct } from '@/components/admin/SaleForm'
 import AdminHeader from '@/components/ui/AdminHeader'
 import type { PromotionOption } from '@/types/promotions'
@@ -61,7 +62,7 @@ export default async function NewSalePage({
   }
 
   if (error) {
-    console.log('Error fetching products for sale form:', error)
+    logger.error('NewSalePage', 'Error al cargar productos', { error: error.message })
     return (
       <div className="space-y-6">
         <AdminHeader

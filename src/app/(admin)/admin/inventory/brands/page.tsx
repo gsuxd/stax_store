@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import BrandTableClient from '@/components/admin/BrandTableClient'
 import type { Database } from '@/types/database.types'
 
@@ -22,6 +23,7 @@ export default async function AdminBrandsPage({ searchParams }: { searchParams: 
 		.range(start, end)
 
 	if (error) {
+		logger.error('AdminBrandsPage', 'Error al cargar marcas', { error: error.message })
 		return (
 			<section className="mx-auto max-w-6xl space-y-6">
 				<header className="stx-hover-lift rounded-3xl border border-[#e5e7eb] bg-white p-6 shadow-[0_14px_40px_rgba(17,24,39,0.05)]">

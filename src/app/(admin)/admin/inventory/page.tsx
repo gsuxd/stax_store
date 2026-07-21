@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import InventoryHubClient from '@/components/admin/InventoryHubClient'
 import AdminHeader from '@/components/ui/AdminHeader'
 import type { Database } from '@/types/database.types'
@@ -53,6 +54,7 @@ export default async function AdminInventoryPage({
 	const { data, error, count } = await query.range(start, end)
 
 	if (error) {
+		logger.error('AdminInventoryPage', 'Error al cargar productos', { error: error.message })
 		return (
 			<section className="mx-auto max-w-6xl space-y-6">
 				<AdminHeader title="Gestión de Inventario" section="Administración" />

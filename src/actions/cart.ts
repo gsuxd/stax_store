@@ -2,6 +2,7 @@
 
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { logger, throwLogged } from '@/lib/logger'
 
 // TODO: Quitar 'as any' cuando se regenere Database tras aplicar la migración saved_cart
 
@@ -70,9 +71,12 @@ export async function saveCart(payload: SaveCartPayload): Promise<{ id: string }
     .single()
 
   if (result.error || !result.data) {
-    throw new Error(`Error al guardar el carrito: ${result.error?.message ?? 'Error desconocido'}`)
+    throwLogged('saveCart', 'Error al guardar el carrito', result.error, {
+      itemsCount: payload.items.length,
+    })
   }
 
+  logger.info('saveCart', 'Carrito guardado', { cartId: result.data.id })
   return { id: result.data.id }
 }
 
@@ -160,9 +164,13 @@ export async function updateSavedCartStatus(
     .eq('id', cartId)
 
   if (result.error) {
-    throw new Error(`Error al actualizar el estado: ${result.error.message}`)
+    throwLogged('updateSavedCartStatus', 'Error al actualizar el estado', result.error, {
+      cartId,
+      status,
+    })
   }
 
+  logger.info('updateSavedCartStatus', 'Estado de carrito actualizado', { cartId, status })
   revalidatePath('/admin/saved-carts')
 }
 
@@ -180,9 +188,10 @@ export async function deleteSavedCart(cartId: string): Promise<void> {
     .eq('id', cartId)
 
   if (result.error) {
-    throw new Error(`Error al eliminar el carrito: ${result.error.message}`)
+    throwLogged('deleteSavedCart', 'Error al eliminar el carrito', result.error, { cartId })
   }
 
+  logger.info('deleteSavedCart', 'Carrito eliminado', { cartId })
   revalidatePath('/admin/saved-carts')
   revalidatePath(`/cart/share/${cartId}`)
 }

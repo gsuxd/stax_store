@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import { requireL2AuthServer } from './l2-auth'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
@@ -58,11 +59,14 @@ function buildReturnUrl(formData: FormData, defaults: { message?: string; error?
 
 export async function createManagedUser(formData: FormData) {
 	const { authClient, role: currentRole } = await getCurrentAdminContext()
-	
+
 	try {
 		await requireL2AuthServer()
 	} catch (e: any) {
-		if (e.message === 'L2_AUTH_REQUIRED') redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		if (e.message === 'L2_AUTH_REQUIRED') {
+			logger.warn('createManagedUser', 'L2 requerido')
+			redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		}
 		throw e
 	}
 
@@ -77,19 +81,26 @@ export async function createManagedUser(formData: FormData) {
 	const requestedRole = getText(formData, 'role')
 
 	if (!email || !password || !fullName || !dni) {
+		logger.warn('createManagedUser', 'Datos incompletos')
 		redirect(buildReturnUrl(formData, { error: 'Completa email, contraseña, nombre y DNI/RIF' }))
 	}
 
 	if (requestedRole && !MANAGED_ROLES.has(requestedRole)) {
+		logger.warn('createManagedUser', 'Rol inválido', { requestedRole })
 		redirect(buildReturnUrl(formData, { error: 'Rol inválido' }))
 	}
 
 	const normalizedRole = requestedRole || 'customer'
 	if (currentRole !== 'superadmin' && normalizedRole !== 'customer') {
+		logger.warn('createManagedUser', 'Intento de crear admin sin ser superadmin', {
+			currentRole,
+			normalizedRole,
+		})
 		redirect(buildReturnUrl(formData, { error: 'Solo el superadmin puede crear administradores' }))
 	}
 
 	if (normalizedRole === 'superadmin') {
+		logger.warn('createManagedUser', 'Intento de crear superadmin')
 		redirect(buildReturnUrl(formData, { error: 'No se pueden crear superadministradores' }))
 	}
 
@@ -109,6 +120,11 @@ export async function createManagedUser(formData: FormData) {
 	})
 
 	if (error || !data.user) {
+		logger.error('createManagedUser', 'No se pudo crear el usuario', {
+			error: error?.message,
+			email,
+			role: normalizedRole,
+		})
 		redirect(buildReturnUrl(formData, { error: error?.message ?? 'No se pudo crear el usuario' }))
 	}
 
@@ -123,6 +139,10 @@ export async function createManagedUser(formData: FormData) {
 
 		if (profileError) {
 			await serviceClient.auth.admin.deleteUser(userId)
+			logger.error('createManagedUser', 'Fallo insert admin_profile, rollback OK', {
+				error: profileError.message,
+				userId,
+			})
 			redirect(buildReturnUrl(formData, { error: profileError.message }))
 		}
 	} else {
@@ -136,10 +156,15 @@ export async function createManagedUser(formData: FormData) {
 
 		if (profileError) {
 			await serviceClient.auth.admin.deleteUser(userId)
+			logger.error('createManagedUser', 'Fallo insert customer_profile, rollback OK', {
+				error: profileError.message,
+				userId,
+			})
 			redirect(buildReturnUrl(formData, { error: profileError.message }))
 		}
 	}
 
+	logger.info('createManagedUser', 'Usuario creado', { userId, role: normalizedRole, email })
 	revalidatePath('/admin/users')
 	redirect(buildReturnUrl(formData, { message: 'Usuario creado correctamente' }))
 }
@@ -150,7 +175,10 @@ export async function bulkBanUsers(formData: FormData) {
 	try {
 		await requireL2AuthServer()
 	} catch (e: any) {
-		if (e.message === 'L2_AUTH_REQUIRED') redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		if (e.message === 'L2_AUTH_REQUIRED') {
+			logger.warn('bulkBanUsers', 'L2 requerido')
+			redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		}
 		throw e
 	}
 
@@ -158,10 +186,12 @@ export async function bulkBanUsers(formData: FormData) {
 	const selectedIds = getSelectedIds(formData)
 
 	if (selectedIds.length === 0) {
+		logger.warn('bulkBanUsers', 'Sin seleccionados')
 		redirect(buildReturnUrl(formData, { error: 'Selecciona al menos un usuario' }))
 	}
 
 	if (selectedIds.includes(currentUserId)) {
+		logger.warn('bulkBanUsers', 'Intento de autobaneo')
 		redirect(buildReturnUrl(formData, { error: 'No puedes banear tu propia cuenta' }))
 	}
 
@@ -171,11 +201,16 @@ export async function bulkBanUsers(formData: FormData) {
 		.in('id', selectedIds)
 
 	if (error) {
+		logger.error('bulkBanUsers', 'Error consultando admin_profile', { error: error.message })
 		redirect(buildReturnUrl(formData, { error: error.message }))
 	}
 
 	const adminIds = new Set((adminProfiles ?? []).map((profile) => profile.id))
 	if (currentRole !== 'superadmin' && adminIds.size > 0) {
+		logger.warn('bulkBanUsers', 'Intento de banear admins sin ser superadmin', {
+			currentRole,
+			adminCount: adminIds.size,
+		})
 		redirect(buildReturnUrl(formData, { error: 'Solo el superadmin puede banear administradores' }))
 	}
 
@@ -184,17 +219,21 @@ export async function bulkBanUsers(formData: FormData) {
 		await serviceClient.auth.admin.updateUserById(userId, { ban_duration: BAN_DURATION })
 	}
 
+	logger.info('bulkBanUsers', 'Baneo masivo', { count: selectedIds.length })
 	revalidatePath('/admin/users')
 	redirect(buildReturnUrl(formData, { message: `Se banearon ${selectedIds.length} cuentas` }))
 }
 
 export async function bulkDeleteUsers(formData: FormData) {
 	const { authClient, userId: currentUserId, role: currentRole } = await getCurrentAdminContext()
-	
+
 	try {
 		await requireL2AuthServer()
 	} catch (e: any) {
-		if (e.message === 'L2_AUTH_REQUIRED') redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		if (e.message === 'L2_AUTH_REQUIRED') {
+			logger.warn('bulkDeleteUsers', 'L2 requerido')
+			redirect(buildReturnUrl(formData, { error: 'Acción bloqueada: Autenticación Nivel 2 (Passkey) requerida.' }))
+		}
 		throw e
 	}
 
@@ -202,10 +241,12 @@ export async function bulkDeleteUsers(formData: FormData) {
 	const selectedIds = getSelectedIds(formData)
 
 	if (selectedIds.length === 0) {
+		logger.warn('bulkDeleteUsers', 'Sin seleccionados')
 		redirect(buildReturnUrl(formData, { error: 'Selecciona al menos un usuario' }))
 	}
 
 	if (selectedIds.includes(currentUserId)) {
+		logger.warn('bulkDeleteUsers', 'Intento de autoeliminación')
 		redirect(buildReturnUrl(formData, { error: 'No puedes eliminar tu propia cuenta' }))
 	}
 
@@ -215,11 +256,16 @@ export async function bulkDeleteUsers(formData: FormData) {
 		.in('id', selectedIds)
 
 	if (error) {
+		logger.error('bulkDeleteUsers', 'Error consultando admin_profile', { error: error.message })
 		redirect(buildReturnUrl(formData, { error: error.message }))
 	}
 
 	const adminIds = new Set((adminProfiles ?? []).map((profile) => profile.id))
 	if (currentRole !== 'superadmin' && adminIds.size > 0) {
+		logger.warn('bulkDeleteUsers', 'Intento de eliminar admins sin ser superadmin', {
+			currentRole,
+			adminCount: adminIds.size,
+		})
 		redirect(buildReturnUrl(formData, { error: 'Solo el superadmin puede eliminar administradores' }))
 	}
 
@@ -228,6 +274,7 @@ export async function bulkDeleteUsers(formData: FormData) {
 		await serviceClient.auth.admin.deleteUser(userId)
 	}
 
+	logger.info('bulkDeleteUsers', 'Eliminación masiva', { count: selectedIds.length })
 	revalidatePath('/admin/users')
 	redirect(buildReturnUrl(formData, { message: `Se eliminaron ${selectedIds.length} cuentas` }))
 }

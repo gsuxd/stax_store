@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import { initialSuperadminSchema } from './schema/setup.schema'
 
 // ── Check ───────────────────────────────────────────────
@@ -15,7 +16,7 @@ export async function checkSuperadminExists(): Promise<boolean> {
     .eq('role', 'superadmin')
 
   if (error) {
-    console.error('checkSuperadminExists error:', error)
+    logger.error('checkSuperadminExists', 'Error consultando admin_profile', { error: error.message })
     return false
   }
 
@@ -62,6 +63,10 @@ export async function createInitialSuperadmin(formData: FormData) {
   })
 
   if (authError || !authData.user) {
+    logger.error('createInitialSuperadmin', 'No se pudo crear el usuario auth', {
+      error: authError?.message,
+      email,
+    })
     return redirect(`/login?message=${encodeURIComponent(authError?.message ?? 'No se pudo crear el usuario')}`)
   }
 
@@ -74,10 +79,14 @@ export async function createInitialSuperadmin(formData: FormData) {
 
   if (profileError) {
     // Rollback: eliminar el usuario de auth si falla el insert del perfil
-    console.error('createInitialSuperadmin profile insert error:', profileError)
+    logger.error('createInitialSuperadmin', 'Fallo insert admin_profile, rollback OK', {
+      error: profileError.message,
+      userId,
+    })
     await serviceClient.auth.admin.deleteUser(userId)
     return redirect('/login?message=Error al crear el perfil de superadministrador. Intenta de nuevo.')
   }
 
+  logger.info('createInitialSuperadmin', 'Superadmin inicial creado', { userId, email })
   return redirect('/login?message=Superadministrador creado exitosamente. Inicia sesión para continuar.')
 }

@@ -1,5 +1,6 @@
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { logger } from '@/lib/logger'
 import AdminUsersClient from '@/components/admin/AdminUsersClient'
 
 type SearchParams = Promise<{
@@ -84,7 +85,10 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
 	const serviceClient = createServiceClient()
 	// fetch paginated users from auth admin API
 	const { data: listData, error: listError } = await serviceClient.auth.admin.listUsers({ page, perPage })
-	if (listError) throw new Error(listError.message)
+	if (listError) {
+		logger.error('AdminUsersPage', 'Error al listar usuarios', { error: listError.message })
+		throw new Error(listError.message)
+	}
 	const users = listData?.users ?? []
 
 	const userIds = users.map((u) => u.id)

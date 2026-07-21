@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/lib/logger'
 import AdminShell from '@/components/admin/AdminShell'
 import { L2AuthProvider } from '@/components/auth/L2AuthProvider'
 
@@ -39,6 +40,11 @@ async function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 	const isSuperadmin = adminProfile?.role === 'superadmin'
 
 	if (error || !adminProfile || !ADMIN_ROLES.has(adminProfile.role)) {
+		logger.warn('AdminLayout', 'Acceso denegado al panel', {
+			userId: user.id,
+			hasProfile: Boolean(adminProfile),
+			role: adminProfile?.role,
+		})
 		redirect('/')
 	}
 
