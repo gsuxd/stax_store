@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import ProductCard from "@/components/storefront/ProductCard"
 import type { ProductCardData } from "@/actions/search"
+import { buildPageWindow } from "@/lib/pagination"
 
 type ProductGridProps = {
   products: ProductCardData[]
@@ -10,23 +11,6 @@ type ProductGridProps = {
   currentPage: number
   totalPages: number
   onPageChange: (page: number) => void
-}
-
-function buildPageWindow(currentPage: number, totalPages: number, windowSize = 5) {
-  if (totalPages <= windowSize) {
-    return Array.from({ length: totalPages }, (_, index) => index + 1)
-  }
-
-  const halfWindow = Math.floor(windowSize / 2)
-  let startPage = Math.max(1, currentPage - halfWindow)
-  let endPage = startPage + windowSize - 1
-
-  if (endPage > totalPages) {
-    endPage = totalPages
-    startPage = Math.max(1, endPage - windowSize + 1)
-  }
-
-  return Array.from({ length: endPage - startPage + 1 }, (_, index) => startPage + index)
 }
 
 function Pagination({

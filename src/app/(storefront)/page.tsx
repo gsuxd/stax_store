@@ -47,7 +47,9 @@ export default async function StorefrontPage() {
     supabase
       .from('product')
       .select('*')
-      .eq('is_published', true),
+      .eq('is_published', true)
+      .order('created_at', { ascending: false })
+      .limit(12),
     getStorefrontCategoryCards(),
     supabase
       .from('brand')

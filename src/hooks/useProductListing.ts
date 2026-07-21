@@ -35,7 +35,7 @@ function buildUrlParams(filters: ProductSearchFilters, page: number) {
   if (filters.brandId) params.set("brand", filters.brandId)
   if (typeof filters.minPrice === "number") params.set("price_min", String(filters.minPrice))
   if (typeof filters.maxPrice === "number") params.set("price_max", String(filters.maxPrice))
-  if (filters.sortBy !== "relevance") params.set("sort", filters.sortBy)
+  if (filters.sortBy !== "newest") params.set("sort", filters.sortBy)
   if (page > 1) params.set("page", String(page))
 
   return params
@@ -58,6 +58,7 @@ export default function useProductListing({
 
   const [visibleBrands, setVisibleBrands] = useState<FilterOption[]>(brands)
   const brandRequestIdRef = useRef(0)
+  const lastWrittenUrlRef = useRef<string>('')
   const selectedCategoryIds = useMemo(() => search.filters.categoryIds ?? [], [search.filters.categoryIds])
   const selectedBrandId = search.filters.brandId
 
@@ -101,6 +102,11 @@ export default function useProductListing({
     const normalizedCurrent = buildUrlParams(search.filters, search.page).toString()
     const nextUrl = normalizedCurrent ? `${pathname}?${normalizedCurrent}` : pathname
 
+    if (lastWrittenUrlRef.current === nextUrl) {
+      return
+    }
+
+    lastWrittenUrlRef.current = nextUrl
     router.replace(nextUrl, { scroll: false })
   }, [pathname, router, search.filters, search.page])
 

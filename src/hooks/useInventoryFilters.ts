@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function useInventoryFilters() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const lastWrittenUrlRef = useRef<string>('')
 
   const currentQ = searchParams.get('q') || ''
   const currentCategories = searchParams.get('categories')?.split(',').filter(Boolean) || []
@@ -20,8 +21,14 @@ export default function useInventoryFilters() {
   const [debouncedCategories] = useDebounce(selectedCategories, 600)
   const [debouncedBrands] = useDebounce(selectedBrands, 600)
 
-  // Sync when URL params change from outside (e.g., clearing filters)
+  // Sync URL → state only when the URL changes from outside (e.g. Back/Forward or clearFilters).
+  // Skip when the URL already matches the last URL we wrote ourselves, to avoid wiping the user's in-flight input.
   useEffect(() => {
+    const incomingUrl = searchParams.toString()
+    if (incomingUrl === lastWrittenUrlRef.current) {
+      return
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearchTerm(searchParams.get('q') || '')
     setSelectedCategories(searchParams.get('categories')?.split(',').filter(Boolean) || [])
     setSelectedBrands(searchParams.get('brands')?.split(',').filter(Boolean) || [])
@@ -53,16 +60,23 @@ export default function useInventoryFilters() {
       hasChanges = true
     }
 
-    if (hasChanges) {
-      router.replace(`/admin/inventory?${params.toString()}`)
+    if (!hasChanges) return
+
+    const nextSearch = params.toString()
+    const nextUrl = `/admin/inventory${nextSearch ? `?${nextSearch}` : ''}`
+    if (nextUrl.replace('/admin/inventory?', '') === lastWrittenUrlRef.current) {
+      return
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, debouncedCategories, debouncedBrands])
+
+    lastWrittenUrlRef.current = nextSearch
+    router.replace(nextUrl)
+  }, [debouncedSearch, debouncedCategories, debouncedBrands, router, searchParams])
 
   const clearFilters = () => {
     setSearchTerm('')
     setSelectedCategories([])
     setSelectedBrands([])
+    lastWrittenUrlRef.current = ''
     router.replace('/admin/inventory')
   }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { autocompleteProducts, type ProductCardData } from '@/actions/search'
 
 const AUTOCOMPLETE_DEBOUNCE_MS = 250
@@ -15,6 +15,7 @@ export type UseNavbarProductSearchResult = {
   mobileResults: ProductCardData[]
   isSearching: boolean
   showSuggestions: boolean
+  searchError: string | null
   desktopSearchRef: React.RefObject<HTMLDivElement | null>
   mobileSearchRef: React.RefObject<HTMLDivElement | null>
   handleSearch: () => void
@@ -24,10 +25,12 @@ export type UseNavbarProductSearchResult = {
 
 export default function useNavbarProductSearch(): UseNavbarProductSearchResult {
   const router = useRouter()
+  const pathname = usePathname()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<ProductCardData[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false)
+  const [searchError, setSearchError] = useState<string | null>(null)
   const desktopSearchRef = useRef<HTMLDivElement | null>(null)
   const mobileSearchRef = useRef<HTMLDivElement | null>(null)
   const requestIdRef = useRef(0)
@@ -37,12 +40,21 @@ export default function useNavbarProductSearch(): UseNavbarProductSearchResult {
     setIsSuggestionsOpen(false)
 
     if (!query) {
-      router.push('/listing')
+      if (pathname === '/listing') {
+        router.replace('/listing')
+      } else {
+        router.push('/listing')
+      }
       return
     }
 
     const params = new URLSearchParams({ query })
-    router.push(`/listing?${params.toString()}`)
+    const target = `/listing?${params.toString()}`
+    if (pathname === '/listing') {
+      router.replace(target)
+    } else {
+      router.push(target)
+    }
   }
 
   const closeSuggestions = () => {
@@ -61,6 +73,7 @@ export default function useNavbarProductSearch(): UseNavbarProductSearchResult {
     if (!query) {
       requestIdRef.current += 1
       setSearchResults([])
+      setSearchError(null)
       setIsSearching(false)
       setIsSuggestionsOpen(false)
       return
@@ -69,6 +82,7 @@ export default function useNavbarProductSearch(): UseNavbarProductSearchResult {
     const timer = window.setTimeout(async () => {
       const requestId = ++requestIdRef.current
       setIsSearching(true)
+      setSearchError(null)
 
       try {
         const response = await autocompleteProducts({
@@ -82,13 +96,15 @@ export default function useNavbarProductSearch(): UseNavbarProductSearchResult {
 
         setSearchResults(response.products)
         setIsSuggestionsOpen(true)
-      } catch {
+      } catch (error) {
         if (requestId !== requestIdRef.current) {
           return
         }
 
+        const message = error instanceof Error ? error.message : 'No se pudo completar la búsqueda'
+        setSearchError(message)
         setSearchResults([])
-        setIsSuggestionsOpen(true)
+        setIsSuggestionsOpen(false)
       } finally {
         if (requestId === requestIdRef.current) {
           setIsSearching(false)
@@ -125,6 +141,7 @@ export default function useNavbarProductSearch(): UseNavbarProductSearchResult {
     mobileResults: searchResults.slice(0, MOBILE_RESULTS_LIMIT),
     isSearching,
     showSuggestions: isSuggestionsOpen && searchQuery.trim().length > 0,
+    searchError,
     desktopSearchRef,
     mobileSearchRef,
     handleSearch,

@@ -4,6 +4,10 @@ import { createClient } from "@/lib/supabase/server"
 import { searchProductsInputSchema, autocompleteInputSchema } from "./schema/search.schema"
 import { z } from "zod"
 
+function escapeIlikeWildcards(input: string): string {
+  return input.replace(/[\\%_]/g, "\\$&")
+}
+
 export type ProductCardData = {
   id: string
   slug: string
@@ -55,13 +59,14 @@ export async function searchProducts(input: SearchProductsInput): Promise<Search
   let query = supabase
     .from("product")
     .select(
-      "id, slug, name, price_usd, image_url, created_at, brand!inner(name, slug), product_category(category(name, slug)), product_image(image_url, display_order)",
+      "id, slug, name, price_usd, image_url, created_at, brand(name, slug), product_category(category(name, slug)), product_image(image_url, display_order)",
       { count: "exact" },
     )
     .eq("is_published", true);
 
   if (queryText) {
-    query = query.or(`name.ilike.%${queryText}%,sku.ilike.%${queryText}%`)
+    const escaped = escapeIlikeWildcards(queryText)
+    query = query.or(`name.ilike.%${escaped}%,sku.ilike.%${escaped}%`)
   }
 
   if (parsed.categoryIds && parsed.categoryIds.length > 0) {
@@ -108,9 +113,6 @@ export async function searchProducts(input: SearchProductsInput): Promise<Search
       query = query.order("price_usd", { ascending: false })
       break
     case "newest":
-      query = query.order("created_at", { ascending: false })
-      break
-    case "relevance":
     default:
       query = query.order("created_at", { ascending: false })
       break
@@ -168,17 +170,15 @@ export async function autocompleteProducts(input: AutocompleteInput) {
   const queryText = parsed.query?.trim() ?? ""
   let query = supabase
     .from("product")
-    .select(
-      "id, slug, name, price_usd, image_url, created_at, brand(name, slug)",
-      { count: "exact" },
-    )
+    .select("id, slug, name, price_usd, image_url, created_at, brand(name, slug)")
     .eq("is_published", true)
 
   if (queryText) {
-    query = query.or(`name.ilike.%${queryText}%,sku.ilike.%${queryText}%`)
+    const escaped = escapeIlikeWildcards(queryText)
+    query = query.or(`name.ilike.%${escaped}%,sku.ilike.%${escaped}%`)
   }
 
-  const { data, error, count } = await query.order("name").limit(parsed.limit)
+  const { data, error } = await query.order("name").limit(parsed.limit)
 
   if (error) {
     throw new Error(`Error autocompleting products: ${error.message}`)
@@ -197,7 +197,7 @@ export async function autocompleteProducts(input: AutocompleteInput) {
 
   return {
     products,
-    totalCount: count ?? 0,
+    totalCount: 0,
   }
 }
 

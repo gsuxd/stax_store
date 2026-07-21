@@ -13,6 +13,7 @@ import AdminHeader from '@/components/ui/AdminHeader'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { deleteProduct, updateProductVariantStock } from '@/actions/admin-mutations'
 import { useL2Auth } from '@/components/auth/L2AuthProvider'
+import { buildPageWindow } from '@/lib/pagination'
 
 type InventoryHubClientProps = {
 	products: ProductWithRelations[]
@@ -208,12 +209,9 @@ export default function InventoryHubClient({ products, categories, brands, total
 					<div className="flex flex-wrap items-center gap-2">
 						{page > 1 ? <Link href={buildPageHrefLocal(page - 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl border border-[#d3d3d3] bg-white px-3 py-2 text-sm font-medium text-[#4a4a4a]">Anterior</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Anterior</span>}
 						{totalPages ? (
-							Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-								const p = Math.max(1, Math.min(totalPages, page - 2 + i))
-								return (
-									<Link key={p} href={buildPageHrefLocal(p, perPage)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === page ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</Link>
-								)
-							})
+							buildPageWindow(page, totalPages, 5).map((p) => (
+								<Link key={p} href={buildPageHrefLocal(p, perPage)} className={`inline-flex items-center justify-center w-9 h-9 rounded-full text-sm ${p === page ? 'bg-(--primary) text-white' : 'bg-white border border-[#e5e7eb] text-[#4a4a4a]'}`}>{p}</Link>
+							))
 						) : null}
 						{(!totalPages || page < (totalPages || 0)) ? <Link href={buildPageHrefLocal(page + 1, perPage)} className="inline-flex items-center gap-2 rounded-2xl bg-(--primary) px-3 py-2 text-sm font-medium text-white">Siguiente</Link> : <span className="inline-flex items-center gap-2 rounded-2xl border border-transparent px-3 py-2 text-sm text-slate-400">Siguiente</span>}
 					</div>

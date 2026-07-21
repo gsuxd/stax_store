@@ -12,7 +12,7 @@ export const searchProductsInputSchema = z.object({
     (value) => (value === "" ? undefined : value),
     z.coerce.number().optional(),
   ),
-  sortBy: z.enum(["relevance", "price_asc", "price_desc", "newest"]),
+  sortBy: z.enum(["price_asc", "price_desc", "newest"]),
   page: z.coerce.number().int().min(1),
   limit: z.coerce.number().int().min(1).max(50),
 })

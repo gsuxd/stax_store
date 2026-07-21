@@ -13,10 +13,16 @@ type ListingSearchParams = {
   page?: string
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function isUuid(value: string): boolean {
+  return UUID_REGEX.test(value)
+}
+
 function parseNumber(value?: string) {
   if (!value) return undefined
   const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : undefined
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
 }
 
 function parseListingParams(searchParams: ListingSearchParams): {
@@ -42,7 +48,18 @@ function parseListingParams(searchParams: ListingSearchParams): {
     sortBy:
       sort === 'price_asc' || sort === 'price_desc' || sort === 'newest'
         ? sort
-        : 'relevance',
+        : 'newest',
+  }
+
+  // Discard any UUID-shaped params that are malformed to avoid zod throwing on the server action
+  if (initialFilters.categoryIds) {
+    initialFilters.categoryIds = initialFilters.categoryIds.filter(isUuid)
+    if (initialFilters.categoryIds.length === 0) {
+      initialFilters.categoryIds = undefined
+    }
+  }
+  if (initialFilters.brandId && !isUuid(initialFilters.brandId)) {
+    initialFilters.brandId = undefined
   }
 
   const initialPage = Math.max(1, Number(searchParams.page ?? '1') || 1)
@@ -57,7 +74,7 @@ function buildListingKey(initialFilters: Partial<ProductSearchFilters>, initialP
     brandId: initialFilters.brandId ?? null,
     minPrice: initialFilters.minPrice ?? null,
     maxPrice: initialFilters.maxPrice ?? null,
-    sortBy: initialFilters.sortBy ?? "relevance",
+    sortBy: initialFilters.sortBy ?? "newest",
     page: initialPage,
   })
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { searchProducts, type ProductCardData, type SearchResponse } from "@/actions/search"
 
-export type ProductSearchSortBy = "relevance" | "price_asc" | "price_desc" | "newest"
+export type ProductSearchSortBy = "price_asc" | "price_desc" | "newest"
 
 export type ProductSearchFilters = {
   query: string
@@ -40,7 +40,7 @@ function normalizeFilters(initialFilters?: Partial<ProductSearchFilters>): Produ
     brandId: initialFilters?.brandId || undefined,
     minPrice: initialFilters?.minPrice,
     maxPrice: initialFilters?.maxPrice,
-    sortBy: initialFilters?.sortBy ?? "relevance",
+    sortBy: initialFilters?.sortBy ?? "newest",
     limit: clampLimit(initialFilters?.limit ?? DEFAULT_LIMIT),
   }
 }

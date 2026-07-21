@@ -27,9 +27,9 @@ export default async function AdminInventoryPage({
 	const categoriesArr = categories ? categories.split(',').filter(Boolean) : []
 	const brandsArr = brands ? brands.split(',').filter(Boolean) : []
 
-	const selectStr = categoriesArr.length > 0 
-		? '*, brand(name), product_category!inner(category_id, category(name)), product_variant(*)'
-		: '*, brand(name), product_category(category_id, category(name)), product_variant(*)'
+	const selectStr = categoriesArr.length > 0
+		? 'id, name, slug, sku, is_published, image_url, created_at, brand(name), product_category!inner(category_id, category(name)), product_variant(id, name, sku, stock, price_adjustment, attributes)'
+		: 'id, name, slug, sku, is_published, image_url, created_at, brand(name), product_category(category_id, category(name)), product_variant(id, name, sku, stock, price_adjustment, attributes)'
 
 	let query = supabase
 		.from('product')
@@ -37,7 +37,8 @@ export default async function AdminInventoryPage({
 		.order('created_at', { ascending: false })
 
 	if (q) {
-		query = query.or(`name.ilike.%${q}%,sku.ilike.%${q}%`)
+		const escapedQ = q.replace(/[\\%_]/g, '\\$&')
+		query = query.or(`name.ilike.%${escapedQ}%,sku.ilike.%${escapedQ}%`)
 	}
 	if (brandsArr.length > 0) {
 		query = query.in('brand_id', brandsArr)
