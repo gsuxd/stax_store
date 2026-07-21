@@ -1,6 +1,6 @@
 "use server"
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { z } from 'zod'
 import { createServiceClient, toPublicStorageUrl } from '@/lib/supabase/server'
 import type { Database } from '@/types/database.types'
@@ -48,7 +48,11 @@ async function uploadFileToBucket(bucket: string, file: File, fileName: string) 
 function revalidateInventoryViews() {
   revalidatePath('/admin/inventory')
   revalidatePath('/admin/inventory/new')
+  revalidatePath('/admin/inventory/[id]', 'page')
   revalidatePath('/admin/sales/new')
+  revalidatePath('/admin')
+  revalidatePath('/product/[slug]', 'page')
+  revalidateTag('category-cards', 'max')
 }
 
 function revalidateCatalogViews() {
@@ -60,6 +64,8 @@ function revalidateCatalogViews() {
   revalidatePath('/')
   revalidatePath('/listing')
   revalidatePath('/offers')
+  revalidatePath('/product/[slug]', 'page')
+  revalidateTag('category-cards', 'max')
 }
 
 export async function saveProduct(input: z.infer<typeof productInputSchema>) {
@@ -94,6 +100,7 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
     sku: parsed.sku,
     description: parsed.description,
     price_usd: parsed.price_usd,
+    cost_usd: parsed.cost_usd ?? 0,
     brand_id: parsed.brand_id,
     slug: parsed.slug,
     image_url: finalImages[0],
@@ -143,6 +150,7 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
     attributes: Object.keys(variant.attributes || {}).length > 0 ? variant.attributes : {},
     stock: variant.stock,
     price_adjustment: variant.price_adjustment,
+    cost_usd: variant.cost_usd ?? 0,
   }))
 
   const { error: variantError } = await service.from('product_variant').insert(variantRows)
@@ -374,6 +382,8 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
   revalidatePath('/admin/sales')
   revalidatePath(`/admin/sales/${sale.id}`)
   revalidatePath('/admin/inventory')
+  revalidatePath('/admin')
+  revalidatePath('/admin/saved-carts')
 
   // Si la venta proviene de un carrito guardado, eliminarlo
   if (parsed.saved_cart_id) {
@@ -394,6 +404,8 @@ export async function updateSaleStatus(saleId: string, status: SaleStatus) {
 
   revalidatePath('/admin/sales')
   revalidatePath(`/admin/sales/${saleId}`)
+  revalidatePath('/admin/inventory')
+  revalidatePath('/admin')
 }
 
 export async function uploadPromotionImage(file: File, scope: 'banners' | 'cards'): Promise<string> {

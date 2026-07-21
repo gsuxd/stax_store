@@ -1,7 +1,7 @@
 "use server"
 
-import { revalidateTag } from "next/cache"
-import { createClient, createServiceClient, toPublicStorageUrl } from "@/lib/supabase/server"
+import { cacheLife, cacheTag, revalidateTag } from "next/cache"
+import { createServiceClient, toPublicStorageUrl } from "@/lib/supabase/server"
 import { requireL2AuthServer } from "./l2-auth"
 import type {
   PromotionBanner,
@@ -21,7 +21,11 @@ import {
 } from "./schema/promotions.schema"
 
 export async function getPromotions(): Promise<Promotion[]> {
-  const supabase = await createClient()
+  'use cache'
+  cacheLife('storefront')
+  cacheTag('promotions')
+
+  const supabase = createServiceClient()
 
   const { data, error } = await supabase
     .from("promotion")
@@ -36,7 +40,11 @@ export async function getPromotions(): Promise<Promotion[]> {
 }
 
 export async function getPromotionBanners(): Promise<PromotionBanner[]> {
-  const supabase = await createClient()
+  'use cache'
+  cacheLife('storefront')
+  cacheTag('promotions')
+
+  const supabase = createServiceClient()
 
   const { data, error } = await supabase
     .from("promotion_banners")
@@ -53,7 +61,11 @@ export async function getPromotionBanners(): Promise<PromotionBanner[]> {
 }
 
 export async function getPromotionCards(): Promise<PromotionCard[]> {
-  const supabase = await createClient()
+  'use cache'
+  cacheLife('storefront')
+  cacheTag('promotions')
+
+  const supabase = createServiceClient()
 
   const { data, error } = await supabase
     .from("promotion_cards")

@@ -1,5 +1,5 @@
-import { cache } from 'react'
-import { createClient } from '@/lib/supabase/server'
+import { cacheLife, cacheTag } from 'next/cache'
+import { createServiceClient } from '@/lib/supabase/server'
 
 export type StorefrontCategoryCard = {
   id: string
@@ -21,8 +21,12 @@ function formatCategoryCount(count: number) {
   return `+${Math.max(10, roundedDownToTen)}`
 }
 
-export const getStorefrontCategoryCards = cache(async (): Promise<StorefrontCategoryCard[]> => {
-  const supabase = await createClient()
+export async function getStorefrontCategoryCards(): Promise<StorefrontCategoryCard[]> {
+  'use cache'
+  cacheLife('storefront')
+  cacheTag('category-cards')
+
+  const supabase = createServiceClient()
 
   const [categoriesRes, productCategoryRes] = await Promise.all([
     supabase
@@ -54,4 +58,4 @@ export const getStorefrontCategoryCards = cache(async (): Promise<StorefrontCate
     count: formatCategoryCount(productCountsByCategoryId[category.id] ?? 0),
     icon: normalizeIconClass(category.icon_class),
   }))
-})
+}

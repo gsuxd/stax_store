@@ -184,6 +184,7 @@ export async function deleteSavedCart(cartId: string): Promise<void> {
   }
 
   revalidatePath('/admin/saved-carts')
+  revalidatePath(`/cart/share/${cartId}`)
 }
 
 // Tipo JSON para Supabase

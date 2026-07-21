@@ -1,9 +1,21 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   output: 'standalone',
   reactCompiler: true,
+  cacheComponents: true,
+  cacheLife: {
+    exchange: {
+      stale: 5 * 60,
+      revalidate: 15 * 60,
+      expire: 60 * 60,
+    },
+    storefront: {
+      stale: 60,
+      revalidate: 5 * 60,
+      expire: 60 * 60,
+    },
+  },
   images: {
     remotePatterns: [
       {

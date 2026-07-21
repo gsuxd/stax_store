@@ -1,7 +1,7 @@
 "use server"
 
 import { createServiceClient } from '@/lib/supabase/server'
-import { revalidatePath } from 'next/cache'
+import { cacheLife, cacheTag, revalidatePath, revalidateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { Database } from '@/types/database.types'
 import { requireL2AuthServer } from './l2-auth'
@@ -60,10 +60,17 @@ export async function updateSiteSettings(formData: FormData) {
 
   revalidatePath('/admin/settings')
   revalidatePath('/')
+  revalidatePath('/register')
+  revalidatePath('/cart')
+  revalidateTag('site-settings', 'max')
   redirect('/admin/settings?message=Configuración%20guardada')
 }
 
 export async function getSiteSettings() {
+  'use cache'
+  cacheLife('storefront')
+  cacheTag('site-settings')
+
   const service = createServiceClient()
   const { data } = await service.from('global_settings').select('*').eq('id', 1).maybeSingle()
 

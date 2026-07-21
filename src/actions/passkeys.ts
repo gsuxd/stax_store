@@ -1,6 +1,7 @@
 'use server'
 
 import { cookies } from 'next/headers'
+import { revalidatePath } from 'next/cache'
 import {
 	generateRegistrationOptions,
 	verifyRegistrationResponse,
@@ -300,4 +301,6 @@ export async function deleteMyPasskeyAction(passkeyId: string) {
 	if (error) {
 		throw new Error(`Error al eliminar la passkey: ${error.message}`)
 	}
+
+	revalidatePath('/admin/profile')
 }
