@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import SaleDetailClient from '@/components/admin/SaleDetailClient'
 
 export default async function SaleDetailPage({
@@ -9,7 +9,7 @@ export default async function SaleDetailPage({
 	params: Promise<{ id: string }>
 }) {
 	const { id } = await params
-	const supabase = await createClient()
+	const supabase = createServiceClient()
 
 	const { data: sale, error } = await supabase
 		.from('sale')
