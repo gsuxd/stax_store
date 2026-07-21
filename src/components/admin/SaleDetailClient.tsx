@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import { Ban } from 'lucide-react'
 import type { Database } from '@/types/database.types'
 import { formatCurrency, formatDate } from '@/lib/utils/formatters'
 import { updateSaleStatus } from '@/actions/admin-mutations'
 import { useL2Auth } from '@/components/auth/L2AuthProvider'
+import VoidSaleModal from '@/components/admin/VoidSaleModal'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
 
@@ -74,6 +76,7 @@ function parseAttributes(attrs: Record<string, string> | null): string {
 export default function SaleDetailClient({ sale }: { sale: Sale }) {
 	const [status, setStatus] = useState<SaleStatus | null>(sale.status)
 	const [updating, setUpdating] = useState(false)
+	const [voidModalOpen, setVoidModalOpen] = useState(false)
 	const router = useRouter()
 	const { requireL2 } = useL2Auth()
 
@@ -108,7 +111,7 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 							{STATUS_OPTIONS.find(o => o.value === currentStatus)?.label}
 						</span>
 					</div>
-					<div className="flex items-center gap-3">
+					<div className="flex flex-wrap items-center gap-3">
 						<label htmlFor="status-select" className="text-xs font-semibold text-slate-500">
 							Cambiar estado:
 						</label>
@@ -123,6 +126,17 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 								<option key={opt.value} value={opt.value}>{opt.label}</option>
 							))}
 						</select>
+						{currentStatus !== 'cancelado' ? (
+							<button
+								type="button"
+								onClick={() => setVoidModalOpen(true)}
+								disabled={updating}
+								className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition duration-200 hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+							>
+								<Ban className="h-4 w-4" />
+								Anular venta
+							</button>
+						) : null}
 					</div>
 				</div>
 
@@ -255,6 +269,14 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 					</div>
 				</div>
 			</div>
+
+			<VoidSaleModal
+				isOpen={voidModalOpen}
+				onClose={() => setVoidModalOpen(false)}
+				saleId={sale.id}
+				totalUsd={sale.final_total_usd}
+				itemCount={sale.sale_item.length}
+			/>
 		</div>
 	)
 }

@@ -408,6 +408,81 @@ export async function updateSaleStatus(saleId: string, status: SaleStatus) {
   revalidatePath('/admin')
 }
 
+export async function voidSale(saleId: string) {
+  await requireL2AuthServer()
+  const service = createServiceClient()
+
+  const { data: sale, error: saleError } = await service
+    .from('sale')
+    .select('id, status')
+    .eq('id', saleId)
+    .maybeSingle()
+
+  if (saleError) {
+    throw new Error(`No se pudo consultar la venta: ${saleError.message}`)
+  }
+
+  if (!sale) {
+    throw new Error('La venta no existe.')
+  }
+
+  if (sale.status === 'cancelado') {
+    throw new Error('La venta ya se encuentra anulada.')
+  }
+
+  const { data: items, error: itemsError } = await service
+    .from('sale_item')
+    .select('id, variant_id, quantity')
+    .eq('sale_id', saleId)
+
+  if (itemsError) {
+    throw new Error(`No se pudieron obtener los ítems de la venta: ${itemsError.message}`)
+  }
+
+  const variantIds = [...new Set((items ?? []).map((item) => item.variant_id).filter(Boolean) as string[])]
+
+  if (variantIds.length > 0) {
+    const { data: variants, error: variantsError } = await service
+      .from('product_variant')
+      .select('id, stock')
+      .in('id', variantIds)
+
+    if (variantsError) {
+      throw new Error(`No se pudo consultar el inventario: ${variantsError.message}`)
+    }
+
+    const stockById = new Map((variants ?? []).map((variant) => [variant.id, variant.stock]))
+
+    for (const item of items ?? []) {
+      if (!item.variant_id) continue
+      const currentStock = stockById.get(item.variant_id) ?? 0
+      const restoredStock = currentStock + item.quantity
+      const { error } = await service
+        .from('product_variant')
+        .update({ stock: restoredStock })
+        .eq('id', item.variant_id)
+
+      if (error) {
+        throw new Error(`No se pudo restaurar el stock: ${error.message}`)
+      }
+    }
+  }
+
+  const { error: statusError } = await service
+    .from('sale')
+    .update({ status: 'cancelado' as SaleStatus })
+    .eq('id', saleId)
+
+  if (statusError) {
+    throw new Error(`No se pudo anular la venta: ${statusError.message}`)
+  }
+
+  revalidatePath('/admin/sales')
+  revalidatePath(`/admin/sales/${saleId}`)
+  revalidatePath('/admin/inventory')
+  revalidatePath('/admin')
+}
+
 export async function uploadPromotionImage(file: File, scope: 'banners' | 'cards'): Promise<string> {
   const service = createServiceClient()
   const extension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
