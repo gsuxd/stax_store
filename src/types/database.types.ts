@@ -313,6 +313,7 @@ export type Database = {
       product: {
         Row: {
           brand_id: string | null
+          cost_usd: number
           created_at: string | null
           description: string | null
           id: string
@@ -326,6 +327,7 @@ export type Database = {
         }
         Insert: {
           brand_id?: string | null
+          cost_usd?: number
           created_at?: string | null
           description?: string | null
           id?: string
@@ -339,6 +341,7 @@ export type Database = {
         }
         Update: {
           brand_id?: string | null
+          cost_usd?: number
           created_at?: string | null
           description?: string | null
           id?: string
@@ -425,6 +428,7 @@ export type Database = {
       product_variant: {
         Row: {
           attributes: Json | null
+          cost_usd: number
           created_at: string | null
           id: string
           name: string | null
@@ -435,6 +439,7 @@ export type Database = {
         }
         Insert: {
           attributes?: Json | null
+          cost_usd?: number
           created_at?: string | null
           id?: string
           name?: string | null
@@ -445,6 +450,7 @@ export type Database = {
         }
         Update: {
           attributes?: Json | null
+          cost_usd?: number
           created_at?: string | null
           id?: string
           name?: string | null
