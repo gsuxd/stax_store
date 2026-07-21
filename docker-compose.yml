@@ -16,5 +16,5 @@ services:
 
 networks:
   stax-network:
-    driver: bridge
+    external: true
     
