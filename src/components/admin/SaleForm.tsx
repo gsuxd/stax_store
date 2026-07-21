@@ -252,8 +252,7 @@ export default function SaleForm({
         saved_cart_id: savedCartId || null,
       });
 
-      router.push(`/admin/sales/${sale.id}`);
-      router.refresh();
+      router.replace(`/admin/sales/${sale.id}`);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Error inesperado. Intenta de nuevo."
       alert(message)
