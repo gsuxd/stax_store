@@ -11,6 +11,8 @@ services:
       - NODE_ENV=production
     networks:
       - stax-network
+    volumes:
+      - ./logs:/app/logs
 
 networks:
   stax-network:
