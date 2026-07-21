@@ -111,7 +111,7 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
       <div className="stx-hover-lift overflow-hidden rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
         <div className="border-b border-[#f1f5f9] bg-[#f8fafc] px-4 py-4 sm:px-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-            <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[480px]">
+            <div className="stx-stagger grid gap-3 sm:grid-cols-2 lg:min-w-[480px]">
               <label className="space-y-1.5 sm:col-span-2">
                 <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
                   Clientes

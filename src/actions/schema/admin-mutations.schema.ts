@@ -6,6 +6,7 @@ export const productVariantSchema = z.object({
   attributes: z.record(z.string(), z.string()).optional().default({}),
   stock: z.coerce.number().int().min(0),
   price_adjustment: z.coerce.number().default(0),
+  cost_usd: z.coerce.number().min(0).default(0),
 })
 
 export const productInputSchema = z.object({
@@ -15,6 +16,7 @@ export const productInputSchema = z.object({
   sku: z.string().min(3),
   description: z.string().min(10),
   price_usd: z.coerce.number().min(0.01),
+  cost_usd: z.coerce.number().min(0).default(0),
   brand_id: z.uuid(),
   categories: z.array(z.uuid()).min(1),
   specifications: z.record(z.string(), z.string()).optional().default({}),

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { format, startOfWeek, startOfMonth, startOfQuarter } from 'date-fns'
+import { format, startOfDay, startOfWeek, startOfMonth, startOfQuarter } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
   Area,
@@ -17,7 +17,7 @@ import {
 } from 'recharts'
 import type { SaleDataPoint, PromotionUsageRow, DashboardKpis } from '@/actions/dashboard'
 
-type Period = 'weekly' | 'monthly' | 'quarterly'
+type Period = 'daily' | 'weekly' | 'monthly' | 'quarterly'
 
 interface DashboardChartsProps {
   sales: SaleDataPoint[]
@@ -26,37 +26,42 @@ interface DashboardChartsProps {
 }
 
 const periodLabels: Record<Period, string> = {
+  daily: 'Diario',
   weekly: 'Semanal',
   monthly: 'Mensual',
   quarterly: 'Trimestral',
 }
 
 const periodButtons: { value: Period; label: string }[] = [
+  { value: 'daily', label: 'Diario' },
   { value: 'weekly', label: 'Semanal' },
   { value: 'monthly', label: 'Mensual' },
   { value: 'quarterly', label: 'Trimestral' },
 ]
 
 function getAggregated(sales: SaleDataPoint[], period: Period) {
-  const grouped = new Map<string, { count: number; total: number }>()
+  const grouped = new Map<string, { count: number; total: number; profit: number }>()
 
   const periodStartFn =
-    period === 'weekly' ? startOfWeek : period === 'monthly' ? startOfMonth : startOfQuarter
+    period === 'daily' ? startOfDay : period === 'weekly' ? startOfWeek : period === 'monthly' ? startOfMonth : startOfQuarter
 
   const labelFormat =
-    period === 'weekly'
+    period === 'daily'
       ? "d MMM"
-      : period === 'monthly'
-        ? "MMM yyyy"
-        : "'Q'Q yyyy"
+      : period === 'weekly'
+        ? "d MMM"
+        : period === 'monthly'
+          ? "MMM yyyy"
+          : "'Q'Q yyyy"
 
   for (const s of sales) {
     const date = new Date(s.created_at)
     if (Number.isNaN(date.getTime())) continue
     const key = format(periodStartFn(date, { locale: es }), labelFormat, { locale: es })
-    const entry = grouped.get(key) ?? { count: 0, total: 0 }
+    const entry = grouped.get(key) ?? { count: 0, total: 0, profit: 0 }
     entry.count++
     entry.total += s.final_total_usd
+    entry.profit += s.net_profit_usd
     grouped.set(key, entry)
   }
 
@@ -65,6 +70,7 @@ function getAggregated(sales: SaleDataPoint[], period: Period) {
       label,
       count: val.count,
       total: Math.round(val.total * 100) / 100,
+      profit: Math.round(val.profit * 100) / 100,
     }))
     .sort((a, b) => a.label.length - b.label.length || a.label.localeCompare(b.label))
 }
@@ -80,7 +86,7 @@ export default function DashboardCharts({ sales, promotions, kpis }: DashboardCh
     const monthly = getAggregated(sales, 'monthly')
     return monthly.reduce<{ label: string; total: number }[]>((acc, m) => {
       const prev = acc.length > 0 ? acc[acc.length - 1].total : 0
-      const cumulative = prev + m.total
+      const cumulative = prev + m.profit
       acc.push({ label: m.label, total: Math.round(cumulative * 100) / 100 })
       return acc
     }, [])
@@ -88,7 +94,7 @@ export default function DashboardCharts({ sales, promotions, kpis }: DashboardCh
 
   const promotionData = useMemo(() => promotions.slice(0, 8), [promotions])
 
-  const totalRevenue = sales.reduce((sum, s) => sum + s.final_total_usd, 0)
+  const totalNetProfit = sales.reduce((sum, s) => sum + s.net_profit_usd, 0)
   const totalSales = sales.length
   const promoSales = sales.filter((s) => s.promotion_id).length
   const conversionRate = totalSales > 0 ? Math.round((promoSales / totalSales) * 100) : 0
@@ -129,7 +135,7 @@ export default function DashboardCharts({ sales, promotions, kpis }: DashboardCh
         </h3>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <div className="stx-stagger grid grid-cols-1 gap-5 xl:grid-cols-2">
         <article className="stx-hover-lift rounded-3xl border border-[#e5e7eb] bg-white p-6 shadow-[0_14px_40px_rgba(17,24,39,0.05)]">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -200,10 +206,10 @@ export default function DashboardCharts({ sales, promotions, kpis }: DashboardCh
           <div className="mb-5 flex items-end justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-[#111827]">Ganancias generales</p>
-              <p className="mt-1 text-xs text-[#6b7280]">Ingresos acumulados mensualmente.</p>
+              <p className="mt-1 text-xs text-[#6b7280]">Ganancia neta acumulada mensualmente (PVP − costo).</p>
             </div>
             <p className="text-sm font-semibold text-[#111827]">
-              ${totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              ${totalNetProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
           </div>
 
@@ -240,7 +246,7 @@ export default function DashboardCharts({ sales, promotions, kpis }: DashboardCh
                     backgroundColor: '#ffffff',
                     color: '#111827',
                   }}
-                  formatter={(value: unknown) => [`$${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Acumulado']}
+                  formatter={(value: unknown) => [`$${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, 'Ganancia neta']}
                 />
                 <Area
                   type="monotone"

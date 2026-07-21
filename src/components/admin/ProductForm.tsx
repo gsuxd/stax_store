@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useProductForm from '@/hooks/useProductForm'
 import { Controller, type Control } from "react-hook-form";
-import { Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X, TrendingUp } from "lucide-react";
 import BrandModal from "@/components/admin/BrandModal";
 import CategoryModal from "@/components/admin/CategoryModal";
 import ImageGalleryUpload from "@/components/admin/ImageGalleryUpload";
@@ -28,6 +28,31 @@ type ParsedInitialData = {
   image_url?: string;
   slug?: string;
 };
+
+function formatUsd(value: number): string {
+  return value.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function computeProfit(sellPrice: number, cost: number) {
+  const amount = sellPrice - cost;
+  const percent = cost > 0 ? (amount / cost) * 100 : null;
+  return { amount, percent };
+}
+
+function ProfitBadge({ amount, percent }: { amount: number; percent: number | null }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+      <TrendingUp size={11} />
+      {formatUsd(amount)}
+      {percent !== null && <span className="text-emerald-600/80">({percent.toFixed(1)}%)</span>}
+    </span>
+  );
+}
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -265,7 +290,7 @@ export default function ProductForm({ categories, brands, initialData }: Product
             htmlFor="price_usd"
             className="text-sm font-semibold text-[#1C1C1C]"
           >
-            Precio en USD
+            Precio de venta al público (USD)
           </label>
           <input
             id="price_usd"
@@ -281,6 +306,45 @@ export default function ProductForm({ categories, brands, initialData }: Product
             </p>
           )}
         </div>
+
+        <div className="space-y-2">
+          <label
+            htmlFor="cost_usd"
+            className="text-sm font-semibold text-[#1C1C1C]"
+          >
+            Precio base / costo (USD)
+          </label>
+          <input
+            id="cost_usd"
+            {...register("cost_usd")}
+            type="number"
+            step="0.01"
+            min="0"
+            className="h-12 w-full rounded-2xl border border-[#d3d3d3] bg-[#f8fafc] px-4 text-sm text-[#1C1C1C] outline-none transition duration-200 placeholder:text-[#8A8A8A] focus:border-[#0047AB] focus:bg-white focus:ring-2 focus:ring-[#0047AB]/20"
+            placeholder="0.00"
+          />
+          {errors.cost_usd && (
+            <p className="mt-1 text-xs text-red-600">
+              {errors.cost_usd.message}
+            </p>
+          )}
+        </div>
+
+        {(() => {
+          const sell = Number(watch("price_usd") || 0);
+          const cost = Number(watch("cost_usd") || 0);
+          if (sell <= 0 && cost <= 0) return null;
+          const profit = computeProfit(sell, cost);
+          return (
+            <div className="md:col-span-2 -mt-2 flex items-center gap-2 rounded-2xl border border-emerald-100 bg-emerald-50/50 px-4 py-3 text-sm">
+              <span className="font-semibold text-emerald-800">Ganancia neta:</span>
+              <ProfitBadge amount={profit.amount} percent={profit.percent} />
+              <span className="text-[11px] text-emerald-700/70">
+                {formatUsd(sell)} − {formatUsd(cost)}
+              </span>
+            </div>
+          );
+        })()}
 
         <div className="space-y-3 md:col-span-2">
           <div className="flex items-center justify-between gap-3">
@@ -462,6 +526,7 @@ export default function ProductForm({ categories, brands, initialData }: Product
                       sku: "",
                       stock: 0,
                       price_adjustment: 0,
+                      cost_usd: 0,
                       attributes: {},
                     })
                   }
@@ -483,6 +548,9 @@ export default function ProductForm({ categories, brands, initialData }: Product
                       SKU
                     </th>
                     <th className="px-6 py-3 text-slate-500 font-bold uppercase tracking-wider w-24">
+                      Costo
+                    </th>
+                    <th className="px-6 py-3 text-slate-500 font-bold uppercase tracking-wider w-24">
                       Precio +
                     </th>
                     <th className="px-6 py-3 text-slate-500 font-bold uppercase tracking-wider w-24">
@@ -495,7 +563,7 @@ export default function ProductForm({ categories, brands, initialData }: Product
                   {fields.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={5}
+                        colSpan={6}
                         className="px-6 py-12 text-center text-slate-400 italic"
                       >
                         No hay variantes definidas. Usa el generador superior o
@@ -503,64 +571,86 @@ export default function ProductForm({ categories, brands, initialData }: Product
                       </td>
                     </tr>
                   ) : (
-                    fields.map((field, index) => (
-                      <tr
-                        key={field.id}
-                        className="hover:bg-slate-50/50 transition-colors"
-                      >
-                        <td className="px-6 py-4">
-                          <input
-                            {...register(`variants.${index}.name`)}
-                            className="w-full bg-transparent font-semibold text-slate-700 outline-none focus:text-[#0047AB]"
-                            placeholder="Nombre de la variante"
-                          />
-                          {field.attributes &&
-                            Object.keys(field.attributes).length > 0 && (
-                              <div className="flex flex-wrap gap-1 mt-1">
-                                {Object.entries(
-                                  field.attributes as Record<string, string>,
-                                ).map(([k, v]) => (
-                                  <span
-                                    key={k}
-                                    className="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded"
-                                  >
-                                    {k}: {v}
-                                  </span>
-                                ))}
+                    fields.map((field, index) => {
+                      const variantSell =
+                        Number(watch("price_usd") || 0) +
+                        Number(watch(`variants.${index}.price_adjustment`) || 0);
+                      const variantCost = Number(watch(`variants.${index}.cost_usd`) || 0);
+                      const profit = computeProfit(variantSell, variantCost);
+                      const showProfit = variantSell > 0 || variantCost > 0;
+                      return (
+                        <tr
+                          key={field.id}
+                          className="hover:bg-slate-50/50 transition-colors"
+                        >
+                          <td className="px-6 py-4">
+                            <input
+                              {...register(`variants.${index}.name`)}
+                              className="w-full bg-transparent font-semibold text-slate-700 outline-none focus:text-[#0047AB]"
+                              placeholder="Nombre de la variante"
+                            />
+                            {field.attributes &&
+                              Object.keys(field.attributes).length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {Object.entries(
+                                    field.attributes as Record<string, string>,
+                                  ).map(([k, v]) => (
+                                    <span
+                                      key={k}
+                                      className="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded"
+                                    >
+                                      {k}: {v}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            {showProfit && (
+                              <div className="mt-1.5">
+                                <ProfitBadge amount={profit.amount} percent={profit.percent} />
                               </div>
                             )}
-                        </td>
-                        <td className="px-6 py-4">
-                          <input
-                            {...register(`variants.${index}.sku`)}
-                            className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white focus:border-[#0047AB] outline-none"
-                          />
-                        </td>
-                        <td className="px-6 py-4">
-                          <input
-                            type="number"
-                            step="0.01"
-                            {...register(`variants.${index}.price_adjustment`)}
-                            className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white focus:border-[#0047AB] outline-none"
-                          />
-                        </td>
-                        <td className="px-6 py-4">
-                          <input
-                            type="number"
-                            {...register(`variants.${index}.stock`)}
-                            className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white focus:border-[#0047AB] outline-none"
-                          />
-                        </td>
-                        <td className="px-6 py-4">
-                          <button
-                            onClick={() => remove(index)}
-                            className="text-slate-300 hover:text-red-500 transition"
-                          >
-                            <X size={14} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                          </td>
+                          <td className="px-6 py-4">
+                            <input
+                              {...register(`variants.${index}.sku`)}
+                              className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white focus:border-[#0047AB] outline-none"
+                            />
+                          </td>
+                          <td className="px-6 py-4">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              {...register(`variants.${index}.cost_usd`)}
+                              className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white focus:border-[#0047AB] outline-none"
+                            />
+                          </td>
+                          <td className="px-6 py-4">
+                            <input
+                              type="number"
+                              step="0.01"
+                              {...register(`variants.${index}.price_adjustment`)}
+                              className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white focus:border-[#0047AB] outline-none"
+                            />
+                          </td>
+                          <td className="px-6 py-4">
+                            <input
+                              type="number"
+                              {...register(`variants.${index}.stock`)}
+                              className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white focus:border-[#0047AB] outline-none"
+                            />
+                          </td>
+                          <td className="px-6 py-4">
+                            <button
+                              onClick={() => remove(index)}
+                              className="text-slate-300 hover:text-red-500 transition"
+                            >
+                              <X size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>

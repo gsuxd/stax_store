@@ -42,6 +42,7 @@ export const variantSchema = z.object({
   attributes: z.record(z.string(), z.string()).optional().default({}),
   stock: z.coerce.number().int("Debe ser un número entero").min(0, "Mínimo 0"),
   price_adjustment: z.coerce.number().default(0),
+  cost_usd: z.coerce.number().min(0, "El costo no puede ser negativo").default(0),
 });
 
 export type VariantFormValues = z.infer<typeof variantSchema>;
@@ -51,6 +52,7 @@ export const productSchema = z.object({
   sku: z.string().min(3, "Mínimo 3 caracteres"),
   description: z.string().min(10, "Mínimo 10 caracteres"),
   price_usd: z.coerce.number().min(0.01, "El precio debe ser mayor a 0"),
+  cost_usd: z.coerce.number().min(0, "El costo no puede ser negativo").default(0),
   brand_id: z.string().uuid("Seleccione una marca válida"),
   categories: z.array(z.string()).min(1, "Seleccione al menos una categoría"),
   images: z.any().optional(),

@@ -14,6 +14,7 @@ interface VariantRow {
   attributes: Record<string, string>;
   sku: string;
   price_adjustment: number;
+  cost_usd: number;
   stock: number;
 }
 
@@ -35,6 +36,7 @@ export default function VariantMatrixBuilder({
   const [previewRows, setPreviewRows] = useState<VariantRow[]>([]);
   const [defaultStock, setDefaultStock] = useState<number>(0);
   const [defaultPriceAdjustment, setDefaultPriceAdjustment] = useState<number>(0);
+  const [defaultCostUsd, setDefaultCostUsd] = useState<number>(0);
 
   // ── Handlers for Options ──────────────────────────────────────────────
 
@@ -108,12 +110,13 @@ export default function VariantMatrixBuilder({
         attributes,
         sku: baseSku ? `${baseSku}-${attrSlug}` : attrSlug,
         price_adjustment: defaultPriceAdjustment,
+        cost_usd: defaultCostUsd,
         stock: defaultStock,
       };
     });
 
     setPreviewRows(rows);
-  }, [options, baseSku, defaultStock, defaultPriceAdjustment]);
+  }, [options, baseSku, defaultStock, defaultPriceAdjustment, defaultCostUsd]);
 
   // ── Sync with Parent ──────────────────────────────────────────────────
 
@@ -123,6 +126,7 @@ export default function VariantMatrixBuilder({
       sku: row.sku,
       stock: row.stock,
       price_adjustment: row.price_adjustment,
+      cost_usd: row.cost_usd,
       attributes: row.attributes,
     }));
     onVariantsGenerated(finalVariants);
@@ -212,7 +216,7 @@ export default function VariantMatrixBuilder({
 
         {options.length > 0 && (
           <div className="space-y-4 pt-2">
-            <div className="grid grid-cols-2 gap-4 rounded-2xl border border-slate-100 bg-slate-50/50 p-4">
+            <div className="grid grid-cols-3 gap-4 rounded-2xl border border-slate-100 bg-slate-50/50 p-4">
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-1">Stock Inicial (por variante)</label>
                 <input
@@ -230,6 +234,18 @@ export default function VariantMatrixBuilder({
                   step="0.01"
                   value={defaultPriceAdjustment}
                   onChange={(e) => setDefaultPriceAdjustment(parseFloat(e.target.value) || 0)}
+                  placeholder="0.00"
+                  className={inputClass + " w-full bg-white"}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 ml-1">Costo Base (USD)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={defaultCostUsd}
+                  onChange={(e) => setDefaultCostUsd(parseFloat(e.target.value) || 0)}
                   placeholder="0.00"
                   className={inputClass + " w-full bg-white"}
                 />
@@ -267,6 +283,7 @@ export default function VariantMatrixBuilder({
                 <tr>
                   <th className="px-4 py-3 font-bold text-slate-500 uppercase tracking-wider">Variación</th>
                   <th className="px-4 py-3 font-bold text-slate-500 uppercase tracking-wider w-32">SKU</th>
+                  <th className="px-4 py-3 font-bold text-slate-500 uppercase tracking-wider w-24">Costo</th>
                   <th className="px-4 py-3 font-bold text-slate-500 uppercase tracking-wider w-24">Precio +</th>
                   <th className="px-4 py-3 font-bold text-slate-500 uppercase tracking-wider w-24">Stock</th>
                 </tr>
@@ -289,6 +306,20 @@ export default function VariantMatrixBuilder({
                         onChange={(e) => {
                           const newRows = [...previewRows];
                           newRows[idx].sku = e.target.value;
+                          setPreviewRows(newRows);
+                        }}
+                        className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white outline-none focus:border-[#0047AB]"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={row.cost_usd}
+                        onChange={(e) => {
+                          const newRows = [...previewRows];
+                          newRows[idx].cost_usd = parseFloat(e.target.value) || 0;
                           setPreviewRows(newRows);
                         }}
                         className="w-full h-8 px-2 rounded-lg border border-slate-200 bg-white outline-none focus:border-[#0047AB]"

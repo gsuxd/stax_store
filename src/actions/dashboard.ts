@@ -6,6 +6,7 @@ import { getExchangeRate } from "@/actions/exchange-rate"
 export type SaleDataPoint = {
   created_at: string
   final_total_usd: number
+  net_profit_usd: number
   currency_paid: string | null
   promotion_id: string | null
   promotion_discount_usd: number | null
@@ -22,6 +23,7 @@ export type DashboardKpis = {
   lowStockCount: number
   bcvRate: number | null
   monthlyRevenue: number
+  monthlyNetProfit: number
 }
 
 export type DashboardData = {
@@ -37,7 +39,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     await Promise.all([
       supabase
         .from("sale")
-        .select("created_at, final_total_usd, currency_paid, promotion_id, promotion_discount_usd")
+        .select("id, created_at, final_total_usd, currency_paid, promotion_id, promotion_discount_usd, sale_item(quantity, unit_price_usd, product_variant(cost_usd), product(cost_usd))")
         .neq("status", "cancelado")
         .order("created_at", { ascending: true }),
 
@@ -53,13 +55,37 @@ export async function getDashboardData(): Promise<DashboardData> {
       getExchangeRate(),
     ])
 
-  const sales: SaleDataPoint[] = (salesResult.data ?? []).map((s) => ({
-    created_at: s.created_at as string,
-    final_total_usd: Number(s.final_total_usd),
-    currency_paid: s.currency_paid,
-    promotion_id: s.promotion_id,
-    promotion_discount_usd: s.promotion_discount_usd != null ? Number(s.promotion_discount_usd) : null,
-  }))
+  type SaleRow = {
+    created_at: string
+    final_total_usd: number
+    promotion_id: string | null
+    promotion_discount_usd: number | null
+    sale_item: Array<{
+      quantity: number
+      unit_price_usd: number
+      product_variant: { cost_usd: number } | null
+      product: { cost_usd: number } | null
+    }> | null
+  }
+
+  const sales: SaleDataPoint[] = ((salesResult.data ?? []) as unknown as SaleRow[]).map((s) => {
+    const net_profit_usd = (s.sale_item ?? []).reduce((sum, item) => {
+      const unitPrice = Number(item.unit_price_usd)
+      const baseCost = Number(item.product?.cost_usd ?? 0)
+      const variantCostDelta = Number(item.product_variant?.cost_usd ?? 0)
+      const unitCost = baseCost + variantCostDelta
+      return sum + (unitPrice - unitCost) * item.quantity
+    }, 0)
+
+    return {
+      created_at: s.created_at,
+      final_total_usd: Number(s.final_total_usd),
+      net_profit_usd: Math.round(net_profit_usd * 100) / 100,
+      currency_paid: (s as { currency_paid?: string | null }).currency_paid ?? null,
+      promotion_id: s.promotion_id,
+      promotion_discount_usd: s.promotion_discount_usd != null ? Number(s.promotion_discount_usd) : null,
+    }
+  })
 
   const totalProducts = (productsResult as { count?: number }).count ?? 0
 
@@ -72,6 +98,9 @@ export async function getDashboardData(): Promise<DashboardData> {
   const monthlyRevenue = sales
     .filter((s) => s.created_at >= startOfMonth)
     .reduce((sum, s) => sum + s.final_total_usd, 0)
+  const monthlyNetProfit = sales
+    .filter((s) => s.created_at >= startOfMonth)
+    .reduce((sum, s) => sum + s.net_profit_usd, 0)
 
   const bcvRate =
     exchangeResult && "success" in exchangeResult && exchangeResult.success
@@ -83,6 +112,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     lowStockCount,
     bcvRate,
     monthlyRevenue,
+    monthlyNetProfit,
   }
 
   const promotionMap = new Map<string, { count: number; totalDiscount: number }>()

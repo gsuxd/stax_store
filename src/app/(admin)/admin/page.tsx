@@ -50,7 +50,7 @@ export default async function AdminDashboardPage() {
           </span>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="stx-stagger mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {kpiCards.map((kpi) => (
             <article key={kpi.label} className="stx-hover-card rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{kpi.label}</p>

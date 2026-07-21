@@ -15,18 +15,19 @@ type AdminShellProps = {
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 	return (
 		<div className="flex h-full flex-col gap-6">
-			<div>
+			<div className="relative -mx-2 rounded-2xl bg-gradient-to-br from-[#0047AB]/8 via-[#87CEEB]/12 to-transparent p-4">
 				<Link href="/admin" onClick={onNavigate} className="inline-block transition duration-200 hover:opacity-90">
 					<Image src="/logo.png" alt="Shop Stax" width={110} height={34} className="h-8 w-auto" />
 				</Link>
-				<p className="mt-3 text-sm leading-6 text-slate-500">
+				<p className="mt-3 text-sm leading-6 text-slate-600">
 					Panel interno para gestión comercial, inventario y configuración.
 				</p>
 			</div>
 
 			<AdminNav onNavigate={onNavigate} />
 
-			<div className="mt-auto border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500">
+			<div className="relative mt-auto border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500">
+				<span className="absolute -top-px left-0 h-[2px] w-12 rounded-full bg-gradient-to-r from-[#0047AB] to-[#87CEEB]" aria-hidden="true" />
 				Las acciones administrativas se restringen a usuarios con perfil en la tabla admin_profile.
 			</div>
 		</div>
@@ -54,7 +55,7 @@ export default function AdminShell({ isSuperadmin, signOutAction, children }: Ad
 	return (
 		<div className="flex h-screen w-full overflow-hidden bg-[#f4f4f4]">
 			{/* ── Sidebar desktop ──────────────────────────────────────── */}
-			<aside className="hidden h-full w-72 shrink-0 flex-col border-r border-[#D3D3D3] bg-white lg:flex">
+			<aside className="hidden h-full w-72 shrink-0 flex-col border-r border-[#D3D3D3] bg-gradient-to-b from-[#f8fbff] via-white to-[#eef4fc] lg:flex">
 				<div className="flex-1 overflow-y-auto p-6">
 					<SidebarContent />
 				</div>
@@ -69,7 +70,7 @@ export default function AdminShell({ isSuperadmin, signOutAction, children }: Ad
 						className="absolute inset-0 cursor-default bg-black/50 backdrop-blur-sm"
 						onClick={closeDrawer}
 					/>
-					<aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-[#D3D3D3] bg-white shadow-[0_24px_60px_rgba(17,24,39,0.18)]">
+					<aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-[#D3D3D3] bg-gradient-to-b from-[#f8fbff] via-white to-[#eef4fc] shadow-[0_24px_60px_rgba(17,24,39,0.18)]">
 						<div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
 							<Link href="/admin" onClick={closeDrawer} className="inline-block">
 								<Image src="/logo.png" alt="Shop Stax" width={110} height={34} className="h-8 w-auto" />
@@ -132,7 +133,9 @@ export default function AdminShell({ isSuperadmin, signOutAction, children }: Ad
 				</header>
 
 				<main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-					{children}
+					<div key={typeof window !== 'undefined' ? window.location.pathname : undefined} className="stx-page-enter">
+						{children}
+					</div>
 				</main>
 			</div>
 		</div>

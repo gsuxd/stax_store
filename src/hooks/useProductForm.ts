@@ -37,6 +37,7 @@ export default function useProductForm({ initialData, categories, brands } : { i
       sku: "",
       description: "",
       price_usd: 0,
+      cost_usd: 0,
       categories: [],
       brand_id: "",
       variants: [
@@ -46,6 +47,7 @@ export default function useProductForm({ initialData, categories, brands } : { i
           attributes: {},
           stock: 0,
           price_adjustment: 0,
+          cost_usd: 0,
         },
       ],
     },
@@ -96,6 +98,7 @@ export default function useProductForm({ initialData, categories, brands } : { i
         sku: values.sku,
         description: values.description,
         price_usd: values.price_usd,
+        cost_usd: values.cost_usd ?? 0,
         brand_id: values.brand_id,
         categories: values.categories,
         specifications: values.specifications || {},

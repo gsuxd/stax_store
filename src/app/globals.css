@@ -288,3 +288,81 @@ body {
     transform: scale(1);
   }
 }
+
+/* ── Page-level entrance animations ───────────────────────────────────── */
+@keyframes stx-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stx-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes stx-pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(0, 71, 171, 0.45);
+  }
+  50% {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 6px rgba(0, 71, 171, 0);
+  }
+}
+
+@keyframes stx-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.stx-page-enter {
+  animation: stx-fade-up 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.stx-fade-in {
+  animation: stx-fade-in 0.35s ease-out both;
+}
+
+/* Staggered children: each appears slightly after the previous one */
+.stx-stagger > * {
+  animation: stx-fade-up 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.stx-stagger > *:nth-child(1)  { animation-delay:   0ms; }
+.stx-stagger > *:nth-child(2)  { animation-delay:  60ms; }
+.stx-stagger > *:nth-child(3)  { animation-delay: 120ms; }
+.stx-stagger > *:nth-child(4)  { animation-delay: 180ms; }
+.stx-stagger > *:nth-child(5)  { animation-delay: 240ms; }
+.stx-stagger > *:nth-child(6)  { animation-delay: 300ms; }
+.stx-stagger > *:nth-child(7)  { animation-delay: 360ms; }
+.stx-stagger > *:nth-child(8)  { animation-delay: 420ms; }
+.stx-stagger > *:nth-child(9)  { animation-delay: 480ms; }
+.stx-stagger > *:nth-child(10) { animation-delay: 540ms; }
+
+.stx-pulse-dot {
+  animation: stx-pulse-dot 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stx-page-enter,
+  .stx-fade-in,
+  .stx-stagger > *,
+  .stx-pulse-dot {
+    animation: none !important;
+  }
+}
