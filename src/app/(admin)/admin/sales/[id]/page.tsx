@@ -15,7 +15,7 @@ export default async function SaleDetailPage({
 		.from('sale')
 		.select(`
 			*,
-			customer_profile(full_name, phone_number, shipping_address, dni),
+			customer_profile!sale_customer_profile_id_fkey(full_name, phone_number, shipping_address, dni),
 			sale_item(
 				id,
 				quantity,
