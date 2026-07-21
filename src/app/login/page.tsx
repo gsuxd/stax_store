@@ -1,7 +1,8 @@
+import { Suspense } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Shield, Sparkles, Rocket } from 'lucide-react'
+import { Sparkles, Rocket } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { checkSuperadminExists } from '@/actions/setup'
 import AdminLoginCard from '@/components/auth/AdminLoginCard'
@@ -15,7 +16,17 @@ type LoginPageProps = {
 	}>
 }
 
-export default async function LoginPage({ searchParams }: LoginPageProps) {
+function LoginFallback() {
+	return (
+		<main className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(0,71,171,0.16),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(135,206,235,0.2),transparent_30%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] px-4 py-6 text-[#1c1c1c] sm:px-6 lg:px-8">
+			<div className="relative mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-6xl items-center justify-center">
+				<div className="h-10 w-10 animate-spin rounded-full border-2 border-[#0047AB] border-t-transparent" />
+			</div>
+		</main>
+	)
+}
+
+async function LoginContent({ searchParams }: LoginPageProps) {
 	const resolvedSearchParams = await searchParams
 	const message = Array.isArray(resolvedSearchParams.message)
 		? resolvedSearchParams.message[0]
@@ -46,7 +57,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 		redirect('/')
 	}
 
-	// ── Sin superadmin → mostrar formulario de setup inicial ──
 	if (!hasSuperadmin) {
 		return (
 			<main className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(0,71,171,0.16),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(135,206,235,0.2),transparent_30%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] px-4 py-6 text-[#1c1c1c] sm:px-6 lg:px-8">
@@ -93,7 +103,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 						</div>
 					</section>
 
-					<CreateSuperadminForm initialMessage={message ?? null} />
+					<CreateSuperadminForm initialMessage={message} />
 				</div>
 			</main>
 		)
@@ -144,8 +154,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 					</div>
 				</section>
 
-				<AdminLoginCard initialMessage={message ?? null} />
+				<AdminLoginCard initialMessage={message} />
 			</div>
 		</main>
+	)
+}
+
+export default function LoginPage({ searchParams }: LoginPageProps) {
+	return (
+		<Suspense fallback={<LoginFallback />}>
+			<LoginContent searchParams={searchParams} />
+		</Suspense>
 	)
 }

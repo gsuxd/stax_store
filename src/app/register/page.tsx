@@ -1,7 +1,8 @@
+import { Suspense } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowRight, CheckCircle2, LockKeyhole, Shield, Sparkles, UserRound } from 'lucide-react'
+import { ArrowRight, LockKeyhole, Sparkles, UserRound } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getSiteSettings } from '@/actions/app-settings'
 
@@ -13,7 +14,15 @@ type RegisterPageProps = {
 	}>
 }
 
-export default async function RegisterPage({ searchParams }: RegisterPageProps) {
+function RegisterFallback() {
+	return (
+		<main className="relative min-h-screen flex items-center justify-center bg-[radial-gradient(circle_at_top_left,rgba(0,71,171,0.08),transparent_34%),linear-gradient(180deg,#f8fafc_0%,#eef2ff_100%)] px-4 py-6">
+			<div className="h-10 w-10 animate-spin rounded-full border-2 border-[#0047AB] border-t-transparent" />
+		</main>
+	)
+}
+
+async function RegisterContent({ searchParams }: RegisterPageProps) {
 	const resolvedSearchParams = await searchParams
 	const message = Array.isArray(resolvedSearchParams.message)
 		? resolvedSearchParams.message[0]
@@ -121,14 +130,14 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
 					<div className="absolute bottom-0 left-0 h-64 w-64 rounded-full bg-[#87ceeb]/20 blur-3xl" />
 
 					<div className="relative space-y-6">
-<Link href="/" className="inline-block transition hover:opacity-90">
-						<Image
-							src="/logo.png"
-							alt="Stax"
-							width={120}
-							height={36}
-							className="h-9 w-auto brightness-0 invert"
-						/>
+						<Link href="/" className="inline-block transition hover:opacity-90">
+							<Image
+								src="/logo.png"
+								alt="Stax"
+								width={120}
+								height={36}
+								className="h-9 w-auto brightness-0 invert"
+							/>
 						</Link>
 
 						<div>
@@ -299,5 +308,13 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
 				</section>
 			</div>
 		</main>
+	)
+}
+
+export default function RegisterPage({ searchParams }: RegisterPageProps) {
+	return (
+		<Suspense fallback={<RegisterFallback />}>
+			<RegisterContent searchParams={searchParams} />
+		</Suspense>
 	)
 }

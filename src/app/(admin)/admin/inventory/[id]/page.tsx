@@ -1,14 +1,19 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import ProductForm from '@/components/admin/ProductForm'
 
-export default async function EditProductPage({
-	params,
-}: {
-	params: Promise<{ id: string }>
-}) {
-	const { id } = await params
+function EditProductSkeleton() {
+	return (
+		<div className="mx-auto max-w-5xl space-y-6">
+			<div className="h-8 w-48 animate-pulse rounded-lg bg-slate-200" />
+			<div className="h-96 animate-pulse rounded-2xl bg-slate-100" />
+		</div>
+	)
+}
+
+async function EditProductLoader({ id }: { id: string }) {
 	const supabase = await createClient()
 
 	const [brandsRes, categoriesRes, productRes] = await Promise.all([
@@ -36,6 +41,16 @@ export default async function EditProductPage({
 		variants: rawProduct.product_variant || [],
 	}
 
+	return <ProductForm brands={brands} categories={categories} initialData={transformedProduct} />
+}
+
+export default async function EditProductPage({
+	params,
+}: {
+	params: Promise<{ id: string }>
+}) {
+	const { id } = await params
+
 	return (
 		<div className="mx-auto max-w-5xl space-y-6">
 			<header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -53,7 +68,9 @@ export default async function EditProductPage({
 				</Link>
 			</header>
 
-			<ProductForm brands={brands} categories={categories} initialData={transformedProduct} />
+			<Suspense fallback={<EditProductSkeleton />}>
+				<EditProductLoader id={id} />
+			</Suspense>
 		</div>
 	)
 }
