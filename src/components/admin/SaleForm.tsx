@@ -202,6 +202,9 @@ export default function SaleForm({
   }, [watchedPromotionId, subtotal, promotions, setValue]);
 
   // ── Precargar datos desde un carrito guardado ─────────────────────────
+  // Dependemos solo del id para no resetear el formulario cuando el padre
+  // re-renderiza con un nuevo objeto preloadedCart (ej. durante un server action
+  // disparado por requireL2 al abrir el modal de passkey).
   useEffect(() => {
     if (!preloadedCart) return;
 
@@ -225,7 +228,8 @@ export default function SaleForm({
     };
 
     reset(defaults);
-  }, [preloadedCart, reset]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preloadedCart?.id, reset]);
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const onSubmit = async (values: SaleFormValues) => {

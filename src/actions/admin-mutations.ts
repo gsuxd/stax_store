@@ -521,12 +521,13 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
   }))
 
   type RpcResult = { data: unknown; error: { message: string } | null }
-  const rpcFn = service.rpc as unknown as (
-    fn: string,
-    args: Record<string, unknown>,
-  ) => Promise<RpcResult>
 
-  const { error: stockError } = await rpcFn('decrement_variant_stock', {
+  const { error: stockError } = await (
+    service.rpc as unknown as (
+      fn: string,
+      args: Record<string, unknown>,
+    ) => Promise<RpcResult>
+  )('decrement_variant_stock', {
     items: stockItems,
   })
 

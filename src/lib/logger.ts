@@ -47,12 +47,16 @@ function formatLine(
   return `[${ts}] [${LEVEL_LABEL[level]}]${ctx} ${message}${tail}\n`
 }
 
+let fileLoggingBroken = false
+
 async function writeToFile(line: string): Promise<void> {
+  if (fileLoggingBroken) return
   try {
     await mkdir(LOG_DIR, { recursive: true })
     await appendFile(join(LOG_DIR, `${dayKey()}.log`), line, 'utf8')
   } catch (err) {
-    console.error('[logger] failed to write log file:', err)
+    fileLoggingBroken = true
+    console.error('[logger] file logging disabled after error:', err)
   }
 }
 
