@@ -53,10 +53,12 @@ async function writeToFile(line: string): Promise<void> {
   if (fileLoggingBroken) return
   try {
     await mkdir(LOG_DIR, { recursive: true })
+  } catch {
+  }
+  try {
     await appendFile(join(LOG_DIR, `${dayKey()}.log`), line, 'utf8')
-  } catch (err) {
+  } catch {
     fileLoggingBroken = true
-    console.error('[logger] file logging disabled after error:', err)
   }
 }
 

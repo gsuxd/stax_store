@@ -9,12 +9,13 @@ services:
       - .env.production
     environment:
       - NODE_ENV=production
+      - LOG_DIR=/app/logs
     networks:
       - stax-network
+    user: "1000:1000"
     volumes:
       - ./logs:/app/logs
 
 networks:
   stax-network:
     external: true
-    
