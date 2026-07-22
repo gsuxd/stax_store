@@ -167,6 +167,19 @@ function revalidateInventoryViews() {
   revalidatePath('/admin')
   revalidatePath('/product/[slug]', 'page')
   revalidateTag('category-cards', 'max')
+  // El dashboard cachea getDashboardData() con tag "dashboard".
+  // Invalidarlo fuerza a recalcular KPIs (totalProducts, lowStockCount, etc.)
+  revalidateTag('dashboard', 'max')
+}
+
+/**
+ * Invalida la caché del dashboard cuando una venta cambia los KPIs
+ * (monthlyRevenue, monthlyNetProfit, gráficos de volumen, etc.).
+ * El path /admin se invalida por revalidateInventoryViews pero el dashboard
+ * también se cachea por tag, así que hay que invalidar el tag explícitamente.
+ */
+function revalidateDashboard() {
+  revalidateTag('dashboard', 'max')
 }
 
 function revalidateCatalogViews() {
@@ -533,6 +546,7 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
   revalidatePath('/admin/inventory')
   revalidatePath('/admin')
   revalidatePath('/admin/saved-carts')
+  revalidateDashboard()
 
   // Limpieza del carrito guardado en segundo plano para no retrasar el redirect
   if (parsed.saved_cart_id) {
@@ -564,6 +578,7 @@ export async function updateSaleStatus(saleId: string, status: SaleStatus) {
   revalidatePath(`/admin/sales/${saleId}`)
   revalidatePath('/admin/inventory')
   revalidatePath('/admin')
+  revalidateDashboard()
 }
 
 export async function voidSale(saleId: string) {
@@ -647,6 +662,7 @@ export async function voidSale(saleId: string) {
   revalidatePath(`/admin/sales/${saleId}`)
   revalidatePath('/admin/inventory')
   revalidatePath('/admin')
+  revalidateDashboard()
 }
 
 export async function uploadPromotionImage(file: File, scope: 'banners' | 'cards'): Promise<string> {

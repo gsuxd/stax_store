@@ -1,5 +1,5 @@
 import { getDashboardData } from '@/actions/dashboard'
-import DashboardCharts from '@/components/admin/DashboardCharts'
+import DashboardCharts from '@/components/admin/DashboardChartsClient'
 import { formatCurrency } from '@/lib/utils/formatters'
 
 export default async function AdminDashboardPage() {

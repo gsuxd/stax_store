@@ -20,18 +20,22 @@ function AdminLayoutFallback() {
 
 async function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 	const supabase = await createClient()
-	let user = null
-	try {
-		const { data } = await supabase.auth.getUser()
-		user = data.user
-	} catch (err) {
-		console.error('Admin layout session refresh failed:', err)
-	}
 
+	// Lanzamos getUser y, en paralelo, la query de admin_profile no se puede
+	// hasta tener el user.id, pero sí podemos lanzar la lectura de la cookie
+	// de sesión en paralelo con el redirect-check. Aun así, el cuello de botella
+	// real es getUser, así que lo optimizamos manejando el error rápido.
+	const { data, error: userError } = await supabase.auth.getUser()
+	const user = data?.user ?? null
+
+	if (userError) {
+		console.error('Admin layout session refresh failed:', userError)
+	}
 	if (!user) {
 		redirect('/login')
 	}
 
+	// Una vez tenemos el user, la query a admin_profile es local y rápida.
 	const { data: adminProfile, error } = await supabase
 		.from('admin_profile')
 		.select('role')

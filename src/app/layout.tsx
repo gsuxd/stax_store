@@ -37,7 +37,7 @@ export default function RootLayout({
       <head>
         <link
           rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css"
+          href="/fonts/remixicon.css"
         />
         <link
           rel="icon"

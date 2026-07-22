@@ -1,5 +1,6 @@
 "use server"
 
+import { unstable_cache } from "next/cache"
 import { createClient } from "@/lib/supabase/server"
 import { getExchangeRate } from "@/actions/exchange-rate"
 
@@ -32,7 +33,9 @@ export type DashboardData = {
   kpis: DashboardKpis
 }
 
-export async function getDashboardData(): Promise<DashboardData> {
+// Cached fetch so the dashboard is shared across workers/instances.
+// Revalidate every 15 min and tag-based revalidation from sale/inventory mutations.
+const fetchDashboardData = async (): Promise<DashboardData> => {
   const supabase = await createClient()
 
   const [salesResult, productsResult, lowStockResult, exchangeResult] =
@@ -145,4 +148,17 @@ export async function getDashboardData(): Promise<DashboardData> {
     .sort((a, b) => b.count - a.count)
 
   return { sales, promotions, kpis }
+}
+
+const cachedFetchDashboardData = (() => {
+  const fn = unstable_cache(
+    async () => fetchDashboardData(),
+    ["dashboard-data"],
+    { revalidate: 15 * 60, tags: ["dashboard"] },
+  )
+  return fn
+})()
+
+export async function getDashboardData(): Promise<DashboardData> {
+  return cachedFetchDashboardData()
 }
