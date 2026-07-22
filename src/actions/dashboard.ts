@@ -1,7 +1,7 @@
 "use server"
 
 import { unstable_cache } from "next/cache"
-import { createClient } from "@/lib/supabase/server"
+import { createServiceClient } from "@/lib/supabase/server"
 import { getExchangeRate } from "@/actions/exchange-rate"
 
 export type SaleDataPoint = {
@@ -36,7 +36,7 @@ export type DashboardData = {
 // Cached fetch so the dashboard is shared across workers/instances.
 // Revalidate every 15 min and tag-based revalidation from sale/inventory mutations.
 const fetchDashboardData = async (): Promise<DashboardData> => {
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const [salesResult, productsResult, lowStockResult, exchangeResult] =
     await Promise.all([
