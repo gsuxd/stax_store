@@ -21,7 +21,7 @@ export default async function SaleDetailPage({
 				id,
 				quantity,
 				unit_price_usd,
-				product(name, images, image_url),
+				product(name, image_url, product_image(image_url)),
 				product_variant(name, sku, attributes)
 			)
 		`)

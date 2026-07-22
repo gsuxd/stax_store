@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Ban } from 'lucide-react'
+import { Ban, Loader2 } from 'lucide-react'
 import type { Database } from '@/types/database.types'
 import { formatCurrency, formatDate } from '@/lib/utils/formatters'
 import { updateSaleStatus } from '@/actions/admin-mutations'
@@ -22,7 +22,7 @@ type SaleItem = {
 	id: string
 	quantity: number
 	unit_price_usd: number
-	product: { name: string; images: string[] | null; image_url: string | null } | null
+	product: { name: string; images: string[] | null; image_url: string | null; product_image: { image_url: string }[] | null } | null
 	product_variant: ProductVariant | null
 }
 
@@ -126,6 +126,12 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 								<option key={opt.value} value={opt.value}>{opt.label}</option>
 							))}
 						</select>
+						{updating ? (
+							<span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+								<Loader2 className="h-3.5 w-3.5 animate-spin" />
+								Guardando…
+							</span>
+						) : null}
 						{currentStatus !== 'cancelado' ? (
 							<button
 								type="button"
@@ -133,7 +139,11 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 								disabled={updating}
 								className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition duration-200 hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
 							>
-								<Ban className="h-4 w-4" />
+								{updating ? (
+									<Loader2 className="h-4 w-4 animate-spin" />
+								) : (
+									<Ban className="h-4 w-4" />
+								)}
 								Anular venta
 							</button>
 						) : null}
@@ -148,7 +158,8 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 					</div>
 					<div className="divide-y divide-[#f1f5f9]">
 						{sale.sale_item.map((item) => {
-							const thumbnail = item.product?.images?.[0] ?? item.product?.image_url ?? null
+							const productImages = item.product?.product_image?.map((img) => img.image_url) ?? item.product?.images ?? []
+						const thumbnail = productImages[0] ?? item.product?.image_url ?? null
 							const attrStr = parseAttributes(item.product_variant?.attributes ?? null)
 							const lineTotal = item.unit_price_usd * item.quantity
 
