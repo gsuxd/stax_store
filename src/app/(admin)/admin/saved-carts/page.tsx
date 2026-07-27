@@ -2,24 +2,48 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { logger } from '@/lib/logger'
 import SavedCartsClient from '@/components/admin/SavedCartsClient'
+import type { Database } from '@/types/database.types'
 
-export default async function SavedCartsPage() {
+type SavedCartRow = Database['public']['Tables']['saved_cart']['Row']
+
+export default async function SavedCartsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string; page?: string; perPage?: string }>
+}) {
+  const { q, status, page = '1', perPage = '20' } = await searchParams
+  const pageNum = parseInt(page || '1', 10) || 1
+  const perPageNum = parseInt(perPage || '20', 10) || 20
   const supabase = await createClient()
 
-  // Solo carritos pendientes — los convertidos a venta se eliminan automáticamente
-  let carts = null
+  let query = supabase
+    .from('saved_cart')
+    .select('*', { count: 'exact' })
+    .order('created_at', { ascending: false })
+
+  if (status && ['pending', 'attended', 'completed', 'cancelled'].includes(status)) {
+    query = query.eq('status', status)
+  } else {
+    query = query.eq('status', 'pending')
+  }
+
+  if (q) {
+    const escapedQ = q.replace(/[\\%_]/g, '\\$&')
+    query = query.or(`customer_name.ilike.%${escapedQ}%,customer_phone.ilike.%${escapedQ}%,customer_email.ilike.%${escapedQ}%`)
+  }
+
+  const start = (pageNum - 1) * perPageNum
+  const end = start + perPageNum - 1
+
+  let carts: SavedCartRow[] = []
+  let totalCount = 0
   try {
-    const result = await supabase
-      .from('saved_cart')
-      .select('*')
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false })
-      .limit(100)
+    const result = await query.range(start, end)
     if (result.error) throw result.error
-    carts = result.data
+    carts = (result.data ?? []) as SavedCartRow[]
+    totalCount = result.count ?? 0
   } catch (err) {
     logger.error('SavedCartsPage', 'Error al cargar carritos', { error: (err as Error).message })
-    // Sesión expirada o rota — redirigimos a login para obtener tokens frescos.
     redirect('/login')
   }
 
@@ -34,8 +58,7 @@ export default async function SavedCartsPage() {
     whatsappNumber = gs?.whatsapp_number ?? null
   } catch (err) {
     logger.warn('SavedCartsPage', 'No se pudo cargar whatsapp_number', { error: (err as Error).message })
-    // No es crítico, seguimos sin el número de WhatsApp.
   }
 
-  return <SavedCartsClient carts={carts ?? []} whatsappNumber={whatsappNumber} />
+  return <SavedCartsClient carts={carts} whatsappNumber={whatsappNumber} totalCount={totalCount} pagination={{ page: pageNum, perPage: perPageNum, total: totalCount }} />
 }

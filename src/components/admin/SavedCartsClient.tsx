@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ShoppingCart, Phone, Mail, User, ChevronDown, ChevronUp, X, Clock, MessageCircle, ShoppingBag, Copy, Check } from 'lucide-react'
+import { ShoppingCart, Phone, Mail, User, ChevronDown, ChevronUp, X, Clock, MessageCircle, ShoppingBag, Copy, Check, Search } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils/formatters'
 import { updateSavedCartStatus } from '@/actions/cart'
 import AdminHeader from '@/components/ui/AdminHeader'
+import { buildPageWindow } from '@/lib/pagination'
 
 type SavedCartRow = {
   id: string
@@ -23,9 +24,18 @@ type SavedCartRow = {
   attended_at: string | null
 }
 
+const STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pendiente' },
+  { value: 'attended', label: 'Atendido' },
+  { value: 'completed', label: 'Completado' },
+  { value: 'cancelled', label: 'Cancelado' },
+]
+
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
-  pending: { label: 'Pendiente', color: 'bg-amber-100 text-amber-800 border-amber-200' },
-  cancelled: { label: 'Cancelado', color: 'bg-red-100 text-red-800 border-red-200' },
+  pending: { label: 'Pendiente', color: 'inline-flex items-center rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800' },
+  attended: { label: 'Atendido', color: 'inline-flex items-center rounded-full border border-blue-200 bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800' },
+  completed: { label: 'Completado', color: 'inline-flex items-center rounded-full border border-green-200 bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-800' },
+  cancelled: { label: 'Cancelado', color: 'inline-flex items-center rounded-full border border-red-200 bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-800' },
 }
 
 function shortId(id: string) {
@@ -43,11 +53,40 @@ function timeAgo(dateStr: string) {
   return `Hace ${days}d`
 }
 
-export default function SavedCartsClient({ carts, whatsappNumber }: { carts: SavedCartRow[]; whatsappNumber?: string | null }) {
+export default function SavedCartsClient({ carts, whatsappNumber, totalCount, pagination }: { carts: SavedCartRow[]; whatsappNumber?: string | null; totalCount?: number; pagination?: { page: number; perPage: number; total: number } }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+
+  const currentQ = searchParams?.get('q') || ''
+  const currentStatus = searchParams?.get('status') || 'pending'
+  const page = pagination?.page ?? (parseInt(searchParams?.get('page') || '1', 10) || 1)
+  const perPage = pagination?.perPage ?? (parseInt(searchParams?.get('perPage') || '20', 10) || 20)
+  const total = pagination?.total ?? totalCount ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / perPage))
+
+  const [searchTerm, setSearchTerm] = useState(currentQ)
+
+  const buildHref = (params: Record<string, string | null>) => {
+    const p = new URLSearchParams(searchParams?.toString() || '')
+    for (const [key, value] of Object.entries(params)) {
+      if (value) p.set(key, value)
+      else p.delete(key)
+    }
+    return `${pathname}?${p.toString()}`
+  }
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    router.push(buildHref({ q: searchTerm || null, page: '1' }))
+  }
+
+  const handleStatusChange = (newStatus: string) => {
+    router.push(buildHref({ status: newStatus, page: '1' }))
+  }
 
   const handleCancel = async (cartId: string) => {
     setUpdatingId(cartId)
@@ -111,26 +150,99 @@ export default function SavedCartsClient({ carts, whatsappNumber }: { carts: Sav
     window.open(`https://wa.me/${number}?text=${message}`, '_blank', 'noopener,noreferrer')
   }
 
-  if (carts.length === 0) {
-    return (
-      <div className="p-6">
-        <AdminHeader title="Carritos guardados" description="Pedidos enviados desde el storefront vía WhatsApp" />
-        <div className="mt-8 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#D3D3D3] bg-white py-16 text-center">
+  return (
+    <div className="p-6">
+      <AdminHeader title="Carritos guardados" description={total > 0 ? `${total} carrito${total === 1 ? '' : 's'} encontrado${total === 1 ? '' : 's'}` : 'Pedidos enviados desde el storefront vía WhatsApp'} />
+
+      {/* Search & Filters */}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <form onSubmit={handleSearchSubmit} className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8A8A]" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar por nombre, teléfono o email..."
+            className="h-11 w-full rounded-2xl border border-[#D3D3D3] bg-[#F8FAFC] pl-10 pr-4 text-sm text-[#1C1C1C] outline-none transition placeholder:text-[#8A8A8A] focus:border-[#0047AB] focus:bg-white focus:ring-2 focus:ring-[#0047AB]/20"
+          />
+        </form>
+        <div className="flex gap-2">
+          {STATUS_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => handleStatusChange(opt.value)}
+              className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                currentStatus === opt.value
+                  ? 'bg-[#0047AB] text-white shadow-[0_4px_12px_rgba(0,71,171,0.25)]'
+                  : 'border border-[#D3D3D3] bg-white text-[#4A4A4A] hover:border-[#0047AB] hover:text-[#0047AB]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {(currentQ || currentStatus !== 'pending') && (
+          <button
+            type="button"
+            onClick={() => router.push(pathname)}
+            className="shrink-0 rounded-xl border border-[#D3D3D3] bg-white px-3 py-2 text-xs font-semibold text-[#4A4A4A] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+          >
+            Limpiar
+          </button>
+        )}
+      </div>
+
+      {/* Pagination top */}
+      {pagination && totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#E8E8E8] bg-white px-4 py-2">
+          <span className="text-xs text-[#8A8A8A]">Página {page} de {totalPages}</span>
+          <div className="flex items-center gap-1">
+            {page > 1 && (
+              <Link href={buildHref({ page: String(page - 1) })} className="inline-flex items-center gap-1 rounded-lg border border-[#D3D3D3] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4A4A] transition hover:border-[#0047AB] hover:text-[#0047AB]">
+                Anterior
+              </Link>
+            )}
+            {buildPageWindow(page, totalPages, 5).map((p) => (
+              <Link
+                key={p}
+                href={buildHref({ page: String(p) })}
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-medium transition ${
+                  p === page
+                    ? 'bg-[#0047AB] text-white'
+                    : 'text-[#4A4A4A] hover:bg-[#F4F4F4]'
+                }`}
+              >
+                {p}
+              </Link>
+            ))}
+            {page < totalPages && (
+              <Link href={buildHref({ page: String(page + 1) })} className="inline-flex items-center gap-1 rounded-lg border border-[#D3D3D3] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4A4A] transition hover:border-[#0047AB] hover:text-[#0047AB]">
+                Siguiente
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      {carts.length === 0 ? (
+        <div className="mt-6 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#D3D3D3] bg-white py-16 text-center">
           <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F4F4F4] text-[#8A8A8A]">
             <ShoppingCart className="h-6 w-6" />
           </div>
-          <h2 className="mt-4 text-lg font-bold text-[#1C1C1C]">No hay carritos pendientes</h2>
-          <p className="mt-1 text-sm text-[#8A8A8A]">Los pedidos que los clientes envíen desde el storefront aparecerán aquí.</p>
+          <h2 className="mt-4 text-lg font-bold text-[#1C1C1C]">
+            {currentQ || currentStatus !== 'pending'
+              ? 'No hay carritos que coincidan con la búsqueda'
+              : 'No hay carritos pendientes'}
+          </h2>
+          <p className="mt-1 text-sm text-[#8A8A8A]">
+            {currentQ || currentStatus !== 'pending'
+              ? 'Intenta con otros términos o filtros.'
+              : 'Los pedidos que los clientes envíen desde el storefront aparecerán aquí.'}
+          </p>
         </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="p-6">
-      <AdminHeader title="Carritos guardados" description={`${carts.length} pedido${carts.length === 1 ? '' : 's'} pendiente${carts.length === 1 ? '' : 's'}`} />
-
-      <div className="mt-6 space-y-3">
+      ) : (
+        <div className="mt-4 space-y-3">
         {carts.map((cart) => {
           const items = Array.isArray(cart.cart_data) ? cart.cart_data : []
           const itemCount = items.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0)
@@ -154,8 +266,8 @@ export default function SavedCartsClient({ carts, whatsappNumber }: { carts: Sav
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-bold text-[#0047AB]">{shortId(cart.id)}</span>
-                    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                      Pendiente
+                    <span className={STATUS_CONFIG[cart.status]?.color ?? 'bg-gray-100 text-gray-800 border-gray-200'}>
+                      {STATUS_CONFIG[cart.status]?.label ?? cart.status}
                     </span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-[#8A8A8A]">
@@ -326,7 +438,41 @@ export default function SavedCartsClient({ carts, whatsappNumber }: { carts: Sav
             </article>
           )
         })}
-      </div>
+          </div>
+        )
+      }
+
+      {/* Pagination bottom */}
+      {pagination && totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#E8E8E8] bg-white px-4 py-2">
+          <span className="text-xs text-[#8A8A8A]">Página {page} de {totalPages}</span>
+          <div className="flex items-center gap-1">
+            {page > 1 && (
+              <Link href={buildHref({ page: String(page - 1) })} className="inline-flex items-center gap-1 rounded-lg border border-[#D3D3D3] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4A4A] transition hover:border-[#0047AB] hover:text-[#0047AB]">
+                Anterior
+              </Link>
+            )}
+            {buildPageWindow(page, totalPages, 5).map((p) => (
+              <Link
+                key={p}
+                href={buildHref({ page: String(p) })}
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-medium transition ${
+                  p === page
+                    ? 'bg-[#0047AB] text-white'
+                    : 'text-[#4A4A4A] hover:bg-[#F4F4F4]'
+                }`}
+              >
+                {p}
+              </Link>
+            ))}
+            {page < totalPages && (
+              <Link href={buildHref({ page: String(page + 1) })} className="inline-flex items-center gap-1 rounded-lg border border-[#D3D3D3] bg-white px-3 py-1.5 text-xs font-medium text-[#4A4A4A] transition hover:border-[#0047AB] hover:text-[#0047AB]">
+                Siguiente
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
