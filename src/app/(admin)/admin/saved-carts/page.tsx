@@ -28,8 +28,12 @@ export default async function SavedCartsPage({
   }
 
   if (q) {
-    const escapedQ = q.replace(/[\\%_]/g, '\\$&')
-    query = query.or(`customer_name.ilike.%${escapedQ}%,customer_phone.ilike.%${escapedQ}%,customer_email.ilike.%${escapedQ}%`)
+    let escapedQ = q.replace(/[\\%_]/g, '\\$&').replace(/^#\s*/, '')
+    // Si el usuario pega un UUID sin guiones, se los agregamos para que ilike coincida con el texto almacenado
+    if (/^[0-9a-fA-F]{32}$/.test(escapedQ)) {
+      escapedQ = escapedQ.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+    }
+    query = query.or(`customer_name.ilike.%${escapedQ}%,customer_phone.ilike.%${escapedQ}%,customer_email.ilike.%${escapedQ}%,id.ilike.%${escapedQ}%`)
   }
 
   const start = (pageNum - 1) * perPageNum
