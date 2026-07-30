@@ -64,6 +64,11 @@ export const saleInputSchema = z.object({
   custom_discount_usd: z.coerce.number().min(0).optional().nullable(),
   promotion_id: z.uuid().optional().nullable(),
   promotion_discount_usd: z.coerce.number().min(0).optional().nullable(),
+  include_iva: z.boolean().optional().default(false),
+  include_igtf: z.boolean().optional().default(false),
+  iva_amount: z.coerce.number().min(0).optional().nullable(),
+  igtf_amount: z.coerce.number().min(0).optional().nullable(),
+  payment_type: z.string().optional().nullable(),
   items: z.array(saleItemSchema).min(1),
   saved_cart_id: z.string().uuid().optional().nullable(),
 })

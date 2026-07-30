@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   useForm,
@@ -67,6 +67,9 @@ const saleSchema = z.object({
   custom_discount_usd: z.coerce.number().min(0).optional(),
   promotion_id: z.string().uuid().optional().or(z.literal("")),
   promotion_discount_usd: z.coerce.number().min(0).optional(),
+  include_iva: z.boolean().optional(),
+  include_igtf: z.boolean().optional(),
+  payment_type: z.string().optional(),
   items: z.array(itemSchema).min(1, "Agrega al menos un producto"),
 });
 
@@ -86,10 +89,14 @@ export default function SaleForm({
   products,
   promotions,
   preloadedCart,
+  paymentTypesUsd = [],
+  paymentTypesVes = [],
 }: {
   products: SaleProduct[];
   promotions: PromotionOption[];
   preloadedCart?: PreloadedCart;
+  paymentTypesUsd?: string[];
+  paymentTypesVes?: string[];
 }) {
   const router = useRouter();
   const { requireL2 } = useL2Auth();
@@ -107,6 +114,9 @@ export default function SaleForm({
     resolver: zodResolver(saleSchema) as Resolver<SaleFormValues>,
     defaultValues: {
       currency_paid: "USD",
+      include_iva: false,
+      include_igtf: false,
+      payment_type: "",
       items: [{ product_id: "", variant_id: "", quantity: 1, unit_price: 0 }],
     },
   });
@@ -119,6 +129,9 @@ export default function SaleForm({
   const watchedDiscount = useWatch({ control, name: "custom_discount_usd" });
   const watchedPromotionId = useWatch({ control, name: "promotion_id" });
   const promoDiscountAmount = useWatch({ control, name: "promotion_discount_usd" }) || 0;
+  const includeIva = useWatch({ control, name: "include_iva" });
+  const includeIgtf = useWatch({ control, name: "include_igtf" });
+  const paymentType = useWatch({ control, name: "payment_type" });
   const isUsdPayment = watchedCurrency === "USD";
 
   // BCV rate fetched via Server Action
@@ -143,21 +156,19 @@ export default function SaleForm({
   );
 
   // ── Derived totals ─────────────────────────────────────────────────────
-  const {
-    subtotalUsd: subtotal,
-    finalTotalUsd: finalTotal,
-    finalTotalVef: localTotal,
-  } = useCartCalculations({
-    items: (watchedItems ?? []).map((item) => ({
-      price_usd: item.unit_price || 0,
-      quantity: item.quantity || 0,
-    })),
-    customDiscount: Number(watchedDiscount) || 0,
-    promotionDiscount: Number(promoDiscountAmount) || 0,
-    exchangeRate: Number(watchedRate) || 1,
-  });
+  const subtotal = (watchedItems ?? []).reduce((sum, item) => {
+    return sum + (item.unit_price || 0) * (item.quantity || 0);
+  }, 0);
+
+  const customDiscount = Number(watchedDiscount) || 0;
+  const promoDiscount = Number(promoDiscountAmount) || 0;
+  const afterDiscounts = Math.max(0, subtotal - customDiscount - promoDiscount);
+  const ivaAmount = includeIva ? Math.round(afterDiscounts * 0.16 * 100) / 100 : 0;
+  const igtfAmount = includeIgtf ? Math.round((afterDiscounts + ivaAmount) * 0.03 * 100) / 100 : 0;
+  const finalTotal = afterDiscounts + ivaAmount + igtfAmount;
 
   const rate = Number(watchedRate) || 1;
+  const localTotal = finalTotal * rate;
 
   // USD payments must not include exchange rate.
   // For non-USD, auto-inject BCV when available and manual override is disabled.
@@ -202,14 +213,14 @@ export default function SaleForm({
   }, [watchedPromotionId, subtotal, promotions, setValue]);
 
   // ── Precargar datos desde un carrito guardado ─────────────────────────
-  // Dependemos solo del id para no resetear el formulario cuando el padre
-  // re-renderiza con un nuevo objeto preloadedCart (ej. durante un server action
-  // disparado por requireL2 al abrir el modal de passkey).
   useEffect(() => {
     if (!preloadedCart) return;
 
     const defaults: SaleFormValues = {
       currency_paid: "USD",
+      include_iva: false,
+      include_igtf: false,
+      payment_type: "",
       customer_name: preloadedCart.customer_name || "",
       customer_phone: preloadedCart.customer_phone || "",
       customer_email: "",
@@ -247,6 +258,9 @@ export default function SaleForm({
         custom_discount_usd: Number(watchedDiscount) || null,
         promotion_id: values.promotion_id || null,
         promotion_discount_usd: Number(promoDiscountAmount) || null,
+        include_iva: values.include_iva ?? false,
+        include_igtf: values.include_igtf ?? false,
+        payment_type: values.payment_type || null,
         items: values.items.map((item) => ({
           product_id: item.product_id,
           variant_id: item.variant_id,
@@ -268,6 +282,7 @@ export default function SaleForm({
     "h-10 w-full rounded-xl border border-[#d3d3d3] bg-[#f8fafc] px-3 text-sm text-[#1C1C1C] outline-none transition focus:border-[#0047AB] focus:bg-white focus:ring-2 focus:ring-[#0047AB]/20";
   const label = "block text-xs font-semibold text-slate-500 mb-1";
   const errMsg = "mt-1 text-[10px] text-red-600";
+  const switchClass = "relative inline-flex h-7 w-12 items-center rounded-full transition duration-200";
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -353,6 +368,15 @@ export default function SaleForm({
             </select>
           </div>
           <div>
+            <label className={label}>Tipo de pago</label>
+            <select {...register("payment_type")} className={input}>
+              <option value="">Seleccionar...</option>
+              {(isUsdPayment ? paymentTypesUsd : paymentTypesVes).map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </div>
+          <div>
             <label className={label}>Tasa de cambio</label>
             <input
               {...register("exchange_rate_snapshot")}
@@ -407,6 +431,42 @@ export default function SaleForm({
               </p>
             )}
           </div>
+
+          {/* IVA Switch */}
+          <div className="flex items-center justify-between rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-[#1C1C1C]">IVA (16%)</p>
+              <p className="text-xs text-[#6b7280]">Incluir impuesto IVA</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setValue("include_iva", !includeIva)}
+              role="switch"
+              aria-checked={includeIva}
+              className={`${switchClass} ${includeIva ? 'bg-[#0047AB]' : 'bg-slate-200'}`}
+            >
+              <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition duration-200 ${includeIva ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+          </div>
+
+          {/* IGTF Switch (solo USD) */}
+          {isUsdPayment && (
+            <div className="flex items-center justify-between rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] px-4 py-3">
+              <div>
+                <p className="text-sm font-semibold text-[#1C1C1C]">IGTF (3%)</p>
+                <p className="text-xs text-[#6b7280]">Impuesto a grandes transacciones (USD)</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setValue("include_igtf", !includeIgtf)}
+                role="switch"
+                aria-checked={includeIgtf}
+                className={`${switchClass} ${includeIgtf ? 'bg-[#0047AB]' : 'bg-slate-200'}`}
+              >
+                <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition duration-200 ${includeIgtf ? 'translate-x-6' : 'translate-x-1'}`} />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -596,6 +656,22 @@ export default function SaleForm({
                 <dt className="text-xs text-slate-500">Promoción aplicada</dt>
                 <dd className="text-sm font-semibold tabular-nums text-emerald-600">
                   − {formatCurrency(Number(promoDiscountAmount), "USD")}
+                </dd>
+              </div>
+            )}
+            {includeIva && ivaAmount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-xs text-slate-500">IVA (16%)</dt>
+                <dd className="text-sm font-semibold tabular-nums text-[#0047AB]">
+                  + {formatCurrency(ivaAmount, "USD")}
+                </dd>
+              </div>
+            )}
+            {includeIgtf && igtfAmount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-xs text-slate-500">IGTF (3%)</dt>
+                <dd className="text-sm font-semibold tabular-nums text-amber-600">
+                  + {formatCurrency(igtfAmount, "USD")}
                 </dd>
               </div>
             )}

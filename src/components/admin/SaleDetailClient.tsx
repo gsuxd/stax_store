@@ -267,6 +267,7 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 						<dl className="space-y-2.5">
 							{[
 								['Moneda',        sale.currency_paid ?? '—'],
+								['Tipo de pago',  (sale as any).payment_type || '—'],
 								['Tasa de cambio', sale.exchange_rate_snapshot != null ? `Bs. ${sale.exchange_rate_snapshot.toFixed(2)}` : '—'],
 								['Referencia',     sale.payment_reference ?? '—'],
 								['Fecha',          sale.created_at ? formatDate(sale.created_at) : '—'],

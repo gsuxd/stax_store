@@ -1,10 +1,11 @@
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import SaleForm, { type SaleProduct } from '@/components/admin/SaleForm'
 import AdminHeader from '@/components/ui/AdminHeader'
 import type { PromotionOption } from '@/types/promotions'
 import type { SavedCartItem } from '@/actions/cart'
+import { getSiteSettings } from '@/actions/app-settings'
 
 export type PreloadedCart = {
   id: string
@@ -21,7 +22,7 @@ export default async function NewSalePage({
   const { cartId } = await searchParams
   const supabase = await createClient()
 
-  const [productsResult, promotionsResult, cartResult] = await Promise.all([
+  const [productsResult, promotionsResult, cartResult, siteSettings] = await Promise.all([
     supabase
       .from('product')
       .select('id, name, image_url, price_usd, product_variant(id, name, sku, stock, attributes, price_adjustment)')
@@ -36,6 +37,8 @@ export default async function NewSalePage({
     cartId
       ? supabase.from('saved_cart' as any).select('*').eq('id', cartId).single()
       : Promise.resolve(null),
+
+    getSiteSettings(),
   ])
 
   const { data: products, error } = productsResult
@@ -125,6 +128,8 @@ export default async function NewSalePage({
         products={(products as unknown as SaleProduct[]) ?? []}
         promotions={promotions}
         preloadedCart={preloadedCart}
+        paymentTypesUsd={(siteSettings as any)?.payment_types_usd ?? []}
+        paymentTypesVes={(siteSettings as any)?.payment_types_ves ?? []}
       />
     </div>
   )

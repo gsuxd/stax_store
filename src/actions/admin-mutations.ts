@@ -475,9 +475,11 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
   const subtotalUsd = parsed.items.reduce((total, item) => total + item.quantity * item.unit_price, 0)
   const customDiscountUsd = parsed.custom_discount_usd ?? null
   const promotionDiscountUsd = parsed.promotion_discount_usd ?? null
-  const finalTotalUsd = Math.max(0, subtotalUsd - (customDiscountUsd ?? 0) - (promotionDiscountUsd ?? 0))
+  const ivaAmount = parsed.include_iva ? Math.round(subtotalUsd * 0.16 * 100) / 100 : 0
+  const igtfAmount = parsed.include_igtf ? Math.round((subtotalUsd - (customDiscountUsd ?? 0) - (promotionDiscountUsd ?? 0) + ivaAmount) * 0.03 * 100) / 100 : 0
+  const finalTotalUsd = Math.max(0, subtotalUsd - (customDiscountUsd ?? 0) - (promotionDiscountUsd ?? 0) + ivaAmount + igtfAmount)
 
-  const { data: sale, error: saleError } = await service
+  const { data: sale, error: saleError } = await (service
     .from('sale')
     .insert({
       customer_profile_id: customerProfileId,
@@ -489,10 +491,11 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
       currency_paid: parsed.currency_paid,
       exchange_rate_snapshot: parsed.currency_paid === 'USD' ? null : parsed.exchange_rate_snapshot ?? null,
       payment_reference: parsed.payment_reference?.trim() || null,
+      payment_type: parsed.payment_type || null,
       status: 'pagado' as SaleStatus,
-    })
+    } as any)
     .select('id')
-    .single()
+    .single() as any)
 
   if (saleError || !sale) {
     throwLogged('createSale', 'Error al crear la venta', saleError, {
@@ -565,6 +568,44 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
 export async function updateSaleStatus(saleId: string, status: SaleStatus) {
   await requireL2AuthServer()
   const service = createServiceClient()
+
+  // Si se marca como pagado, reducir stock (solo si no estaba ya pagado)
+  if (status === 'pagado') {
+    const { data: current } = await service
+      .from('sale')
+      .select('id, status')
+      .eq('id', saleId)
+      .maybeSingle()
+
+    if (current && current.status !== 'pagado') {
+      const { data: items } = await service
+        .from('sale_item')
+        .select('variant_id, quantity')
+        .eq('sale_id', saleId)
+
+      if (items && items.length > 0) {
+        const stockItems = items
+          .filter((i) => i.variant_id)
+          .map((i) => ({ variant_id: i.variant_id!, quantity: i.quantity }))
+
+        if (stockItems.length > 0) {
+          type RpcResult = { data: unknown; error: { message: string } | null }
+
+          const { error: stockError } = await (
+            service.rpc as unknown as (
+              fn: string,
+              args: Record<string, unknown>,
+            ) => Promise<RpcResult>
+          )('decrement_variant_stock', { items: stockItems })
+
+          if (stockError) {
+            throwLogged('updateSaleStatus', 'Error al reducir el stock', stockError, { saleId })
+          }
+        }
+      }
+    }
+  }
+
   const { error } = await service.from('sale').update({ status }).eq('id', saleId)
 
   if (error) {
