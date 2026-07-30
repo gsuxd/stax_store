@@ -196,5 +196,33 @@ export async function deleteSavedCart(cartId: string): Promise<void> {
   revalidatePath(`/cart/share/${cartId}`)
 }
 
+/**
+ * Verifica qué ítems del carrito están sin stock.
+ * Devuelve un array de variantId sin stock.
+ */
+export async function checkCartItemsStock(
+  items: { variantId?: string | null }[],
+): Promise<string[]> {
+  const variantIds = items
+    .map((i) => i.variantId)
+    .filter((id): id is string => Boolean(id))
+
+  if (variantIds.length === 0) return []
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('product_variant')
+    .select('id')
+    .in('id', variantIds)
+    .lte('stock', 0)
+
+  if (error) {
+    logger.error('checkCartItemsStock', 'Error al verificar stock', { error: error.message })
+    return []
+  }
+
+  return (data ?? []).map((v) => v.id)
+}
+
 // Tipo JSON para Supabase
 type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]

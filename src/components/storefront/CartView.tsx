@@ -1,13 +1,13 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Minus, Plus, ShoppingBag, Trash2, Send, X, Loader2, Share2 } from 'lucide-react'
+import { Minus, Plus, ShoppingBag, Trash2, Send, X, Loader2, Share2, AlertTriangle } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
 import supabaseLoader from '@/lib/supabase/image-loader'
-import { saveCart } from '@/actions/cart'
+import { saveCart, checkCartItemsStock } from '@/actions/cart'
 import ShareCartClient from '@/components/storefront/ShareCartClient'
 
 export default function CartView({ whatsappNumber }: { whatsappNumber?: string | null }) {
@@ -24,17 +24,54 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
 
+  const validated = useRef(false)
+
+  // Validar stock al montar y limpiar ítems agotados
+  useEffect(() => {
+    if (validated.current) return
+    validated.current = true
+
+    const run = async () => {
+      const outOfStock = await checkCartItemsStock(items)
+      if (outOfStock.length > 0) {
+        for (const item of items) {
+          if (item.variantId && outOfStock.includes(item.variantId)) {
+            removeItem(item.cartLineId)
+          }
+        }
+      }
+    }
+    run()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Estado de compartir carrito
   const [sharing, setSharing] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
+  const [stockError, setStockError] = useState<string | null>(null)
   const [shareData, setShareData] = useState<{ id: string; total_usd: number; customer_name: string | null } | null>(null)
 
   const subtotal = items.reduce((sum, item) => sum + Number(item.price_usd) * item.cartQuantity, 0)
   const iva = subtotal * 0.16
   const total = subtotal + iva
 
+  const validateStock = useCallback(async (): Promise<boolean> => {
+    const outOfStock = await checkCartItemsStock(items)
+    if (outOfStock.length > 0) {
+      for (const item of items) {
+        if (item.variantId && outOfStock.includes(item.variantId)) {
+          removeItem(item.cartLineId)
+        }
+      }
+      setStockError('Algunos productos de tu carrito ya no están disponibles y fueron eliminados.')
+      return false
+    }
+    return true
+  }, [items, removeItem])
+
   const handleShareCart = useCallback(async () => {
     if (items.length === 0) return
+
+    if (!(await validateStock())) return
 
     setSharing(true)
     setShareError(null)
@@ -76,6 +113,11 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
     if (items.length === 0) return
     if (!whatsappNumber) {
       setError('El número de WhatsApp no está configurado. Contacta a soporte.')
+      return
+    }
+
+    if (!(await validateStock())) {
+      setSaving(false)
       return
     }
 
@@ -126,7 +168,7 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
       setError(err?.message ?? 'Error al guardar el carrito. Intenta de nuevo.')
       setSaving(false)
     }
-  }, [items, subtotal, iva, total, customerName, customerPhone, formatPrice, clearCart, whatsappNumber])
+  }, [items, subtotal, iva, total, customerName, customerPhone, formatPrice, clearCart, whatsappNumber, validateStock])
 
   return (
     <section className="mx-auto w-full max-w-7xl px-5 py-6">
@@ -144,9 +186,16 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
           <div className="flex items-center justify-between rounded-2xl border border-[#D3D3D3] bg-white p-4">
             <h1 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-black text-[#1C1C1C]">Mi Carrito</h1>
             <span className="rounded-full bg-[#E8F4FB] px-3 py-1 text-xs font-bold text-[#0047AB]">
-              {items.length} articulos
+              {items.reduce((n, i) => n + i.cartQuantity, 0)} articulos
             </span>
           </div>
+
+          {stockError && (
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+              <p>{stockError}</p>
+            </div>
+          )}
 
           {items.length === 0 ? (
             <div className="stx-hover-lift-sm rounded-2xl border border-dashed border-[#D3D3D3] bg-white p-10 text-center">
@@ -236,12 +285,12 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
               <span className="font-semibold">{formatPrice(subtotal)}</span>
             </div>
             <div className="flex items-center justify-between text-[#4A4A4A]">
-              <span>Impuestos (IVA 16%)</span>
+                <span>IVA (16%)</span>
               <span className="font-semibold">{formatPrice(iva)}</span>
             </div>
             <div className="mt-2 border-t border-[#E8E8E8] pt-2">
               <div className="flex items-center justify-between text-[#1C1C1C]">
-                <span className="font-bold">Total</span>
+                <span className="font-bold">Total <span className="text-[10px] font-normal text-red-500">(IVA incl.)</span></span>
                 <span className="text-lg font-black">{formatPrice(total)}</span>
               </div>
             </div>
@@ -402,11 +451,19 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
               <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{error}</p>
             )}
 
-            {/* Resumen rápido */}
-            <div className="mt-4 rounded-xl border border-(--bg-soft) bg-[#FAFAFA] px-4 py-3">
+            {/* Resumen con IVA */}
+            <div className="mt-4 rounded-xl border border-(--bg-soft) bg-[#FAFAFA] px-4 py-3 space-y-1.5">
               <div className="flex items-center justify-between text-xs text-(--text-2)">
-                <span>{items.length} {items.length === 1 ? 'artículo' : 'artículos'}</span>
-                <span className="font-bold text-(--foreground)">{formatPrice(total)}</span>
+                <span>Subtotal ({items.length} {items.length === 1 ? 'artículo' : 'artículos'})</span>
+                <span className="font-semibold">{formatPrice(subtotal)}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-(--text-2)">
+              <span>IVA (16%)</span>
+                <span className="font-semibold">{formatPrice(iva)}</span>
+              </div>
+              <div className="border-t border-(--bg-soft) pt-1.5 flex items-center justify-between text-xs font-bold text-(--foreground)">
+                <span>Total</span>
+                <span className="text-sm font-black">{formatPrice(total)}</span>
               </div>
             </div>
 
