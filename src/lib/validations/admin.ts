@@ -37,6 +37,7 @@ export const brandSchema = z.object({
 export type BrandFormValues = z.infer<typeof brandSchema>;
 
 export const variantSchema = z.object({
+  id: z.string().uuid().optional(),
   name: z.string().min(1, "Nombre requerido"),
   sku: z.string().min(3, "Mínimo 3 caracteres"),
   attributes: z.record(z.string(), z.string()).optional().default({}),

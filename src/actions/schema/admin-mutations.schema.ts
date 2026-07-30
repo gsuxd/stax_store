@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 export const productVariantSchema = z.object({
+  id: z.uuid().optional(),
   name: z.string().min(1),
   sku: z.string().min(1),
   attributes: z.record(z.string(), z.string()).optional().default({}),

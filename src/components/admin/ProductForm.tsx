@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useProductForm from '@/hooks/useProductForm'
 import { Controller, type Control } from "react-hook-form";
-import { Plus, Trash2, X, TrendingUp } from "lucide-react";
+import { Plus, Trash2, X, TrendingUp, Lock } from "lucide-react";
 import BrandModal from "@/components/admin/BrandModal";
 import CategoryModal from "@/components/admin/CategoryModal";
 import ImageGalleryUpload from "@/components/admin/ImageGalleryUpload";
@@ -20,6 +20,7 @@ type ProductFormProps = {
   categories: SelectOption[];
   brands: SelectOption[];
   initialData?: unknown;
+  soldVariantIds?: Set<string>;
 };
 
 type ParsedInitialData = {
@@ -174,7 +175,7 @@ function SpecificationsBuilder({
   );
 }
 
-export default function ProductForm({ categories, brands, initialData }: ProductFormProps) {
+export default function ProductForm({ categories, brands, initialData, soldVariantIds }: ProductFormProps) {
   const {
     register,
     handleSubmit,
@@ -204,7 +205,8 @@ export default function ProductForm({ categories, brands, initialData }: Product
     onCategoryCreated,
     onBrandCreated,
     onSubmit,
-  } = useProductForm({ initialData, categories, brands });
+    isVariantLocked,
+  } = useProductForm({ initialData, categories, brands, soldVariantIds });
 
   const parsedInitialData = initialData as ParsedInitialData | undefined;
   const watchedCategories = watch('categories');
@@ -477,14 +479,32 @@ export default function ProductForm({ categories, brands, initialData }: Product
             <h3 className="text-lg font-bold text-[#1C1C1C] mb-1">
               Gestión de Variantes
             </h3>
-            <p className="text-sm text-slate-500 mb-6">
+            <p className="text-sm text-slate-500 mb-4">
               Usa el constructor para generar la matriz de productos o gestiona
               las variantes actuales.
             </p>
+            {fields.some((f) => isVariantLocked(f.id)) ? (
+              <div className="mb-6 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-800">
+                <Lock size={14} className="mt-0.5 shrink-0" />
+                <p>
+                  Algunas variantes tienen ventas asociadas y no pueden
+                  eliminarse. Puedes modificar su stock, precio o datos, pero
+                  el servidor conservará su identificador para no romper las
+                  ventas existentes.
+                </p>
+              </div>
+            ) : null}
 
             <VariantMatrixBuilder
               baseSku={watchedSku}
               onVariantsGenerated={(newVariants) => {
+                const lockedFields = fields.filter((f) => isVariantLocked(f.id));
+                if (lockedFields.length > 0) {
+                  window.alert(
+                    `No puedes reemplazar las variantes: ${lockedFields.length} tienen ventas asociadas y no pueden eliminarse. Quita esa restricción antes de regenerar la matriz.`,
+                  );
+                  return;
+                }
                 if (
                   fields.length > 0 &&
                   !window.confirm(
@@ -511,6 +531,13 @@ export default function ProductForm({ categories, brands, initialData }: Product
                 <button
                   type="button"
                   onClick={() => {
+                    const lockedFields = fields.filter((f) => isVariantLocked(f.id));
+                    if (lockedFields.length > 0) {
+                      window.alert(
+                        `No puedes limpiar todas las variantes: ${lockedFields.length} tienen ventas asociadas y no pueden eliminarse.`,
+                      );
+                      return;
+                    }
                     if (window.confirm("¿Eliminar todas las variantes?"))
                       replaceVariants([]);
                   }}
@@ -578,10 +605,11 @@ export default function ProductForm({ categories, brands, initialData }: Product
                       const variantCost = Number(watch(`variants.${index}.cost_usd`) || 0);
                       const profit = computeProfit(variantSell, variantCost);
                       const showProfit = variantSell > 0 || variantCost > 0;
+                      const locked = isVariantLocked(field.id);
                       return (
                         <tr
-                          key={field.id}
-                          className="hover:bg-slate-50/50 transition-colors"
+                          key={field.rhfId}
+                          className={`hover:bg-slate-50/50 transition-colors ${locked ? 'bg-amber-50/40' : ''}`}
                         >
                           <td className="px-6 py-4">
                             <input
@@ -641,12 +669,22 @@ export default function ProductForm({ categories, brands, initialData }: Product
                             />
                           </td>
                           <td className="px-6 py-4">
-                            <button
-                              onClick={() => remove(index)}
-                              className="text-slate-300 hover:text-red-500 transition"
-                            >
-                              <X size={14} />
-                            </button>
+                            {locked ? (
+                              <span
+                                title="Esta variante tiene ventas asociadas y no puede eliminarse"
+                                aria-label="Variante bloqueada por ventas"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-amber-50 text-amber-600"
+                              >
+                                <Lock size={14} />
+                              </span>
+                            ) : (
+                              <button
+                                onClick={() => remove(index)}
+                                className="text-slate-300 hover:text-red-500 transition"
+                              >
+                                <X size={14} />
+                              </button>
+                            )}
                           </td>
                         </tr>
                       );

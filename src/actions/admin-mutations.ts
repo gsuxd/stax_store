@@ -251,9 +251,71 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
       })
     }
 
-    await service.from('product_category').delete().eq('product_id', productId)
-    await service.from('product_variant').delete().eq('product_id', productId)
-    await service.from('product_image').delete().eq('product_id', productId)
+    const { error: categoryDelError } = await service
+      .from('product_category')
+      .delete()
+      .eq('product_id', productId)
+    if (categoryDelError) {
+      throwLogged(
+        'saveProduct',
+        'No se pudieron limpiar las categorías del producto',
+        categoryDelError,
+        { productId },
+      )
+    }
+
+    // Preservamos los ids de las variantes existentes para no romper las
+    // referencias de sale_item.variant_id (FK sin ON DELETE). Solo borramos
+    // las que el admin removió explícitamente del formulario.
+    const { data: existingVariants, error: variantsFetchError } = await service
+      .from('product_variant')
+      .select('id')
+      .eq('product_id', productId)
+
+    if (variantsFetchError) {
+      throwLogged(
+        'saveProduct',
+        'No se pudieron consultar las variantes existentes',
+        variantsFetchError,
+        { productId },
+      )
+    }
+
+    const incomingVariantIds = new Set(
+      parsed.variants.map((variant) => variant.id).filter((id): id is string => Boolean(id)),
+    )
+    const removedVariantIds = (existingVariants ?? [])
+      .map((variant) => variant.id)
+      .filter((id) => !incomingVariantIds.has(id))
+
+    if (removedVariantIds.length > 0) {
+      const { error: variantDelError } = await service
+        .from('product_variant')
+        .delete()
+        .in('id', removedVariantIds)
+
+      if (variantDelError) {
+        throwLogged(
+          'saveProduct',
+          'No se pudieron eliminar las variantes removidas (puede que tengan ventas asociadas)',
+          variantDelError,
+          { productId, removedVariantIds },
+        )
+      }
+    }
+
+    const { error: imageDelError } = await service
+      .from('product_image')
+      .delete()
+      .eq('product_id', productId)
+    if (imageDelError) {
+      throwLogged(
+        'saveProduct',
+        'No se pudieron limpiar las imágenes del producto',
+        imageDelError,
+        { productId },
+      )
+    }
   } else {
     const { data: insertedProduct, error: insertError } = await service
       .from('product')
@@ -283,6 +345,7 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
   }
 
   const variantRows = parsed.variants.map((variant) => ({
+    id: variant.id,
     product_id: productId,
     name: variant.name,
     sku: variant.sku,
@@ -292,7 +355,14 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
     cost_usd: variant.cost_usd ?? 0,
   }))
 
-  const { error: variantError } = await service.from('product_variant').insert(variantRows)
+  // Upsert por id: las variantes existentes (con id) se actualizan en sitio
+  // preservando el id (y por tanto las referencias en sale_item); las nuevas
+  // (sin id) se insertan. Esto evita el patrón destructivo delete-then-insert
+  // que rompía variantes con ventas asociadas.
+  const { error: variantError } = await service
+    .from('product_variant')
+    .upsert(variantRows, { onConflict: 'id' })
+
   if (variantError) {
     throwLogged('saveProduct', 'No se pudo guardar las variantes', variantError, {
       productId,

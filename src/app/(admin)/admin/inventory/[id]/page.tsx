@@ -35,6 +35,31 @@ async function EditProductLoader({ id }: { id: string }) {
 	const brands = brandsRes.data || []
 	const categories = categoriesRes.data || []
 	const rawProduct = productRes.data
+	const productVariantIds = (rawProduct.product_variant ?? []).map((v: { id: string }) => v.id)
+
+	// Identificamos qué variantes ya fueron vendidas (tienen sale_item asociados)
+	// para bloquear su eliminación en la UI: la FK sale_item.variant_id no tiene
+	// ON DELETE, así que el server rechazaría el borrado. Cargamos en paralelo
+	// para no añadir un round-trip extra.
+	const soldItemsRes = productVariantIds.length > 0
+		? await supabase
+			.from('sale_item')
+			.select('variant_id')
+			.in('variant_id', productVariantIds)
+		: { data: [], error: null }
+
+	if (soldItemsRes.error) {
+		logger.warn('EditProductLoader', 'No se pudieron consultar las variantes vendidas', {
+			productId: id,
+			error: soldItemsRes.error.message,
+		})
+	}
+
+	const soldVariantIds = new Set<string>(
+		(soldItemsRes.data ?? [])
+			.map((row: { variant_id: string | null }) => row.variant_id)
+			.filter((id): id is string => Boolean(id)),
+	)
 
 	// Mapeamos el arreglo de product_category a un simple arreglo de strings para el formulario
 	const transformedProduct = {
@@ -43,7 +68,14 @@ async function EditProductLoader({ id }: { id: string }) {
 		variants: rawProduct.product_variant || [],
 	}
 
-	return <ProductForm brands={brands} categories={categories} initialData={transformedProduct} />
+	return (
+		<ProductForm
+			brands={brands}
+			categories={categories}
+			initialData={transformedProduct}
+			soldVariantIds={soldVariantIds}
+		/>
+	)
 }
 
 export default async function EditProductPage({

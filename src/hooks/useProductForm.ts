@@ -13,7 +13,7 @@ import { slugify } from "@/lib/utils/formatters";
 import { saveProduct } from "@/actions/admin-mutations";
 import { useL2Auth } from "@/components/auth/L2AuthProvider";
 
-export default function useProductForm({ initialData, categories, brands } : { initialData?: unknown, categories: any[], brands: any[] }) {
+export default function useProductForm({ initialData, categories, brands, soldVariantIds } : { initialData?: unknown, categories: any[], brands: any[], soldVariantIds?: Set<string> }) {
   const parsedInitialData = initialData as Record<string, any> | undefined;
   const [categoryOptions, setCategoryOptions] = useState(categories);
   const [brandOptions, setBrandOptions] = useState(brands);
@@ -55,7 +55,7 @@ export default function useProductForm({ initialData, categories, brands } : { i
 
   const { register, handleSubmit, setValue, watch, reset, control, formState: { errors } } = form;
 
-  const { fields, append, remove, replace: replaceVariants } = useFieldArray<ProductFormValues, 'variants'>({ control, name: 'variants' });
+  const { fields, append, remove, replace: replaceVariants } = useFieldArray<ProductFormValues, 'variants', 'rhfId'>({ control, name: 'variants', keyName: 'rhfId' });
 
   const watchedCategories = watch('categories');
 
@@ -119,6 +119,9 @@ export default function useProductForm({ initialData, categories, brands } : { i
     }
   };
 
+  const isVariantLocked = (variantId: string | undefined) =>
+    Boolean(variantId && (soldVariantIds?.has(variantId) ?? false))
+
   return {
     form,
     register,
@@ -152,5 +155,6 @@ export default function useProductForm({ initialData, categories, brands } : { i
     onCategoryCreated,
     onBrandCreated,
     onSubmit,
+    isVariantLocked,
   };
 }
