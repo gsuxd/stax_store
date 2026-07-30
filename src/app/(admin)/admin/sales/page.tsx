@@ -5,13 +5,15 @@ import type { Database } from '@/types/database.types'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
 
-export default async function SalesPage({ searchParams }: { searchParams: Promise<{ page?: string; perPage?: string; status?: string; currency?: string }> }) {
-	const { page = '1', perPage = '20', status = '', currency = '', customers = '' } = await searchParams as {
+export default async function SalesPage({ searchParams }: { searchParams: Promise<{ page?: string; perPage?: string; status?: string; currency?: string; date_from?: string; date_to?: string }> }) {
+	const { page = '1', perPage = '20', status = '', currency = '', customers = '', date_from = '', date_to = '' } = await searchParams as {
 		page?: string
 		perPage?: string
 		status?: string
 		currency?: string
 		customers?: string
+		date_from?: string
+		date_to?: string
 	}
 	const pageNum = parseInt(page || '1', 10) || 1
 	const perPageNum = parseInt(perPage || '20', 10) || 20
@@ -41,6 +43,14 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
 	if (customerIds.length > 0) {
 		query = query.in('customer_profile_id', customerIds)
+	}
+
+	if (date_from) {
+		query = query.gte('created_at', date_from)
+	}
+
+	if (date_to) {
+		query = query.lte('created_at', date_to)
 	}
 
 	const { data: sales, error, count } = await query

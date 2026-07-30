@@ -26,6 +26,13 @@ const CURRENCY_OPTIONS: { value: string; label: string }[] = [
   { value: 'VES', label: 'VES' },
 ]
 
+const DATE_PRESETS = [
+  { label: 'Hoy', days: 0 },
+  { label: 'Semana', days: 7 },
+  { label: 'Mes', days: 30 },
+  { label: 'Año', days: 365 },
+]
+
 type Sale = {
   id: string;
   created_at: string | null;
@@ -47,6 +54,17 @@ function shortId(id: string) {
   return `#${id.slice(0, 8).toUpperCase()}`;
 }
 
+function getDatePresetValue(days: number): { from: string; to: string } {
+  const now = new Date()
+  const to = now.toISOString()
+  if (days === 0) {
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    return { from: startOfDay.toISOString(), to }
+  }
+  const from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
+  return { from: from.toISOString(), to }
+}
+
 export default function SalesHubClient({ sales, customers = [], pagination }: { sales: Sale[]; customers?: CustomerOption[]; pagination?: { page: number; perPage: number; total?: number } }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -56,6 +74,8 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
   const statusFilter = searchParams?.get('status') || ''
   const currencyFilter = searchParams?.get('currency') || ''
   const selectedCustomerIds = searchParams?.get('customers')?.split(',').filter(Boolean) || []
+  const dateFrom = searchParams?.get('date_from') || ''
+  const dateTo = searchParams?.get('date_to') || ''
 
   const buildHref = ({
     newPage = page,
@@ -63,12 +83,16 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
     nextStatus = statusFilter,
     nextCurrency = currencyFilter,
     nextCustomers = selectedCustomerIds,
+    nextDateFrom = dateFrom,
+    nextDateTo = dateTo,
   }: {
     newPage?: number
     nextPerPage?: number
     nextStatus?: string
     nextCurrency?: string
     nextCustomers?: string[]
+    nextDateFrom?: string
+    nextDateTo?: string
   } = {}) => {
     const params = new URLSearchParams(searchParams?.toString() || '')
     params.set('page', String(newPage))
@@ -83,8 +107,19 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
     if (nextCustomers.length > 0) params.set('customers', nextCustomers.join(','))
     else params.delete('customers')
 
+    if (nextDateFrom) params.set('date_from', nextDateFrom)
+    else params.delete('date_from')
+
+    if (nextDateTo) params.set('date_to', nextDateTo)
+    else params.delete('date_to')
+
     const queryString = params.toString()
     return queryString ? `${pathname}?${queryString}` : pathname
+  }
+
+  const handleDatePreset = (days: number) => {
+    const { from, to } = getDatePresetValue(days)
+    router.push(buildHref({ newPage: 1, nextDateFrom: from, nextDateTo: to }))
   }
 
   const page = pagination?.page ?? parseInt(searchParams?.get('page') || '1', 10)
@@ -169,6 +204,52 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
                   Limpiar filtros
                 </Link>
               ) : null}
+            </div>
+          </div>
+
+          {/* Date filter */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+              Fecha:
+            </span>
+            {DATE_PRESETS.map((preset) => {
+              const isActive = dateFrom === getDatePresetValue(preset.days).from && dateTo === getDatePresetValue(preset.days).to
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => handleDatePreset(preset.days)}
+                  className={`inline-flex h-8 items-center rounded-lg px-3 text-xs font-semibold transition ${
+                    isActive
+                      ? 'bg-[#0047AB] text-white'
+                      : 'border border-[#d3d3d3] bg-white text-[#4a4a4a] hover:border-[#0047AB] hover:text-[#0047AB]'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
+            <div className="flex items-center gap-1 text-xs text-slate-400">
+              <span>Desde:</span>
+              <input
+                type="date"
+                value={dateFrom ? dateFrom.slice(0, 10) : ''}
+                onChange={(e) => {
+                  const val = e.target.value
+                  router.push(buildHref({ newPage: 1, nextDateFrom: val ? new Date(val).toISOString() : '', nextDateTo: dateTo }))
+                }}
+                className="h-8 rounded-lg border border-[#d3d3d3] bg-white px-2 text-xs text-[#1C1C1C] outline-none"
+              />
+              <span>Hasta:</span>
+              <input
+                type="date"
+                value={dateTo ? dateTo.slice(0, 10) : ''}
+                onChange={(e) => {
+                  const val = e.target.value
+                  router.push(buildHref({ newPage: 1, nextDateFrom: dateFrom, nextDateTo: val ? new Date(val + 'T23:59:59').toISOString() : '' }))
+                }}
+                className="h-8 rounded-lg border border-[#d3d3d3] bg-white px-2 text-xs text-[#1C1C1C] outline-none"
+              />
             </div>
           </div>
         </div>
