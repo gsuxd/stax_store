@@ -95,13 +95,13 @@ export const useCartStore = create<CartState>()(
       },
     }),
     {
-      name: 'tienda-cart-storage', // Key saved in the browser's storage
+      name: 'tienda-cart-storage',
       version: 3,
       migrate: (persistedState) => {
-        const state = persistedState as Partial<CartState> & { items?: CartItem[] }
+        const stored = (persistedState as any)?.state ?? persistedState
+        const oldItems: CartItem[] = stored?.items ?? []
         return {
-          ...state,
-          items: (state.items ?? []).map((item) => ({
+          items: oldItems.map((item) => ({
             ...item,
             cartLineId: item.cartLineId ?? item.variantId ?? item.id,
             variantId: item.variantId ?? null,
@@ -109,7 +109,7 @@ export const useCartStore = create<CartState>()(
             variantName: item.variantName ?? null,
             variantAttributes: item.variantAttributes ?? null,
           })),
-          lastAddedAt: state.lastAddedAt ?? 0,
+          lastAddedAt: stored?.lastAddedAt ?? 0,
         }
       },
     }
