@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { format, startOfDay, startOfWeek, startOfMonth, startOfQuarter } from 'date-fns'
+import { format, startOfDay, startOfWeek, startOfMonth, startOfQuarter, startOfYear } from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
   Area,
@@ -17,7 +17,7 @@ import {
 } from 'recharts'
 import type { SaleDataPoint, PromotionUsageRow, DashboardKpis } from '@/actions/dashboard'
 
-type Period = 'daily' | 'weekly' | 'monthly' | 'quarterly'
+type Period = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'
 
 interface DashboardChartsProps {
   sales: SaleDataPoint[]
@@ -30,6 +30,7 @@ const periodLabels: Record<Period, string> = {
   weekly: 'Semanal',
   monthly: 'Mensual',
   quarterly: 'Trimestral',
+  yearly: 'Anual',
 }
 
 const periodButtons: { value: Period; label: string }[] = [
@@ -37,13 +38,18 @@ const periodButtons: { value: Period; label: string }[] = [
   { value: 'weekly', label: 'Semanal' },
   { value: 'monthly', label: 'Mensual' },
   { value: 'quarterly', label: 'Trimestral' },
+  { value: 'yearly', label: 'Anual' },
 ]
 
 function getAggregated(sales: SaleDataPoint[], period: Period) {
   const grouped = new Map<string, { count: number; total: number; profit: number }>()
 
   const periodStartFn =
-    period === 'daily' ? startOfDay : period === 'weekly' ? startOfWeek : period === 'monthly' ? startOfMonth : startOfQuarter
+    period === 'daily' ? startOfDay :
+    period === 'weekly' ? startOfWeek :
+    period === 'monthly' ? startOfMonth :
+    period === 'yearly' ? startOfYear :
+    startOfQuarter
 
   const labelFormat =
     period === 'daily'
@@ -52,7 +58,9 @@ function getAggregated(sales: SaleDataPoint[], period: Period) {
         ? "d MMM"
         : period === 'monthly'
           ? "MMM yyyy"
-          : "'Q'Q yyyy"
+          : period === 'yearly'
+            ? "yyyy"
+            : "'Q'Q yyyy"
 
   for (const s of sales) {
     const date = new Date(s.created_at)
@@ -79,18 +87,19 @@ const COLORS = ['#0047AB', '#191970', '#87CEEB', '#F5A623', '#27AE60', '#F39C12'
 
 export default function DashboardCharts({ sales, promotions, kpis }: DashboardChartsProps) {
   const [period, setPeriod] = useState<Period>('monthly')
+  const [earningsPeriod, setEarningsPeriod] = useState<Period>('monthly')
 
   const volumeData = useMemo(() => getAggregated(sales, period), [sales, period])
 
   const revenueData = useMemo(() => {
-    const monthly = getAggregated(sales, 'monthly')
-    return monthly.reduce<{ label: string; total: number }[]>((acc, m) => {
+    const aggregated = getAggregated(sales, earningsPeriod)
+    return aggregated.reduce<{ label: string; total: number }[]>((acc, m) => {
       const prev = acc.length > 0 ? acc[acc.length - 1].total : 0
       const cumulative = prev + m.profit
       acc.push({ label: m.label, total: Math.round(cumulative * 100) / 100 })
       return acc
     }, [])
-  }, [sales])
+  }, [sales, earningsPeriod])
 
   const promotionData = useMemo(() => promotions.slice(0, 8), [promotions])
 
@@ -206,11 +215,28 @@ export default function DashboardCharts({ sales, promotions, kpis }: DashboardCh
           <div className="mb-5 flex items-end justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-[#111827]">Ganancias generales</p>
-              <p className="mt-1 text-xs text-[#6b7280]">Ganancia neta acumulada mensualmente (PVP − costo).</p>
+              <p className="mt-1 text-xs text-[#6b7280]">Ganancia neta acumulada (PVP − costo).</p>
             </div>
             <p className="text-sm font-semibold text-[#111827]">
               ${totalNetProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
+          </div>
+
+          <div className="mb-4 flex gap-1 rounded-xl bg-[#f3f4f6] p-1">
+            {periodButtons.filter(b => b.value === 'weekly' || b.value === 'monthly' || b.value === 'yearly' || b.value === 'quarterly').map((btn) => (
+              <button
+                key={btn.value}
+                type="button"
+                onClick={() => setEarningsPeriod(btn.value)}
+                className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  earningsPeriod === btn.value
+                    ? 'bg-white text-[#111827] shadow-sm'
+                    : 'text-[#6b7280] hover:text-[#111827]'
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
           </div>
 
           <div className="h-72 w-full">
