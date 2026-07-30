@@ -15,19 +15,19 @@ type AdminShellProps = {
 function SidebarContent({ onNavigate, isSuperadmin }: { onNavigate?: () => void; isSuperadmin?: boolean }) {
 	return (
 		<div className="flex h-full flex-col gap-6">
-			<div className="relative -mx-2 rounded-2xl bg-gradient-to-br from-[#0047AB]/8 via-[#87CEEB]/12 to-transparent p-4">
+			<div className="relative -mx-2 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
 				<Link href="/admin" onClick={onNavigate} className="inline-block transition duration-200 hover:opacity-90">
-					<Image src="/logo.png" alt="Shop Stax" width={110} height={34} className="h-8 w-auto" />
+					<Image src="/logo.png" alt="Shop Stax" width={110} height={34} className="h-8 w-auto brightness-0 invert" />
 				</Link>
-				<p className="mt-3 text-sm leading-6 text-slate-600">
+				<p className="mt-3 text-sm leading-6 text-white/75">
 					Panel interno para gestión comercial, inventario y configuración.
 				</p>
 			</div>
 
 			<AdminNav onNavigate={onNavigate} isSuperadmin={isSuperadmin} />
 
-			<div className="relative mt-auto border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500">
-				<span className="absolute -top-px left-0 h-[2px] w-12 rounded-full bg-gradient-to-r from-[#0047AB] to-[#87CEEB]" aria-hidden="true" />
+			<div className="relative mt-auto border-t border-white/15 pt-5 text-xs leading-5 text-white/55">
+				<span className="absolute -top-px left-0 h-[2px] w-12 rounded-full bg-gradient-to-r from-[#87CEEB] to-white" aria-hidden="true" />
 				Las acciones administrativas se restringen a usuarios con perfil en la tabla admin_profile.
 			</div>
 		</div>
@@ -55,8 +55,20 @@ export default function AdminShell({ isSuperadmin, signOutAction, children }: Ad
 	return (
 		<div className="flex h-screen w-full overflow-hidden bg-[#f4f4f4]">
 			{/* ── Sidebar desktop ──────────────────────────────────────── */}
-			<aside className="hidden h-full w-72 shrink-0 flex-col border-r border-[#D3D3D3] bg-gradient-to-b from-[#f8fbff] via-white to-[#eef4fc] lg:flex">
-				<div className="flex-1 overflow-y-auto p-6">
+			<aside className="relative hidden h-full w-72 shrink-0 flex-col overflow-hidden border-r border-[#D3D3D3] bg-gradient-to-br from-[#0047AB] via-[#191970] to-[#0b2a6b] text-white lg:flex">
+				<span
+					className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#87CEEB] opacity-40 blur-3xl"
+					aria-hidden="true"
+				/>
+				<span
+					className="pointer-events-none absolute -right-20 top-1/3 h-64 w-64 rounded-full bg-[#5BA3D0] opacity-35 blur-3xl"
+					aria-hidden="true"
+				/>
+				<span
+					className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-[#191970] opacity-50 blur-3xl"
+					aria-hidden="true"
+				/>
+				<div className="relative flex-1 overflow-y-auto p-6">
 					<SidebarContent isSuperadmin={isSuperadmin} />
 				</div>
 			</aside>
@@ -70,24 +82,32 @@ export default function AdminShell({ isSuperadmin, signOutAction, children }: Ad
 						className="absolute inset-0 cursor-default bg-black/50 backdrop-blur-sm"
 						onClick={closeDrawer}
 					/>
-					<aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-[#D3D3D3] bg-gradient-to-b from-[#f8fbff] via-white to-[#eef4fc] shadow-[0_24px_60px_rgba(17,24,39,0.18)]">
-						<div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
-							<Link href="/admin" onClick={closeDrawer} className="inline-block">
-								<Image src="/logo.png" alt="Shop Stax" width={110} height={34} className="h-8 w-auto" />
-							</Link>
-							<button
-								type="button"
-								onClick={closeDrawer}
-								aria-label="Cerrar menú"
-								className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#D3D3D3] bg-white text-slate-500 transition hover:border-[#0047ab] hover:text-[#0047ab]"
-							>
-								<X className="h-5 w-5" />
-							</button>
-						</div>
-						<div className="flex-1 overflow-y-auto p-5">
-							<SidebarContent onNavigate={closeDrawer} isSuperadmin={isSuperadmin} />
-						</div>
-					</aside>
+<aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden border-r border-[#D3D3D3] bg-gradient-to-br from-[#0047AB] via-[#191970] to-[#0b2a6b] text-white shadow-[0_24px_60px_rgba(17,24,39,0.18)]">
+					<span
+						className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#87CEEB] opacity-40 blur-3xl"
+						aria-hidden="true"
+					/>
+					<span
+						className="pointer-events-none absolute -right-20 top-1/3 h-64 w-64 rounded-full bg-[#5BA3D0] opacity-35 blur-3xl"
+						aria-hidden="true"
+					/>
+					<div className="relative flex shrink-0 items-center justify-between border-b border-white/15 px-5 py-4">
+						<Link href="/admin" onClick={closeDrawer} className="inline-block">
+							<Image src="/logo.png" alt="Shop Stax" width={110} height={34} className="h-8 w-auto brightness-0 invert" />
+						</Link>
+						<button
+							type="button"
+							onClick={closeDrawer}
+							aria-label="Cerrar menú"
+							className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white/85 transition hover:border-white hover:text-white"
+						>
+							<X className="h-5 w-5" />
+						</button>
+					</div>
+					<div className="relative flex-1 overflow-y-auto p-5">
+						<SidebarContent onNavigate={closeDrawer} isSuperadmin={isSuperadmin} />
+					</div>
+				</aside>
 				</div>
 			) : null}
 
