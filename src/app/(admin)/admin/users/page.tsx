@@ -77,11 +77,11 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
 		.eq('id', user.id)
 		.maybeSingle()
 
-	if (!currentAdminProfile) {
-		redirect('/')
-	}
+  if (!currentAdminProfile || currentAdminProfile.role !== 'superadmin') {
+    redirect('/admin/inventory')
+  }
 
-	const currentRole = currentAdminProfile.role as 'admin' | 'superadmin'
+  const currentRole = currentAdminProfile.role as 'admin' | 'superadmin'
 	const serviceClient = createServiceClient()
 	// fetch paginated users from auth admin API
 	const { data: listData, error: listError } = await serviceClient.auth.admin.listUsers({ page, perPage })

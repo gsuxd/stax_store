@@ -12,7 +12,7 @@ type AdminShellProps = {
 	children: React.ReactNode
 }
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({ onNavigate, isSuperadmin }: { onNavigate?: () => void; isSuperadmin?: boolean }) {
 	return (
 		<div className="flex h-full flex-col gap-6">
 			<div className="relative -mx-2 rounded-2xl bg-gradient-to-br from-[#0047AB]/8 via-[#87CEEB]/12 to-transparent p-4">
@@ -24,7 +24,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 				</p>
 			</div>
 
-			<AdminNav onNavigate={onNavigate} />
+			<AdminNav onNavigate={onNavigate} isSuperadmin={isSuperadmin} />
 
 			<div className="relative mt-auto border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500">
 				<span className="absolute -top-px left-0 h-[2px] w-12 rounded-full bg-gradient-to-r from-[#0047AB] to-[#87CEEB]" aria-hidden="true" />
@@ -57,7 +57,7 @@ export default function AdminShell({ isSuperadmin, signOutAction, children }: Ad
 			{/* ── Sidebar desktop ──────────────────────────────────────── */}
 			<aside className="hidden h-full w-72 shrink-0 flex-col border-r border-[#D3D3D3] bg-gradient-to-b from-[#f8fbff] via-white to-[#eef4fc] lg:flex">
 				<div className="flex-1 overflow-y-auto p-6">
-					<SidebarContent />
+					<SidebarContent isSuperadmin={isSuperadmin} />
 				</div>
 			</aside>
 
@@ -85,7 +85,7 @@ export default function AdminShell({ isSuperadmin, signOutAction, children }: Ad
 							</button>
 						</div>
 						<div className="flex-1 overflow-y-auto p-5">
-							<SidebarContent onNavigate={closeDrawer} />
+							<SidebarContent onNavigate={closeDrawer} isSuperadmin={isSuperadmin} />
 						</div>
 					</aside>
 				</div>

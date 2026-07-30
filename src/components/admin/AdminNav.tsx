@@ -39,10 +39,15 @@ const navigationItems = [
 
 type AdminNavProps = {
 	onNavigate?: () => void
+	isSuperadmin?: boolean
 }
 
-export default function AdminNav({ onNavigate }: AdminNavProps = {}) {
+export default function AdminNav({ onNavigate, isSuperadmin = false }: AdminNavProps = {}) {
 	const pathname = usePathname()
+
+	const visibleItems = navigationItems.filter(
+		(item) => item.href !== '/admin/users' || isSuperadmin
+	)
 
 	return (
 		<nav>
@@ -51,7 +56,7 @@ export default function AdminNav({ onNavigate }: AdminNavProps = {}) {
 				<p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Navegación</p>
 			</div>
 			<ul className="stx-stagger mt-4 space-y-1.5">
-				{navigationItems.map((item) => {
+				{visibleItems.map((item) => {
 					const isActive = item.exact
 						? pathname === item.href
 						: pathname.startsWith(item.href)
