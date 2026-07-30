@@ -1,7 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { updateSiteSettings } from '@/actions/app-settings'
 import { useL2Auth } from '@/components/auth/L2AuthProvider'
+import { Plus, X } from 'lucide-react'
 
 type AdminSettingsFormProps = {
   settings: any
@@ -10,8 +12,19 @@ type AdminSettingsFormProps = {
 export default function AdminSettingsForm({ settings }: AdminSettingsFormProps) {
   const { requireL2 } = useL2Auth()
 
+  const [usdPaymentTypes, setUsdPaymentTypes] = useState<string[]>(
+    Array.isArray(settings?.payment_types_usd) ? settings.payment_types_usd : []
+  )
+  const [vesPaymentTypes, setVesPaymentTypes] = useState<string[]>(
+    Array.isArray(settings?.payment_types_ves) ? settings.payment_types_ves : []
+  )
+  const [newUsdType, setNewUsdType] = useState('')
+  const [newVesType, setNewVesType] = useState('')
+
   const handleUpdate = async (formData: FormData) => {
     if (!(await requireL2())) return
+    formData.append('payment_types_usd', JSON.stringify(usdPaymentTypes))
+    formData.append('payment_types_ves', JSON.stringify(vesPaymentTypes))
     await updateSiteSettings(formData)
   }
 
@@ -72,6 +85,80 @@ export default function AdminSettingsForm({ settings }: AdminSettingsFormProps) 
         />
         <span className="text-xs text-slate-500">Código de país + número, sin espacios ni símbolos. Este número recibirá los pedidos del storefront.</span>
       </label>
+
+      {/* Payment Types - USD */}
+      <div className="rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
+        <h3 className="text-sm font-bold text-[#111827] mb-3">Tipos de pago — USD</h3>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {usdPaymentTypes.map((type, i) => (
+            <span key={i} className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#d3d3d3] px-3 py-1.5 text-xs font-medium">
+              {type}
+              <button type="button" onClick={() => setUsdPaymentTypes(usdPaymentTypes.filter((_, j) => j !== i))} className="text-slate-400 hover:text-red-500">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={newUsdType}
+            onChange={(e) => setNewUsdType(e.target.value)}
+            placeholder="Ej: Transferencia, Zelle, Efectivo..."
+            className="h-9 flex-1 rounded-xl border border-[#d3d3d3] bg-white px-3 text-xs outline-none focus:border-[#0047AB]"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const trimmed = newUsdType.trim()
+              if (trimmed && !usdPaymentTypes.includes(trimmed)) {
+                setUsdPaymentTypes([...usdPaymentTypes, trimmed])
+                setNewUsdType('')
+              }
+            }}
+            className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#0047AB] px-3 text-xs font-semibold text-white"
+          >
+            <Plus className="h-3.5 w-3.5" /> Agregar
+          </button>
+        </div>
+      </div>
+
+      {/* Payment Types - VES */}
+      <div className="rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
+        <h3 className="text-sm font-bold text-[#111827] mb-3">Tipos de pago — Bs</h3>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {vesPaymentTypes.map((type, i) => (
+            <span key={i} className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#d3d3d3] px-3 py-1.5 text-xs font-medium">
+              {type}
+              <button type="button" onClick={() => setVesPaymentTypes(vesPaymentTypes.filter((_, j) => j !== i))} className="text-slate-400 hover:text-red-500">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={newVesType}
+            onChange={(e) => setNewVesType(e.target.value)}
+            placeholder="Ej: Transferencia, Pago móvil, Efectivo..."
+            className="h-9 flex-1 rounded-xl border border-[#d3d3d3] bg-white px-3 text-xs outline-none focus:border-[#0047AB]"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const trimmed = newVesType.trim()
+              if (trimmed && !vesPaymentTypes.includes(trimmed)) {
+                setVesPaymentTypes([...vesPaymentTypes, trimmed])
+                setNewVesType('')
+              }
+            }}
+            className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#0047AB] px-3 text-xs font-semibold text-white"
+          >
+            <Plus className="h-3.5 w-3.5" /> Agregar
+          </button>
+        </div>
+      </div>
 
       <div className="flex justify-end gap-3 pt-2">
         <button type="submit" className="inline-flex h-11 items-center justify-center rounded-2xl bg-(--primary) px-4 text-sm font-semibold text-white transition duration-200 hover:bg-(--primary-dark)">Guardar</button>

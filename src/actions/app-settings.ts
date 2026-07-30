@@ -7,12 +7,24 @@ import { Database } from '@/types/database.types'
 import { logger } from '@/lib/logger'
 import { requireL2AuthServer } from './l2-auth'
 
+function parsePaymentTypes(value: FormDataEntryValue | null): string[] {
+  if (!value || typeof value !== 'string') return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === 'string' && t.trim().length > 0) : []
+  } catch {
+    return []
+  }
+}
+
 export async function updateSiteSettings(formData: FormData) {
   const registration_open = formData.has('registration_open')
   const maintenance_mode = formData.has('maintenance_mode')
   const session_duration_minutes = Number(formData.get('session_duration_minutes') || 120)
   const max_login_attempts = Number(formData.get('max_login_attempts') || 5)
   const whatsapp_number = (formData.get('whatsapp_number') as string)?.trim() || null
+  const payment_types_usd = parsePaymentTypes(formData.get('payment_types_usd'))
+  const payment_types_ves = parsePaymentTypes(formData.get('payment_types_ves'))
 
   try {
     await requireL2AuthServer()
@@ -25,23 +37,25 @@ export async function updateSiteSettings(formData: FormData) {
   }
 
   const service = createServiceClient()
-  const updatePayload: Database['public']['Tables']['global_settings']['Update'] = {
+  const updatePayload: Record<string, unknown> = {
     registration_open,
     maintenance_mode,
     session_duration_minutes,
     max_login_attempts,
     whatsapp_number,
+    payment_types_usd,
+    payment_types_ves,
   }
 
   const { error } = await service
     .from('global_settings')
-    .update(updatePayload)
+    .update(updatePayload as any)
     .eq('id', 1)
 
   // If update didn't find a row, insert one with safe defaults for required columns
   if (error && error.code !== '0') {
     // try insert as fallback
-    const insertPayload: Database['public']['Tables']['global_settings']['Insert'] = {
+    const insertPayload: Record<string, unknown> = {
       id: 1,
       current_bcv_rate: 0,
       is_manual_override: false,
@@ -49,7 +63,7 @@ export async function updateSiteSettings(formData: FormData) {
       ...updatePayload,
     }
 
-    const { error: insertErr } = await service.from('global_settings').insert(insertPayload)
+    const { error: insertErr } = await service.from('global_settings').insert(insertPayload as any)
 
     if (insertErr) {
       logger.error('updateSiteSettings', 'Fallo al insertar settings (fallback)', { error: insertErr.message })
@@ -88,6 +102,8 @@ export async function getSiteSettings() {
       session_duration_minutes: 120,
       max_login_attempts: 5,
       whatsapp_number: null,
+      payment_types_usd: [],
+      payment_types_ves: [],
     }
   }
 
