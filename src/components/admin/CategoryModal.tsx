@@ -28,7 +28,7 @@ type CategoryModalProps = {
   isOpen: boolean
   onClose: () => void
   onSuccess: (newCategory?: CategoryOption) => void
-  initialData?: Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active'> | null
+  initialData?: Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active' | 'icon_class' | 'show_in_navbar' | 'navbar_index'> | null
 }
 
 function slugify(value: string) {
@@ -62,9 +62,9 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
           name: initialData.name,
           slug: initialData.slug,
           is_active: initialData.is_active ?? true,
-          icon_class: (initialData as any).icon_class ?? '',
-          show_in_navbar: (initialData as any).show_in_navbar ?? false,
-          navbar_index: (initialData as any).navbar_index ?? 0,
+          icon_class: initialData.icon_class ?? '',
+          show_in_navbar: initialData.show_in_navbar ?? false,
+          navbar_index: initialData.navbar_index ?? 0,
         }
       : {
           name: '',
@@ -98,9 +98,9 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, initialData 
         name: initialData.name,
         slug: initialData.slug,
         is_active: initialData.is_active ?? true,
-        icon_class: (initialData as any).icon_class ?? '',
-        show_in_navbar: (initialData as any).show_in_navbar ?? false,
-        navbar_index: (initialData as any).navbar_index ?? 0,
+        icon_class: initialData.icon_class ?? '',
+        show_in_navbar: initialData.show_in_navbar ?? false,
+        navbar_index: initialData.navbar_index ?? 0,
       })
       clearErrors()
       isSlugManuallyEdited.current = true

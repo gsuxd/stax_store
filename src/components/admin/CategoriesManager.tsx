@@ -13,7 +13,7 @@ type CategoriesManagerProps = {
 
 export default function CategoriesManager({ categories }: CategoriesManagerProps) {
 	const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
-	const [editingCategory, setEditingCategory] = useState<Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active'> | null>(null)
+	const [editingCategory, setEditingCategory] = useState<Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active' | 'icon_class' | 'show_in_navbar' | 'navbar_index'> | null>(null)
 	const [deletingCategory, setDeletingCategory] = useState<Pick<CategoryRow, 'id' | 'name'> | null>(null)
 
 	const openCreateModal = () => {
@@ -27,6 +27,9 @@ export default function CategoriesManager({ categories }: CategoriesManagerProps
 			name: category.name,
 			slug: category.slug,
 			is_active: category.is_active,
+			icon_class: category.icon_class,
+			show_in_navbar: category.show_in_navbar,
+			navbar_index: category.navbar_index,
 		})
 		setIsCategoryModalOpen(true)
 	}
