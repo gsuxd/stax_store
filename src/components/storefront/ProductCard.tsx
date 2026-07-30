@@ -93,11 +93,14 @@ export default function ProductCard({ product }: ProductCardProps) {
           <span>4.8</span>
         </div>
 
-        <div className="mt-3 flex items-end gap-2">
-          {originalPrice ? (
-              <span className="text-sm text-[#9ca3af] line-through">{formatPrice(originalPrice)}</span>
-            ) : null}
-            <span className="text-xl font-black text-[#111827]">{formatPrice(currentPrice)}</span>
+        <div className="mt-3">
+          <div className="flex items-end gap-2">
+            {originalPrice ? (
+                <span className="text-sm text-[#9ca3af] line-through">{formatPrice(originalPrice)}</span>
+              ) : null}
+              <span className="text-xl font-black text-[#111827]">{formatPrice(currentPrice)}</span>
+          </div>
+          <p className="mt-0.5 text-[10px] text-[#8A8A8A]">No incluye IVA</p>
         </div>
 
         <AddToCartAction

@@ -229,7 +229,9 @@ body {
 
   .stx-modal {
     width: 100%;
-    max-width: 28rem;
+    max-width: min(28rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
     background: #fff;
