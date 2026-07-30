@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowRight, Heart, LockKeyhole, LogOut, Mail, MapPin, PencilLine, Shield, Trash2, UserRound } from 'lucide-react'
+import { ArrowRight, Eye, Heart, LockKeyhole, LogOut, Mail, MapPin, PencilLine, Shield, Trash2, UserRound } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
@@ -149,6 +149,10 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 					</div>
 
 					<div className="mt-8 flex flex-col gap-3 sm:flex-row">
+						<Link href="/orders" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-(--primary) px-5 text-sm font-semibold text-white transition duration-200 hover:bg-(--primary-dark)">
+							<Eye className="h-4 w-4" />
+							Mis pedidos
+						</Link>
 						<Link href="/favorites" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-(--primary) px-5 text-sm font-semibold text-white transition duration-200 hover:bg-(--primary-dark)">
 							<Heart className="h-4 w-4" />
 							Ver favoritos
@@ -193,6 +197,10 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 					</p>
 
 					<div className="mt-6 grid gap-3 sm:grid-cols-2">
+						<Link href="/orders" className="rounded-2xl border border-white/12 bg-white/8 p-4 transition duration-200 hover:bg-white/14">
+							<p className="text-sm font-semibold text-white">Mis Pedidos</p>
+							<p className="mt-1 text-xs leading-5 text-white/75">Revisa el estado de tus compras.</p>
+						</Link>
 						<Link href="/favorites" className="rounded-2xl border border-white/12 bg-white/8 p-4 transition duration-200 hover:bg-white/14">
 							<p className="text-sm font-semibold text-white">Favoritos</p>
 							<p className="mt-1 text-xs leading-5 text-white/75">Revisa los productos que guardaste.</p>
@@ -201,7 +209,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 							<p className="text-sm font-semibold text-white">Catálogo</p>
 							<p className="mt-1 text-xs leading-5 text-white/75">Sigue explorando la tienda.</p>
 						</Link>
-						<Link href="/cart" className="rounded-2xl border border-white/12 bg-white/8 p-4 transition duration-200 hover:bg-white/14 sm:col-span-2">
+						<Link href="/cart" className="rounded-2xl border border-white/12 bg-white/8 p-4 transition duration-200 hover:bg-white/14">
 							<p className="text-sm font-semibold text-white">Carrito</p>
 							<p className="mt-1 text-xs leading-5 text-white/75">Continúa con tus compras actuales.</p>
 						</Link>
