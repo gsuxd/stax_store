@@ -70,6 +70,20 @@ export async function searchProducts(input: SearchProductsInput): Promise<Search
     query = query.or(`name.ilike.%${escaped}%,sku.ilike.%${escaped}%`)
   }
 
+  // Filtrar solo productos con stock disponible
+  const { data: variantsWithStock } = await supabase
+    .from('product_variant')
+    .select('product_id')
+    .gt('stock', 0)
+
+  const productIdsWithStock = [...new Set((variantsWithStock ?? []).map((v) => v.product_id).filter(Boolean) as string[])]
+
+  if (productIdsWithStock.length === 0) {
+    return { products: [], totalCount: 0, currentPage: parsed.page, totalPages: 1 }
+  }
+
+  query = query.in('id', productIdsWithStock)
+
   if (parsed.categoryIds && parsed.categoryIds.length > 0) {
     const { data: productCategoryRows, error: categoryFilterError } = await supabase
       .from("product_category")
@@ -177,6 +191,19 @@ export async function autocompleteProducts(input: AutocompleteInput) {
   if (queryText) {
     const escaped = escapeIlikeWildcards(queryText)
     query = query.or(`name.ilike.%${escaped}%,sku.ilike.%${escaped}%`)
+  }
+
+  // Filtrar solo productos con stock disponible
+  const { data: stockData } = await supabase
+    .from('product_variant')
+    .select('product_id')
+    .gt('stock', 0)
+
+  const idsWithStock = [...new Set((stockData ?? []).map((v) => v.product_id).filter(Boolean) as string[])]
+  if (idsWithStock.length > 0) {
+    query = query.in('id', idsWithStock)
+  } else {
+    return { products: [], totalCount: 0 }
   }
 
   const { data, error } = await query.order("name").limit(parsed.limit)
