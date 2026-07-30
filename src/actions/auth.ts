@@ -43,10 +43,28 @@ export async function signInAdminWithPassword(email: string, password: string): 
 			hasProfile: Boolean(adminProfile),
 			role: adminProfile?.role,
 		})
-		await supabase.auth.signOut()
+		// scope:'local' solo limpia cookies locales sin revocar TODAS las
+		// sesiones del usuario en Supabase Auth. Usar scope global
+		// rompería sesiones paralelas (ej. customerPage fixture).
+		await supabase.auth.signOut({ scope: 'local' })
 		return { ok: false, message: 'La cuenta autenticada no tiene permisos de administrador.' }
 	}
 
 	logger.info('signInAdminWithPassword', 'Login admin exitoso', { userId: user.id, role: adminProfile.role })
+	return { ok: true }
+}
+
+export async function signInTestUser(email: string, password: string): Promise<AdminPasswordSignInResult> {
+	const supabase = await createClient()
+
+	const { error: signInError } = await supabase.auth.signInWithPassword({
+		email: email.trim(),
+		password,
+	})
+
+	if (signInError) {
+		return { ok: false, message: signInError.message }
+	}
+
 	return { ok: true }
 }
