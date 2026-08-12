@@ -54,6 +54,21 @@ export const saleItemSchema = z.object({
   unit_price: z.coerce.number().min(0),
 })
 
+export const saleDeliverySchema = z.object({
+  delivery_method: z.enum(['nacional', 'delivery', 'pickup']),
+  national_carrier: z.string().optional().nullable(),
+  national_agency_address: z.string().optional().nullable(),
+}).superRefine((data, ctx) => {
+  if (data.delivery_method === 'nacional') {
+    if (!data.national_carrier?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['national_carrier'], message: 'Selecciona la empresa de envío' })
+    }
+    if (!data.national_agency_address?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['national_agency_address'], message: 'Indica la dirección de la agencia' })
+    }
+  }
+})
+
 export const saleInputSchema = z.object({
   customer_name: z.string().min(1),
   customer_email: z.string().optional().nullable(),
@@ -70,6 +85,18 @@ export const saleInputSchema = z.object({
   iva_amount: z.coerce.number().min(0).optional().nullable(),
   igtf_amount: z.coerce.number().min(0).optional().nullable(),
   payment_type: z.string().optional().nullable(),
+  delivery_method: z.enum(['nacional', 'delivery', 'pickup']).optional().nullable(),
+  national_carrier: z.string().optional().nullable(),
+  national_agency_address: z.string().optional().nullable(),
   items: z.array(saleItemSchema).min(1),
   saved_cart_id: z.string().uuid().optional().nullable(),
+}).superRefine((data, ctx) => {
+  if (data.delivery_method === 'nacional') {
+    if (!data.national_carrier?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['national_carrier'], message: 'Selecciona la empresa de envío' })
+    }
+    if (!data.national_agency_address?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['national_agency_address'], message: 'Indica la dirección de la agencia' })
+    }
+  }
 })

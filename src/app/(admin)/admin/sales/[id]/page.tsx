@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import SaleDetailClient from '@/components/admin/SaleDetailClient'
+import { getSiteSettings } from '@/actions/app-settings'
 
 export default async function SaleDetailPage({
 	params,
@@ -12,21 +13,26 @@ export default async function SaleDetailPage({
 	const { id } = await params
 	const supabase = createServiceClient()
 
-	const { data: sale, error } = await supabase
-		.from('sale')
-		.select(`
-			*,
-			customer_profile!sale_customer_profile_id_fkey(full_name, phone_number, shipping_address, dni),
-			sale_item(
-				id,
-				quantity,
-				unit_price_usd,
-				product(name, image_url, product_image(image_url)),
-				product_variant(name, sku, attributes)
-			)
-		`)
-		.eq('id', id)
-		.single()
+	const [saleResult, siteSettings] = await Promise.all([
+		supabase
+			.from('sale')
+			.select(`
+				*,
+				customer_profile!sale_customer_profile_id_fkey(full_name, phone_number, shipping_address, dni),
+				sale_item(
+					id,
+					quantity,
+					unit_price_usd,
+					product(name, image_url, product_image(image_url)),
+					product_variant(name, sku, attributes)
+				)
+			`)
+			.eq('id', id)
+			.single(),
+		getSiteSettings(),
+	])
+
+	const { data: sale, error } = saleResult
 
 	if (error || !sale) {
 		logger.warn('SaleDetailPage', 'Venta no encontrada', { saleId: id, error: error?.message })
@@ -54,7 +60,10 @@ export default async function SaleDetailPage({
 				</Link>
 			</header>
 
-			<SaleDetailClient sale={sale as any} />
+			<SaleDetailClient
+				sale={sale as any}
+				nationalShippingCompanies={(siteSettings as any)?.national_shipping_companies ?? []}
+			/>
 		</div>
 	)
 }

@@ -262,6 +262,7 @@ async function ensureGlobalSettings({ bcvRate = 36.5, whatsapp = '584120000000',
         whatsapp_number: whatsapp,
         registration_open: registrationOpen,
         maintenance_mode: maintenance,
+        national_shipping_companies: ['MRW', 'Zoom', 'Domesa'],
       })
       .eq('id', 1)
     return
@@ -272,6 +273,7 @@ async function ensureGlobalSettings({ bcvRate = 36.5, whatsapp = '584120000000',
     whatsapp_number: whatsapp,
     registration_open: registrationOpen,
     maintenance_mode: maintenance,
+    national_shipping_companies: ['MRW', 'Zoom', 'Domesa'],
   })
   if (error) throw new Error(`No se pudo inicializar global_settings: ${error.message}`)
 }

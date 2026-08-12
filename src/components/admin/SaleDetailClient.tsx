@@ -3,14 +3,17 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { Ban, Loader2 } from 'lucide-react'
+import { Ban, Loader2, PackageCheck, Truck } from 'lucide-react'
 import type { Database } from '@/types/database.types'
 import { formatCurrency, formatDate } from '@/lib/utils/formatters'
 import { updateSaleStatus } from '@/actions/admin-mutations'
 import { useL2Auth } from '@/components/auth/L2AuthProvider'
 import VoidSaleModal from '@/components/admin/VoidSaleModal'
+import ShippingDetailsModal from '@/components/admin/ShippingDetailsModal'
+import DeliveryEditModal from '@/components/admin/DeliveryEditModal'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
+type DeliveryMethod = Database['public']['Enums']['delivery_method']
 
 type ProductVariant = {
 	name: string | null
@@ -44,24 +47,39 @@ type Sale = {
 	promotion_discount_usd: number | null
 	custom_discount_usd: number | null
 	final_total_usd: number
+	delivery_method: DeliveryMethod | null
+	national_carrier: string | null
+	national_agency_address: string | null
+	tracking_number: string | null
+	motorizado_first_name: string | null
+	motorizado_last_name: string | null
+	pickup_ready_at: string | null
 	customer_profile: CustomerProfile
 	sale_item: SaleItem[]
 }
 
+const DELIVERY_LABELS: Record<DeliveryMethod, string> = {
+	nacional: 'Envío nacional',
+	delivery: 'Delivery',
+	pickup: 'Pickup',
+}
+
 const STATUS_OPTIONS: { value: SaleStatus; label: string }[] = [
-	{ value: 'pendiente',  label: 'Pendiente'  },
-	{ value: 'pagado',     label: 'Pagado'     },
-	{ value: 'enviado',    label: 'Enviado'    },
+	{ value: 'pendiente', label: 'Pendiente' },
+	{ value: 'pagado', label: 'Pagado' },
+	{ value: 'enviado', label: 'Enviado' },
+	{ value: 'listo_para_recoger', label: 'Listo para recoger' },
 	{ value: 'completado', label: 'Completado' },
-	{ value: 'cancelado',  label: 'Cancelado'  },
+	{ value: 'cancelado', label: 'Cancelado' },
 ]
 
 const STATUS_COLORS: Record<SaleStatus, string> = {
-	pendiente:  'bg-amber-50  text-amber-700  border-amber-200',
-	pagado:     'bg-blue-50   text-blue-700   border-blue-200',
-	enviado:    'bg-purple-50 text-purple-700 border-purple-200',
+	pendiente: 'bg-amber-50  text-amber-700  border-amber-200',
+	pagado: 'bg-blue-50   text-blue-700   border-blue-200',
+	enviado: 'bg-purple-50 text-purple-700 border-purple-200',
+	listo_para_recoger: 'bg-cyan-50 text-cyan-700 border-cyan-200',
 	completado: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-	cancelado:  'bg-red-50    text-red-700    border-red-200',
+	cancelado: 'bg-red-50    text-red-700    border-red-200',
 }
 
 
@@ -73,14 +91,35 @@ function parseAttributes(attrs: Record<string, string> | null): string {
 		.join(' · ')
 }
 
-export default function SaleDetailClient({ sale }: { sale: Sale }) {
+export default function SaleDetailClient({
+	sale,
+	nationalShippingCompanies = [],
+}: {
+	sale: Sale
+	nationalShippingCompanies?: string[]
+}) {
 	const [status, setStatus] = useState<SaleStatus | null>(sale.status)
 	const [updating, setUpdating] = useState(false)
 	const [voidModalOpen, setVoidModalOpen] = useState(false)
+	const [shippingModalOpen, setShippingModalOpen] = useState(false)
+	const [deliveryEditOpen, setDeliveryEditOpen] = useState(false)
 	const router = useRouter()
 	const { requireL2 } = useL2Auth()
 
+	const deliveryMethod = sale.delivery_method
+
+	const availableStatuses = STATUS_OPTIONS.filter((opt) => {
+		if (deliveryMethod === 'pickup') return opt.value !== 'enviado'
+		return opt.value !== 'listo_para_recoger'
+	})
+
 	const handleStatusChange = async (newStatus: SaleStatus) => {
+		if (newStatus === 'enviado') {
+			if (!(await requireL2())) return
+			setShippingModalOpen(true)
+			return
+		}
+
 		if (!(await requireL2())) return
 
 		setUpdating(true)
@@ -98,6 +137,7 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 
 	const currentStatus = status ?? 'pendiente'
 	const statusColorClass = STATUS_COLORS[currentStatus]
+	const canEditDelivery = currentStatus === 'pendiente' || currentStatus === 'pagado'
 
 	return (
 		<div className="grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -122,7 +162,7 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 							onChange={(e) => handleStatusChange(e.target.value as SaleStatus)}
 							className="h-10 rounded-xl border border-[#d3d3d3] bg-[#f8fafc] px-3 text-sm font-medium text-[#1C1C1C] outline-none transition focus:border-[#0047AB] focus:ring-2 focus:ring-[#0047AB]/20 disabled:opacity-50"
 						>
-							{STATUS_OPTIONS.map(opt => (
+							{availableStatuses.map(opt => (
 								<option key={opt.value} value={opt.value}>{opt.label}</option>
 							))}
 						</select>
@@ -132,6 +172,17 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 								Guardando…
 							</span>
 						) : null}
+						{canEditDelivery && (
+							<button
+								type="button"
+								onClick={() => setDeliveryEditOpen(true)}
+								disabled={updating}
+								className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#d3d3d3] bg-white px-3 text-sm font-semibold text-[#4A4A4A] transition duration-200 hover:border-[#0047AB] hover:bg-[#87CEEB]/35 hover:text-[#0047AB] disabled:cursor-not-allowed disabled:opacity-50"
+							>
+								<PackageCheck className="h-4 w-4" />
+								Editar entrega
+							</button>
+						)}
 						{currentStatus !== 'cancelado' ? (
 							<button
 								type="button"
@@ -228,8 +279,58 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 				)}
 			</div>
 
-			{/* ── RIGHT: Financial summary ───────────────────────────── */}
+			{/* ── RIGHT: Delivery + Financial summary ──────────────── */}
 			<div className="space-y-5">
+				{/* Delivery info */}
+				<div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">
+					<h3 className="mb-4 text-sm font-bold text-[#111827]">Entrega</h3>
+					{sale.delivery_method ? (
+						<dl className="space-y-2.5">
+							<div className="flex items-center justify-between gap-2">
+								<dt className="text-xs text-slate-500">Método</dt>
+								<dd className="inline-flex items-center gap-1 rounded-lg bg-[#0047AB]/10 px-2.5 py-1 text-xs font-semibold text-[#0047AB]">
+									{deliveryMethod === 'nacional' ? <Truck className="h-3 w-3" /> : deliveryMethod === 'delivery' ? <Truck className="h-3 w-3" /> : <PackageCheck className="h-3 w-3" />}
+									{DELIVERY_LABELS[sale.delivery_method]}
+								</dd>
+							</div>
+							{sale.delivery_method === 'nacional' && sale.national_carrier && (
+								<div className="flex items-center justify-between gap-2">
+									<dt className="text-xs text-slate-500">Empresa</dt>
+									<dd className="text-right text-xs font-semibold text-slate-700">{sale.national_carrier}</dd>
+								</div>
+							)}
+							{sale.delivery_method === 'nacional' && sale.national_agency_address && (
+								<div className="flex items-start justify-between gap-2">
+									<dt className="text-xs text-slate-500">Agencia</dt>
+									<dd className="max-w-[60%] text-right text-xs font-semibold text-slate-700">{sale.national_agency_address}</dd>
+								</div>
+							)}
+							{sale.tracking_number && (
+								<div className="flex items-center justify-between gap-2">
+									<dt className="text-xs text-slate-500">Tracking</dt>
+									<dd className="font-mono text-right text-xs font-semibold text-slate-700">{sale.tracking_number}</dd>
+								</div>
+							)}
+							{(sale.motorizado_first_name || sale.motorizado_last_name) && (
+								<div className="flex items-center justify-between gap-2">
+									<dt className="text-xs text-slate-500">Motorizado</dt>
+									<dd className="text-right text-xs font-semibold text-slate-700">
+										{sale.motorizado_first_name} {sale.motorizado_last_name}
+									</dd>
+								</div>
+							)}
+							{sale.pickup_ready_at && (
+								<div className="flex items-center justify-between gap-2">
+									<dt className="text-xs text-slate-500">Listo desde</dt>
+									<dd className="text-right text-xs font-semibold text-slate-700">{formatDate(sale.pickup_ready_at)}</dd>
+								</div>
+							)}
+						</dl>
+					) : (
+						<p className="text-xs text-slate-400">No se definió un método de entrega.</p>
+					)}
+				</div>
+
 				<div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">
 					<h3 className="mb-5 text-sm font-bold text-[#111827]">Resumen Financiero</h3>
 
@@ -288,6 +389,25 @@ export default function SaleDetailClient({ sale }: { sale: Sale }) {
 				saleId={sale.id}
 				totalUsd={sale.final_total_usd}
 				itemCount={sale.sale_item.length}
+			/>
+
+			{deliveryMethod === 'nacional' || deliveryMethod === 'delivery' ? (
+				<ShippingDetailsModal
+					isOpen={shippingModalOpen}
+					onClose={() => setShippingModalOpen(false)}
+					saleId={sale.id}
+					deliveryMethod={deliveryMethod}
+				/>
+			) : null}
+
+			<DeliveryEditModal
+				isOpen={deliveryEditOpen}
+				onClose={() => setDeliveryEditOpen(false)}
+				saleId={sale.id}
+				currentMethod={sale.delivery_method}
+				currentCarrier={sale.national_carrier}
+				currentAgency={sale.national_agency_address}
+				nationalShippingCompanies={nationalShippingCompanies}
 			/>
 		</div>
 	)

@@ -20,11 +20,16 @@ export default function AdminSettingsForm({ settings }: AdminSettingsFormProps) 
   )
   const [newUsdType, setNewUsdType] = useState('')
   const [newVesType, setNewVesType] = useState('')
+  const [shippingCompanies, setShippingCompanies] = useState<string[]>(
+    Array.isArray(settings?.national_shipping_companies) ? settings.national_shipping_companies : []
+  )
+  const [newShippingCompany, setNewShippingCompany] = useState('')
 
   const handleUpdate = async (formData: FormData) => {
     if (!(await requireL2())) return
     formData.append('payment_types_usd', JSON.stringify(usdPaymentTypes))
     formData.append('payment_types_ves', JSON.stringify(vesPaymentTypes))
+    formData.append('national_shipping_companies', JSON.stringify(shippingCompanies))
     await updateSiteSettings(formData)
   }
 
@@ -151,6 +156,43 @@ export default function AdminSettingsForm({ settings }: AdminSettingsFormProps) 
               if (trimmed && !vesPaymentTypes.includes(trimmed)) {
                 setVesPaymentTypes([...vesPaymentTypes, trimmed])
                 setNewVesType('')
+              }
+            }}
+            className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#0047AB] px-3 text-xs font-semibold text-white"
+          >
+            <Plus className="h-3.5 w-3.5" /> Agregar
+          </button>
+        </div>
+      </div>
+
+      {/* National Shipping Companies */}
+      <div className="rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-4">
+        <h3 className="text-sm font-bold text-[#111827] mb-3">Empresas de envío nacional</h3>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {shippingCompanies.map((company, i) => (
+            <span key={i} className="inline-flex items-center gap-1 rounded-lg bg-white border border-[#d3d3d3] px-3 py-1.5 text-xs font-medium">
+              {company}
+              <button type="button" onClick={() => setShippingCompanies(shippingCompanies.filter((_, j) => j !== i))} className="text-slate-400 hover:text-red-500">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={newShippingCompany}
+            onChange={(e) => setNewShippingCompany(e.target.value)}
+            placeholder="Ej: MRW, Zoom, Domesa..."
+            className="h-9 flex-1 rounded-xl border border-[#d3d3d3] bg-white px-3 text-xs outline-none focus:border-[#0047AB]"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const trimmed = newShippingCompany.trim()
+              if (trimmed && !shippingCompanies.includes(trimmed)) {
+                setShippingCompanies([...shippingCompanies, trimmed])
+                setNewShippingCompany('')
               }
             }}
             className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#0047AB] px-3 text-xs font-semibold text-white"

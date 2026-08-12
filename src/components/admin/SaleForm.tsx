@@ -70,7 +70,19 @@ const saleSchema = z.object({
   include_iva: z.boolean().optional(),
   include_igtf: z.boolean().optional(),
   payment_type: z.string().optional(),
+  delivery_method: z.enum(["nacional", "delivery", "pickup"]).optional(),
+  national_carrier: z.string().optional(),
+  national_agency_address: z.string().optional(),
   items: z.array(itemSchema).min(1, "Agrega al menos un producto"),
+}).superRefine((data, ctx) => {
+  if (data.delivery_method === "nacional") {
+    if (!data.national_carrier) {
+      ctx.addIssue({ code: "custom", path: ["national_carrier"], message: "Selecciona la empresa de envío" });
+    }
+    if (!data.national_agency_address?.trim()) {
+      ctx.addIssue({ code: "custom", path: ["national_agency_address"], message: "Indica la dirección de la agencia" });
+    }
+  }
 });
 
 type SaleFormValues = z.infer<typeof saleSchema>;
@@ -91,12 +103,14 @@ export default function SaleForm({
   preloadedCart,
   paymentTypesUsd = [],
   paymentTypesVes = [],
+  nationalShippingCompanies = [],
 }: {
   products: SaleProduct[];
   promotions: PromotionOption[];
   preloadedCart?: PreloadedCart;
   paymentTypesUsd?: string[];
   paymentTypesVes?: string[];
+  nationalShippingCompanies?: string[];
 }) {
   const router = useRouter();
   const { requireL2 } = useL2Auth();
@@ -117,6 +131,9 @@ export default function SaleForm({
       include_iva: false,
       include_igtf: false,
       payment_type: "",
+      delivery_method: undefined,
+      national_carrier: "",
+      national_agency_address: "",
       items: [{ product_id: "", variant_id: "", quantity: 1, unit_price: 0 }],
     },
   });
@@ -132,6 +149,7 @@ export default function SaleForm({
   const includeIva = useWatch({ control, name: "include_iva" });
   const includeIgtf = useWatch({ control, name: "include_igtf" });
   const paymentType = useWatch({ control, name: "payment_type" });
+  const deliveryMethod = useWatch({ control, name: "delivery_method" });
   const isUsdPayment = watchedCurrency === "USD";
 
   // BCV rate fetched via Server Action
@@ -221,6 +239,9 @@ export default function SaleForm({
       include_iva: false,
       include_igtf: false,
       payment_type: "",
+      delivery_method: undefined,
+      national_carrier: "",
+      national_agency_address: "",
       customer_name: preloadedCart.customer_name || "",
       customer_phone: preloadedCart.customer_phone || "",
       customer_email: "",
@@ -261,6 +282,9 @@ export default function SaleForm({
         include_iva: values.include_iva ?? false,
         include_igtf: values.include_igtf ?? false,
         payment_type: values.payment_type || null,
+        delivery_method: values.delivery_method || null,
+        national_carrier: values.delivery_method === "nacional" ? values.national_carrier || null : null,
+        national_agency_address: values.delivery_method === "nacional" ? values.national_agency_address?.trim() || null : null,
         items: values.items.map((item) => ({
           product_id: item.product_id,
           variant_id: item.variant_id,
@@ -331,6 +355,60 @@ export default function SaleForm({
               className={input}
             />
           </div>
+        </div>
+      </div>
+
+      {/* ── Delivery method ──────────────────────────────────────── */}
+      <div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">
+        <h3 className="mb-5 text-sm font-bold text-[#111827]">
+          Método de Entrega
+        </h3>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className={label}>Método de entrega</label>
+            <select {...register("delivery_method")} className={input}>
+              <option value="">Seleccionar...</option>
+              <option value="nacional">Envío nacional</option>
+              <option value="delivery">Delivery</option>
+              <option value="pickup">Pickup</option>
+            </select>
+            {errors.delivery_method && (
+              <p className={errMsg}>{errors.delivery_method.message}</p>
+            )}
+          </div>
+
+          {deliveryMethod === "nacional" && (
+            <>
+              <div>
+                <label className={label}>Empresa de envío *</label>
+                <select {...register("national_carrier")} className={input}>
+                  <option value="">Seleccionar...</option>
+                  {nationalShippingCompanies.map((company) => (
+                    <option key={company} value={company}>{company}</option>
+                  ))}
+                </select>
+                {nationalShippingCompanies.length === 0 && (
+                  <p className="mt-1 text-xs text-amber-600">
+                    No hay empresas configuradas. Agrégalas en Configuración del sitio.
+                  </p>
+                )}
+                {errors.national_carrier && (
+                  <p className={errMsg}>{errors.national_carrier.message}</p>
+                )}
+              </div>
+              <div className="sm:col-span-2 lg:col-span-1">
+                <label className={label}>Dirección de la agencia *</label>
+                <input
+                  {...register("national_agency_address")}
+                  placeholder="Av. Principal, Edif. Central, Local 1"
+                  className={input}
+                />
+                {errors.national_agency_address && (
+                  <p className={errMsg}>{errors.national_agency_address.message}</p>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
 

@@ -17,6 +17,16 @@ function parsePaymentTypes(value: FormDataEntryValue | null): string[] {
   }
 }
 
+function parseNationalShippingCompanies(value: FormDataEntryValue | null): string[] {
+  if (!value || typeof value !== 'string') return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === 'string' && t.trim().length > 0) : []
+  } catch {
+    return []
+  }
+}
+
 export async function updateSiteSettings(formData: FormData) {
   const registration_open = formData.has('registration_open')
   const maintenance_mode = formData.has('maintenance_mode')
@@ -25,6 +35,7 @@ export async function updateSiteSettings(formData: FormData) {
   const whatsapp_number = (formData.get('whatsapp_number') as string)?.trim() || null
   const payment_types_usd = parsePaymentTypes(formData.get('payment_types_usd'))
   const payment_types_ves = parsePaymentTypes(formData.get('payment_types_ves'))
+  const national_shipping_companies = parseNationalShippingCompanies(formData.get('national_shipping_companies'))
 
   try {
     await requireL2AuthServer()
@@ -45,6 +56,7 @@ export async function updateSiteSettings(formData: FormData) {
     whatsapp_number,
     payment_types_usd,
     payment_types_ves,
+    national_shipping_companies,
   }
 
   const { error } = await service
@@ -104,6 +116,7 @@ export async function getSiteSettings() {
       whatsapp_number: null,
       payment_types_usd: [],
       payment_types_ves: [],
+      national_shipping_companies: [],
     }
   }
 

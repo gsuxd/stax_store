@@ -147,6 +147,7 @@ export type Database = {
           last_updated_at: string | null
           maintenance_mode: boolean
           max_login_attempts: number
+          national_shipping_companies: Json
           registration_open: boolean
           session_duration_minutes: number
           whatsapp_number: string | null
@@ -158,6 +159,7 @@ export type Database = {
           last_updated_at?: string | null
           maintenance_mode?: boolean
           max_login_attempts?: number
+          national_shipping_companies?: Json
           registration_open?: boolean
           session_duration_minutes?: number
           whatsapp_number?: string | null
@@ -169,6 +171,7 @@ export type Database = {
           last_updated_at?: string | null
           maintenance_mode?: boolean
           max_login_attempts?: number
+          national_shipping_companies?: Json
           registration_open?: boolean
           session_duration_minutes?: number
           whatsapp_number?: string | null
@@ -626,14 +629,21 @@ export type Database = {
           currency_paid: string | null
           custom_discount_usd: number | null
           customer_profile_id: string | null
+          delivery_method: Database["public"]["Enums"]["delivery_method"] | null
           exchange_rate_snapshot: number | null
           final_total_usd: number
           id: string
+          motorizado_first_name: string | null
+          motorizado_last_name: string | null
+          national_agency_address: string | null
+          national_carrier: string | null
           payment_reference: string | null
+          pickup_ready_at: string | null
           promotion_discount_usd: number | null
           promotion_id: string | null
           status: Database["public"]["Enums"]["sale_status"] | null
           subtotal_usd: number
+          tracking_number: string | null
         }
         Insert: {
           admin_id?: string | null
@@ -641,14 +651,21 @@ export type Database = {
           currency_paid?: string | null
           custom_discount_usd?: number | null
           customer_profile_id?: string | null
+          delivery_method?: Database["public"]["Enums"]["delivery_method"] | null
           exchange_rate_snapshot?: number | null
           final_total_usd: number
           id?: string
+          motorizado_first_name?: string | null
+          motorizado_last_name?: string | null
+          national_agency_address?: string | null
+          national_carrier?: string | null
           payment_reference?: string | null
+          pickup_ready_at?: string | null
           promotion_discount_usd?: number | null
           promotion_id?: string | null
           status?: Database["public"]["Enums"]["sale_status"] | null
           subtotal_usd: number
+          tracking_number?: string | null
         }
         Update: {
           admin_id?: string | null
@@ -656,14 +673,21 @@ export type Database = {
           currency_paid?: string | null
           custom_discount_usd?: number | null
           customer_profile_id?: string | null
+          delivery_method?: Database["public"]["Enums"]["delivery_method"] | null
           exchange_rate_snapshot?: number | null
           final_total_usd?: number
           id?: string
+          motorizado_first_name?: string | null
+          motorizado_last_name?: string | null
+          national_agency_address?: string | null
+          national_carrier?: string | null
           payment_reference?: string | null
+          pickup_ready_at?: string | null
           promotion_discount_usd?: number | null
           promotion_id?: string | null
           status?: Database["public"]["Enums"]["sale_status"] | null
           subtotal_usd?: number
+          tracking_number?: string | null
         }
         Relationships: [
           {
@@ -802,10 +826,12 @@ export type Database = {
       is_superadmin: { Args: never; Returns: boolean }
     }
     Enums: {
+      delivery_method: "nacional" | "delivery" | "pickup"
       sale_status:
         | "pendiente"
         | "pagado"
         | "enviado"
+        | "listo_para_recoger"
         | "completado"
         | "cancelado"
     }
@@ -938,10 +964,12 @@ export const Constants = {
   },
   public: {
     Enums: {
+      delivery_method: ["nacional", "delivery", "pickup"],
       sale_status: [
         "pendiente",
         "pagado",
         "enviado",
+        "listo_para_recoger",
         "completado",
         "cancelado",
       ],

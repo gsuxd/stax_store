@@ -13,6 +13,7 @@ import {
   brandInputSchema,
   categoryInputSchema,
   saleInputSchema,
+  saleDeliverySchema,
 } from './schema/admin-mutations.schema'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
@@ -562,6 +563,9 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
       exchange_rate_snapshot: parsed.currency_paid === 'USD' ? null : parsed.exchange_rate_snapshot ?? null,
       payment_reference: parsed.payment_reference?.trim() || null,
       payment_type: parsed.payment_type || null,
+      delivery_method: parsed.delivery_method ?? null,
+      national_carrier: parsed.delivery_method === 'nacional' ? parsed.national_carrier?.trim() || null : null,
+      national_agency_address: parsed.delivery_method === 'nacional' ? parsed.national_agency_address?.trim() || null : null,
       status: 'pagado' as SaleStatus,
     } as any)
     .select('id')
@@ -635,48 +639,100 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
   return { id: sale.id }
 }
 
-export async function updateSaleStatus(saleId: string, status: SaleStatus) {
+type DeliveryMethod = Database['public']['Enums']['delivery_method']
+
+export type SaleStatusExtra = {
+  tracking_number?: string | null
+  motorizado_first_name?: string | null
+  motorizado_last_name?: string | null
+}
+
+export async function updateSaleStatus(saleId: string, status: SaleStatus, extra?: SaleStatusExtra) {
   await requireL2AuthServer()
   const service = createServiceClient()
 
+  const { data: current } = await service
+    .from('sale')
+    .select('id, status, delivery_method')
+    .eq('id', saleId)
+    .maybeSingle()
+
+  if (!current) {
+    throw new Error('La venta no existe.')
+  }
+
+  const deliveryMethod = current.delivery_method as DeliveryMethod | null
+
+  // Validar transiciones por método de entrega
+  if (status === 'enviado') {
+    if (deliveryMethod === 'pickup') {
+      throw new Error('Las ventas de tipo pickup usan "Listo para recoger", no "Enviado".')
+    }
+    if (!deliveryMethod) {
+      throw new Error('Esta venta no tiene un método de entrega definido.')
+    }
+    if (deliveryMethod === 'nacional') {
+      if (!extra?.tracking_number?.trim()) {
+        throw new Error('Para envío nacional debes indicar el número de tracking.')
+      }
+      if (!extra?.motorizado_first_name?.trim()) {
+        throw new Error('Indica el nombre del motorizado que llevó el pedido.')
+      }
+    } else if (deliveryMethod === 'delivery') {
+      if (!extra?.motorizado_first_name?.trim() || !extra?.motorizado_last_name?.trim()) {
+        throw new Error('Indica el nombre y apellido del motorizado.')
+      }
+    }
+  }
+
+  if (status === 'listo_para_recoger') {
+    if (deliveryMethod !== 'pickup') {
+      throw new Error('Solo las ventas de tipo pickup pueden marcarse como "Listo para recoger".')
+    }
+  }
+
   // Si se marca como pagado, reducir stock (solo si no estaba ya pagado)
-  if (status === 'pagado') {
-    const { data: current } = await service
-      .from('sale')
-      .select('id, status')
-      .eq('id', saleId)
-      .maybeSingle()
+  if (status === 'pagado' && current.status !== 'pagado') {
+    const { data: items } = await service
+      .from('sale_item')
+      .select('variant_id, quantity')
+      .eq('sale_id', saleId)
 
-    if (current && current.status !== 'pagado') {
-      const { data: items } = await service
-        .from('sale_item')
-        .select('variant_id, quantity')
-        .eq('sale_id', saleId)
+    if (items && items.length > 0) {
+      const stockItems = items
+        .filter((i) => i.variant_id)
+        .map((i) => ({ variant_id: i.variant_id!, quantity: i.quantity }))
 
-      if (items && items.length > 0) {
-        const stockItems = items
-          .filter((i) => i.variant_id)
-          .map((i) => ({ variant_id: i.variant_id!, quantity: i.quantity }))
+      if (stockItems.length > 0) {
+        type RpcResult = { data: unknown; error: { message: string } | null }
 
-        if (stockItems.length > 0) {
-          type RpcResult = { data: unknown; error: { message: string } | null }
+        const { error: stockError } = await (
+          service.rpc as unknown as (
+            fn: string,
+            args: Record<string, unknown>,
+          ) => Promise<RpcResult>
+        )('decrement_variant_stock', { items: stockItems })
 
-          const { error: stockError } = await (
-            service.rpc as unknown as (
-              fn: string,
-              args: Record<string, unknown>,
-            ) => Promise<RpcResult>
-          )('decrement_variant_stock', { items: stockItems })
-
-          if (stockError) {
-            throwLogged('updateSaleStatus', 'Error al reducir el stock', stockError, { saleId })
-          }
+        if (stockError) {
+          throwLogged('updateSaleStatus', 'Error al reducir el stock', stockError, { saleId })
         }
       }
     }
   }
 
-  const { error } = await service.from('sale').update({ status }).eq('id', saleId)
+  const updatePayload: Record<string, unknown> = { status }
+
+  if (status === 'enviado') {
+    updatePayload.tracking_number = extra?.tracking_number?.trim() || null
+    updatePayload.motorizado_first_name = extra?.motorizado_first_name?.trim() || null
+    updatePayload.motorizado_last_name = extra?.motorizado_last_name?.trim() || null
+  }
+
+  if (status === 'listo_para_recoger') {
+    updatePayload.pickup_ready_at = new Date().toISOString()
+  }
+
+  const { error } = await service.from('sale').update(updatePayload as any).eq('id', saleId)
 
   if (error) {
     throwLogged('updateSaleStatus', 'No se pudo actualizar la venta', error, {
@@ -691,6 +747,58 @@ export async function updateSaleStatus(saleId: string, status: SaleStatus) {
   revalidatePath('/admin/inventory')
   revalidatePath('/admin')
   revalidateDashboard()
+}
+
+export async function updateSaleDelivery(saleId: string, input: z.infer<typeof saleDeliverySchema>) {
+  await requireL2AuthServer()
+  const service = createServiceClient()
+
+  const { data: current } = await service
+    .from('sale')
+    .select('id, status')
+    .eq('id', saleId)
+    .maybeSingle()
+
+  if (!current) {
+    throw new Error('La venta no existe.')
+  }
+
+  if (current.status !== 'pendiente' && current.status !== 'pagado') {
+    throw new Error('Solo se puede editar el método de entrega mientras la venta esté pendiente o pagada.')
+  }
+
+  const parsed = saleDeliverySchema.parse(input)
+  const nationalCarrier = parsed.delivery_method === 'nacional' ? parsed.national_carrier?.trim() || null : null
+  const nationalAgencyAddress = parsed.delivery_method === 'nacional' ? parsed.national_agency_address?.trim() || null : null
+
+  const updatePayload: Record<string, unknown> = {
+    delivery_method: parsed.delivery_method,
+    national_carrier: nationalCarrier,
+    national_agency_address: nationalAgencyAddress,
+  }
+
+  // Limpiar campos que ya no aplican al cambiar de método
+  if (parsed.delivery_method !== 'nacional') {
+    updatePayload.tracking_number = null
+    updatePayload.motorizado_first_name = null
+    updatePayload.motorizado_last_name = null
+    updatePayload.pickup_ready_at = null
+  }
+
+  const { error } = await service.from('sale').update(updatePayload as any).eq('id', saleId)
+
+  if (error) {
+    throwLogged('updateSaleDelivery', 'No se pudo actualizar el método de entrega', error, {
+      saleId,
+    })
+  }
+
+  logger.info('updateSaleDelivery', 'Método de entrega actualizado', {
+    saleId,
+    deliveryMethod: parsed.delivery_method,
+  })
+  revalidatePath(`/admin/sales/${saleId}`)
+  revalidatePath('/admin/sales')
 }
 
 export async function voidSale(saleId: string) {

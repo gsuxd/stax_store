@@ -16,9 +16,22 @@ const STATUS_OPTIONS: { value: SaleStatus | ''; label: string }[] = [
   { value: 'pendiente', label: 'Pendiente' },
   { value: 'pagado', label: 'Pagado' },
   { value: 'enviado', label: 'Enviado' },
+  { value: 'listo_para_recoger', label: 'Listo para recoger' },
   { value: 'completado', label: 'Completado' },
   { value: 'cancelado', label: 'Cancelado' },
 ]
+
+const DELIVERY_LABELS: Record<string, string> = {
+  nacional: 'Envío nacional',
+  delivery: 'Delivery',
+  pickup: 'Pickup',
+}
+
+const DELIVERY_BADGE_COLORS: Record<string, string> = {
+  nacional: 'bg-purple-50 text-purple-700 border-purple-200',
+  delivery: 'bg-blue-50 text-blue-700 border-blue-200',
+  pickup: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+}
 
 const CURRENCY_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'Todas las monedas' },
@@ -39,6 +52,7 @@ type Sale = {
   final_total_usd: number;
   currency_paid: string | null;
   status: SaleStatus | null;
+  delivery_method: string | null;
   customer_profile: {
     full_name: string;
   } | null;
@@ -289,6 +303,7 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
                     "Cliente",
                     "Total USD",
                     "Moneda",
+                    "Entrega",
                     "Estado",
                     "Acciones",
                   ].map((col) => (
@@ -332,6 +347,15 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
                       <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium uppercase text-slate-600">
                         {sale.currency_paid ?? "—"}
                       </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      {sale.delivery_method ? (
+                        <span className={`inline-flex rounded-lg border px-2.5 py-0.5 text-xs font-semibold ${DELIVERY_BADGE_COLORS[sale.delivery_method] ?? 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+                          {DELIVERY_LABELS[sale.delivery_method] ?? sale.delivery_method}
+                        </span>
+                      ) : (
+                        <span className="text-xs italic text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <StatusBadge status={sale.status} type="sale" />

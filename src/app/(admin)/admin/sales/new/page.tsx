@@ -130,6 +130,7 @@ export default async function NewSalePage({
         preloadedCart={preloadedCart}
         paymentTypesUsd={(siteSettings as any)?.payment_types_usd ?? []}
         paymentTypesVes={(siteSettings as any)?.payment_types_ves ?? []}
+        nationalShippingCompanies={(siteSettings as any)?.national_shipping_companies ?? []}
       />
     </div>
   )
