@@ -21,8 +21,14 @@ export default function AdminSettingsForm({ settings }: AdminSettingsFormProps) 
   )
   const [newUsdType, setNewUsdType] = useState('')
   const [newVesType, setNewVesType] = useState('')
+  // Empresas de envío nacional: solo se leen / escriben cuando
+  // DELIVERY_ENABLED es true. Mantener el estado siempre inicializado
+  // evita warnings cuando el flag está en false (la sección queda oculta
+  // y nunca se accede al state desde la UI).
   const [shippingCompanies, setShippingCompanies] = useState<string[]>(
-    Array.isArray(settings?.national_shipping_companies) ? settings.national_shipping_companies : []
+    DELIVERY_ENABLED && Array.isArray(settings?.national_shipping_companies)
+      ? settings.national_shipping_companies
+      : [],
   )
   const [newShippingCompany, setNewShippingCompany] = useState('')
 
@@ -30,7 +36,11 @@ export default function AdminSettingsForm({ settings }: AdminSettingsFormProps) 
     if (!(await requireL2())) return
     formData.append('payment_types_usd', JSON.stringify(usdPaymentTypes))
     formData.append('payment_types_ves', JSON.stringify(vesPaymentTypes))
-    formData.append('national_shipping_companies', JSON.stringify(shippingCompanies))
+    // Solo enviar el campo de empresas de envío cuando el flag está activo,
+    // para no persistir datos innecesarios.
+    if (DELIVERY_ENABLED) {
+      formData.append('national_shipping_companies', JSON.stringify(shippingCompanies))
+    }
     await updateSiteSettings(formData)
   }
 
