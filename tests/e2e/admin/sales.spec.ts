@@ -53,40 +53,28 @@ test.describe('Admin — Ventas', () => {
     await expect(adminPage.getByText('Registrar Nueva Venta').first()).toBeVisible({ timeout: 15_000 })
   })
 
-  test('formulario de nueva venta muestra método de entrega', async ({ adminPage }) => {
+  test('formulario de nueva venta NO muestra método de entrega (DELIVERY_ENABLED=false)', async ({
+    adminPage,
+  }) => {
     await adminPage.goto('/admin/sales/new')
-    await expect(adminPage.getByText('Método de Entrega').first()).toBeVisible({ timeout: 15_000 })
+    await expect(adminPage.getByText('Registrar Nueva Venta').first()).toBeVisible({ timeout: 15_000 })
 
-    const section = adminPage
-      .locator('div.rounded-2xl')
-      .filter({ has: adminPage.getByRole('heading', { name: 'Método de Entrega' }) })
-    const deliverySelect = section.locator('select').first()
-
-    await expect(deliverySelect.locator('option')).toHaveText([
-      'Seleccionar...',
-      'Envío nacional',
-      'Delivery',
-      'Pickup',
-    ])
-
-    await deliverySelect.selectOption('nacional')
-    await expect(deliverySelect).toHaveValue('nacional')
-    await expect(section.getByText('Empresa de envío').first()).toBeVisible()
-    await expect(section.getByText('Dirección de la agencia').first()).toBeVisible()
-
-    await deliverySelect.selectOption('delivery')
-    await expect(deliverySelect).toHaveValue('delivery')
-    await expect(section.getByText('Empresa de envío').first()).toBeHidden()
-    await expect(section.getByText('Dirección de la agencia').first()).toBeHidden()
-
-    await deliverySelect.selectOption('pickup')
-    await expect(deliverySelect).toHaveValue('pickup')
-    await expect(section.getByText('Empresa de envío').first()).toBeHidden()
-    await expect(section.getByText('Dirección de la agencia').first()).toBeHidden()
+    // Con DELIVERY_ENABLED=false el bloque completo de Método de Entrega
+    // no debe renderizarse. La cobertura del camino feliz vive en
+    // tests/e2e/admin/delivery-flag.spec.ts cuando se reactive el flag.
+    await expect(adminPage.getByRole('heading', { name: 'Método de Entrega' })).toHaveCount(0)
+    await expect(adminPage.getByText('Empresa de envío')).toHaveCount(0)
+    await expect(adminPage.getByText('Dirección de la agencia')).toHaveCount(0)
+    await expect(adminPage.getByLabel('Método de entrega')).toHaveCount(0)
   })
 })
 
 test.describe('Admin — Crear venta: flujo completo de entrega', () => {
+  // Con DELIVERY_ENABLED=false el flujo de entrega no es accesible desde
+  // la UI. Estos tests quedan skip explícito y servirán como regression
+  // suite cuando se vuelva a activar el flag.
+  test.skip(true, 'DELIVERY_ENABLED=false — tests de flujo de entrega omitidos')
+
   const agencyAddress = 'Av. Principal, Edif. Central, Local 1 (Agencia)'
 
   async function createSale(adminPage: Page, deliveryMethod: 'nacional' | 'delivery' | 'pickup') {
