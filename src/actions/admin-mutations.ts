@@ -13,6 +13,7 @@ import {
   brandInputSchema,
   categoryInputSchema,
   deleteBrandSchema,
+  deleteCategorySchema,
   saleInputSchema,
   saleDeliverySchema,
 } from './schema/admin-mutations.schema'
@@ -716,17 +717,161 @@ export async function upsertCategory(input: z.infer<typeof categoryInputSchema>)
   return createdCategory
 }
 
-export async function deleteCategory(categoryId: string) {
+export async function deleteCategory(input: z.infer<typeof deleteCategorySchema>) {
   await requireL2AuthServer()
+  const parseResult = deleteCategorySchema.safeParse(input)
+  if (!parseResult.success) {
+    logger.warn('deleteCategory', 'Input inválido', { issues: parseResult.error.issues })
+    throw new Error(parseResult.error.issues[0]?.message ?? 'Datos de eliminación inválidos.')
+  }
+  const parsed = parseResult.data
   const service = createServiceClient()
-  const { error } = await service.from('category').delete().eq('id', categoryId)
 
-  if (error) {
-    throwLogged('deleteCategory', 'No se pudo eliminar la categoria', error, { categoryId })
+  // Identifica productos que quedarían huérfanos (única categoría = esta).
+  // Si la categoría es solo una de varias para un producto, la cascade del FK
+  // se encarga y no necesitamos intervenir.
+  const { data: productsInCategory, error: listError } = await service
+    .from('product_category')
+    .select('product_id')
+    .eq('category_id', parsed.categoryId)
+
+  if (listError) {
+    throwLogged('deleteCategory', 'No se pudieron listar los productos de la categoria', listError, {
+      categoryId: parsed.categoryId,
+    })
+  }
+  const candidateIds = (productsInCategory ?? []).map((p) => p.product_id)
+
+  let orphanIds: string[] = []
+  if (candidateIds.length > 0) {
+    const { data: allRows, error: countError } = await service
+      .from('product_category')
+      .select('product_id')
+      .in('product_id', candidateIds)
+
+    if (countError) {
+      throwLogged('deleteCategory', 'No se pudieron contar las categorias por producto', countError, {
+        categoryId: parsed.categoryId,
+      })
+    }
+    const counts = new Map<string, number>()
+    for (const row of allRows ?? []) {
+      counts.set(row.product_id, (counts.get(row.product_id) ?? 0) + 1)
+    }
+    orphanIds = candidateIds.filter((id) => counts.get(id) === 1)
   }
 
-  logger.info('deleteCategory', 'Categoria eliminada', { categoryId })
+  if (orphanIds.length > 0 && parsed.mode === 'reassign') {
+    const newJunctions = orphanIds.map((product_id) => ({
+      product_id,
+      category_id: parsed.reassignToCategoryId as string,
+    }))
+    const { error: insertError } = await service.from('product_category').insert(newJunctions)
+    if (insertError) {
+      throwLogged(
+        'deleteCategory',
+        'No se pudieron reasignar los productos a la nueva categoria',
+        insertError,
+        { categoryId: parsed.categoryId, reassignTo: parsed.reassignToCategoryId, orphanCount: orphanIds.length },
+      )
+    }
+  } else if (orphanIds.length > 0 && parsed.mode === 'delete_products') {
+    const cleanups = [
+      service
+        .from('product_image')
+        .delete()
+        .in('product_id', orphanIds)
+        .then((r) => ({ table: 'product_image', error: r.error as unknown })),
+      service
+        .from('product_variant')
+        .delete()
+        .in('product_id', orphanIds)
+        .then((r) => ({ table: 'product_variant', error: r.error as unknown })),
+      service
+        .from('product_category')
+        .delete()
+        .in('product_id', orphanIds)
+        .then((r) => ({ table: 'product_category', error: r.error as unknown })),
+    ]
+    const results = await Promise.all(cleanups)
+    for (const result of results) {
+      if (result.error) {
+        throwLogged(
+          'deleteCategory',
+          `No se pudieron limpiar las relaciones ${result.table}`,
+          result.error,
+          { categoryId: parsed.categoryId, orphanCount: orphanIds.length },
+        )
+      }
+    }
+    const { error: productsDeleteError } = await service.from('product').delete().in('id', orphanIds)
+    if (productsDeleteError) {
+      throwLogged('deleteCategory', 'No se pudieron eliminar los productos huerfanos', productsDeleteError, {
+        categoryId: parsed.categoryId,
+        orphanCount: orphanIds.length,
+      })
+    }
+  }
+
+  // Borra la categoria; la cascade del FK limpia las junctions restantes
+  // (productos que tenian varias categorias, ya no estaran en esta).
+  const { error: categoryDeleteError } = await service.from('category').delete().eq('id', parsed.categoryId)
+  if (categoryDeleteError) {
+    throwLogged('deleteCategory', 'No se pudo eliminar la categoria', categoryDeleteError, {
+      categoryId: parsed.categoryId,
+    })
+  }
+
+  logger.info('deleteCategory', 'Categoria eliminada', {
+    categoryId: parsed.categoryId,
+    mode: parsed.mode,
+    reassignTo: parsed.reassignToCategoryId,
+    orphanCount: orphanIds.length,
+  })
   revalidateCatalogViews()
+}
+
+/**
+ * Solo lectura: cuenta cuántos productos están en una categoría y cuántos
+ * de ellos la tienen como única categoría (huérfanos potenciales). Lo usa
+ * DeleteCategoryModal para decidir si muestra las opciones de reasignación.
+ */
+export async function getCategoryDeleteImpact(categoryId: string) {
+  await requireL2AuthServer()
+  const service = createServiceClient()
+
+  const { data: productsInCategory, error: listError } = await service
+    .from('product_category')
+    .select('product_id')
+    .eq('category_id', categoryId)
+
+  if (listError) {
+    throwLogged('getCategoryDeleteImpact', 'No se pudieron listar los productos', listError, { categoryId })
+  }
+  const candidateIds = (productsInCategory ?? []).map((p) => p.product_id)
+
+  if (candidateIds.length === 0) {
+    return { totalProductCount: 0, orphanProductCount: 0 }
+  }
+
+  const { data: allRows, error: countError } = await service
+    .from('product_category')
+    .select('product_id')
+    .in('product_id', candidateIds)
+
+  if (countError) {
+    throwLogged('getCategoryDeleteImpact', 'No se pudieron contar las categorias por producto', countError, {
+      categoryId,
+    })
+  }
+
+  const counts = new Map<string, number>()
+  for (const row of allRows ?? []) {
+    counts.set(row.product_id, (counts.get(row.product_id) ?? 0) + 1)
+  }
+  const orphanProductCount = candidateIds.filter((id) => counts.get(id) === 1).length
+
+  return { totalProductCount: candidateIds.length, orphanProductCount }
 }
 
 export async function createSale(input: z.infer<typeof saleInputSchema>) {

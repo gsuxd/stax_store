@@ -1,8 +1,10 @@
 'use client'
 
+import { useMemo } from 'react'
 import { useState } from 'react'
 import CategoryModal from '@/components/admin/CategoryModal'
 import DeleteCategoryModal from '@/components/admin/DeleteCategoryModal'
+import type { SingleSelectOption } from '@/components/ui/SingleSelectSearch'
 import type { Database } from '@/types/database.types'
 
 type CategoryRow = Database['public']['Tables']['category']['Row']
@@ -15,6 +17,11 @@ export default function CategoriesManager({ categories }: CategoriesManagerProps
 	const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
 	const [editingCategory, setEditingCategory] = useState<Pick<CategoryRow, 'id' | 'name' | 'slug' | 'is_active' | 'icon_class' | 'show_in_navbar' | 'navbar_index'> | null>(null)
 	const [deletingCategory, setDeletingCategory] = useState<Pick<CategoryRow, 'id' | 'name'> | null>(null)
+
+	const reassignOptions = useMemo<SingleSelectOption[]>(
+		() => categories.map((c) => ({ id: c.id, name: c.name })),
+		[categories],
+	)
 
 	const openCreateModal = () => {
 		setEditingCategory(null)
@@ -131,6 +138,7 @@ export default function CategoriesManager({ categories }: CategoriesManagerProps
 				onClose={() => setDeletingCategory(null)}
 				onSuccess={() => setDeletingCategory(null)}
 				category={deletingCategory}
+				reassignOptions={reassignOptions}
 			/>
 		</section>
 	)

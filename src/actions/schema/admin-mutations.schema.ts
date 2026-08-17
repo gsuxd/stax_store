@@ -70,6 +70,29 @@ export const deleteBrandSchema = z
     }
   })
 
+export const deleteCategorySchema = z
+  .object({
+    categoryId: z.uuid(),
+    mode: z.enum(['delete_products', 'reassign']),
+    reassignToCategoryId: z.uuid().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.mode === 'reassign' && !data.reassignToCategoryId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reassignToCategoryId'],
+        message: 'Selecciona la categoría destino para reasignar los productos.',
+      })
+    }
+    if (data.mode === 'reassign' && data.reassignToCategoryId === data.categoryId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reassignToCategoryId'],
+        message: 'La categoría destino no puede ser la misma que se va a eliminar.',
+      })
+    }
+  })
+
 export const saleItemSchema = z.object({
   product_id: z.uuid(),
   variant_id: z.uuid(),
