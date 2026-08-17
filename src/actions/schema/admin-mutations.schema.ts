@@ -71,12 +71,12 @@ export const saleDeliverySchema = z.object({
 
 export const saleInputSchema = z.object({
   customer_name: z.string().min(1),
-  customer_email: z.string().optional().nullable(),
+  customer_email: z.string().email().optional().nullable().or(z.literal('').transform(() => undefined)),
   customer_phone: z.string().optional().nullable(),
   shipping_address: z.string().optional().nullable(),
   currency_paid: z.enum(['USD', 'VES']),
   exchange_rate_snapshot: z.coerce.number().min(0).optional().nullable(),
-  payment_reference: z.string().optional().nullable(),
+  payment_reference: z.string().max(255).optional().nullable(),
   custom_discount_usd: z.coerce.number().min(0).optional().nullable(),
   promotion_id: z.uuid().optional().nullable(),
   promotion_discount_usd: z.coerce.number().min(0).optional().nullable(),
@@ -84,13 +84,21 @@ export const saleInputSchema = z.object({
   include_igtf: z.boolean().optional().default(false),
   iva_amount: z.coerce.number().min(0).optional().nullable(),
   igtf_amount: z.coerce.number().min(0).optional().nullable(),
-  payment_type: z.string().optional().nullable(),
+  payment_type: z.string().max(64).optional().nullable(),
   delivery_method: z.enum(['nacional', 'delivery', 'pickup']).optional().nullable(),
   national_carrier: z.string().optional().nullable(),
   national_agency_address: z.string().optional().nullable(),
   items: z.array(saleItemSchema).min(1),
   saved_cart_id: z.string().uuid().optional().nullable(),
 }).superRefine((data, ctx) => {
+  // 1.7: si la venta es en VES, la tasa BCV es obligatoria y > 0.
+  if (data.currency_paid === 'VES' && (!data.exchange_rate_snapshot || data.exchange_rate_snapshot <= 0)) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['exchange_rate_snapshot'],
+      message: 'La tasa BCV es obligatoria para ventas en VES.',
+    })
+  }
   if (data.delivery_method === 'nacional') {
     if (!data.national_carrier?.trim()) {
       ctx.addIssue({ code: 'custom', path: ['national_carrier'], message: 'Selecciona la empresa de envío' })

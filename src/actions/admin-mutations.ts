@@ -19,6 +19,39 @@ import {
 type SaleStatus = Database['public']['Enums']['sale_status']
 type ServiceClient = SupabaseClient<Database>
 
+/**
+ * Helper P0-6: restaura stock para una venta decrementada. Lee cada item,
+ * hace un único UPDATE por variante sumando las cantidades (en vez del
+ * read-then-write con race del código original).
+ */
+async function restoreStockFromSale(service: ServiceClient, saleId: string): Promise<void> {
+  const { data: items, error: itemsError } = await service
+    .from('sale_item')
+    .select('variant_id, quantity')
+    .eq('sale_id', saleId)
+
+  if (itemsError) {
+    throwLogged('restoreStockFromSale', 'No se pudieron obtener los ítems', itemsError, {
+      saleId,
+    })
+  }
+
+  const grouped = new Map<string, number>()
+  for (const item of items ?? []) {
+    if (!item.variant_id) continue
+    grouped.set(item.variant_id, (grouped.get(item.variant_id) ?? 0) + item.quantity)
+  }
+
+  await Promise.all(
+    [...grouped.entries()].map(([variantId, qty]) =>
+      service.rpc('restore_variant_stock' as never, {
+        p_variant_id: variantId,
+        p_qty: qty,
+      } as never),
+    ),
+  )
+}
+
 function randomPassword(): string {
   return crypto.randomUUID() + crypto.randomUUID()
 }
@@ -120,6 +153,22 @@ async function ensureCustomerProfileId(
     .single()
 
   if (profileError || !profile) {
+    // 1.11: rollback del auth.users que acabamos de crear para no dejar
+    // cuentas huérfanas si falla el insert del perfil.
+    if (authUserId && parsed.customer_email) {
+      await service.auth.admin
+        .deleteUser(authUserId)
+        .catch((delErr) => {
+          logger.error(
+            'ensureCustomerProfileId',
+            'No se pudo revertir auth.admin.createUser',
+            {
+              authUserId,
+              error: delErr instanceof Error ? delErr.message : String(delErr),
+            },
+          )
+        })
+    }
     throwLogged('ensureCustomerProfileId', 'No se pudo crear el perfil del cliente', profileError, {
       authUserId,
     })
@@ -198,7 +247,12 @@ function revalidateCatalogViews() {
 
 export async function saveProduct(input: z.infer<typeof productInputSchema>) {
   await requireL2AuthServer()
-  const parsed = productInputSchema.parse(input)
+  const parseResult = productInputSchema.safeParse(input)
+  if (!parseResult.success) {
+    logger.warn('saveProduct', 'Input inválido', { issues: parseResult.error.issues })
+    throw new Error('Los datos del producto son inválidos. Revisa el formulario.')
+  }
+  const parsed = parseResult.data
   const service = createServiceClient()
 
   const uploadedUrls: string[] = []
@@ -346,7 +400,6 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
   }
 
   const variantRows = parsed.variants.map((variant) => ({
-    id: variant.id,
     product_id: productId,
     name: variant.name,
     sku: variant.sku,
@@ -354,15 +407,22 @@ export async function saveProduct(input: z.infer<typeof productInputSchema>) {
     stock: variant.stock,
     price_adjustment: variant.price_adjustment,
     cost_usd: variant.cost_usd ?? 0,
+    ...(variant.id ? { id: variant.id } : {}),
   }))
 
   // Upsert por id: las variantes existentes (con id) se actualizan en sitio
   // preservando el id (y por tanto las referencias en sale_item); las nuevas
-  // (sin id) se insertan. Esto evita el patrón destructivo delete-then-insert
-  // que rompía variantes con ventas asociadas.
+  // (sin id) se insertan con el DEFAULT gen_random_uuid(). Esto evita el patrón
+  // destructivo delete-then-insert que rompía variantes con ventas asociadas.
+  //
+  // `defaultToNull: false` envía `Prefer: missing=default` a PostgREST para que
+  // las columnas ausentes del body (id de variantes nuevas) usen su DEFAULT en
+  // lugar de NULL — sin esto el upsert rompe el NOT NULL de id al crear
+  // variantes nuevas (Supabase JS omite `undefined` del body pero sigue
+  // listando la key en ?columns=).
   const { error: variantError } = await service
     .from('product_variant')
-    .upsert(variantRows, { onConflict: 'id' })
+    .upsert(variantRows, { onConflict: 'id', defaultToNull: false })
 
   if (variantError) {
     throwLogged('saveProduct', 'No se pudo guardar las variantes', variantError, {
@@ -414,9 +474,34 @@ export async function deleteProduct(productId: string) {
   await requireL2AuthServer()
   const service = createServiceClient()
 
-  await service.from('product_image').delete().eq('product_id', productId)
-  await service.from('product_variant').delete().eq('product_id', productId)
-  await service.from('product_category').delete().eq('product_id', productId)
+  // 1.10: capturamos el error de cada paso para no tragar FK violations
+  // (sale_item.variant_id) que pueden bloquear el delete.
+  const deletes = [
+    service
+      .from('product_image')
+      .delete()
+      .eq('product_id', productId)
+      .then((r) => ({ table: 'product_image', error: r.error as unknown })),
+    service
+      .from('product_variant')
+      .delete()
+      .eq('product_id', productId)
+      .then((r) => ({ table: 'product_variant', error: r.error as unknown })),
+    service
+      .from('product_category')
+      .delete()
+      .eq('product_id', productId)
+      .then((r) => ({ table: 'product_category', error: r.error as unknown })),
+  ]
+
+  const results = await Promise.all(deletes)
+  for (const result of results) {
+    if (result.error) {
+      throwLogged('deleteProduct', `No se pudieron limpiar las relaciones ${result.table}`, result.error, {
+        productId,
+      })
+    }
+  }
 
   const { error } = await service.from('product').delete().eq('id', productId)
 
@@ -430,7 +515,12 @@ export async function deleteProduct(productId: string) {
 
 export async function upsertBrand(input: z.infer<typeof brandInputSchema>) {
   await requireL2AuthServer()
-  const parsed = brandInputSchema.parse(input)
+  const parseResult = brandInputSchema.safeParse(input)
+  if (!parseResult.success) {
+    logger.warn('upsertBrand', 'Input inválido', { issues: parseResult.error.issues })
+    throw new Error('Los datos de la marca son inválidos.')
+  }
+  const parsed = parseResult.data
   const service = createServiceClient()
 
   let logoUrl = parsed.logoUrl ?? null
@@ -483,7 +573,12 @@ export async function upsertBrand(input: z.infer<typeof brandInputSchema>) {
 
 export async function upsertCategory(input: z.infer<typeof categoryInputSchema>) {
   await requireL2AuthServer()
-  const parsed = categoryInputSchema.parse(input)
+  const parseResult = categoryInputSchema.safeParse(input)
+  if (!parseResult.success) {
+    logger.warn('upsertCategory', 'Input inválido', { issues: parseResult.error.issues })
+    throw new Error('Los datos de la categoría son inválidos.')
+  }
+  const parsed = parseResult.data
   const service = createServiceClient()
 
   const categoryData = {
@@ -538,89 +633,189 @@ export async function deleteCategory(categoryId: string) {
 
 export async function createSale(input: z.infer<typeof saleInputSchema>) {
   await requireL2AuthServer()
-  const parsed = saleInputSchema.parse(input)
+  const parseResult = saleInputSchema.safeParse(input)
+  if (!parseResult.success) {
+    logger.warn('createSale', 'Input inválido', { issues: parseResult.error.issues })
+    throw new Error('Los datos de la venta son inválidos. Revisa el formulario.')
+  }
+  const parsed = parseResult.data
   const service = createServiceClient()
+
+  // 1.9: si el cliente pasó una promotion_id, validamos que esté activa y
+  // dentro del rango de fechas. Si no, rechazamos con mensaje claro.
+  // (El validation verifica y luego se usa el discount del cliente — la
+  // promoción solo se valida para fechas y active; el cálculo del descuento
+  // sigue siendo responsabilidad del cliente hasta que se implemente la
+  // recálculo server-side.)
+  if (parsed.promotion_id) {
+    const { data: promo, error: promoError } = await service
+      .from('promotion')
+      .select('id, is_active, start_date, end_date, discount_type, discount_value')
+      .eq('id', parsed.promotion_id)
+      .maybeSingle()
+
+    if (promoError) {
+      throwLogged('createSale', 'No se pudo consultar la promoción', promoError, {
+        promotionId: parsed.promotion_id,
+      })
+    }
+    if (!promo || !promo.is_active) {
+      throw new Error('La promoción seleccionada no está activa.')
+    }
+    const now = new Date()
+    if (promo.start_date && new Date(promo.start_date) > now) {
+      throw new Error('La promoción aún no ha comenzado.')
+    }
+    if (promo.end_date && new Date(promo.end_date) < now) {
+      throw new Error('La promoción ya ha finalizado.')
+    }
+  }
 
   const customerProfileId = await ensureCustomerProfileId(service, parsed)
 
-  const subtotalUsd = parsed.items.reduce((total, item) => total + item.quantity * item.unit_price, 0)
-  const customDiscountUsd = parsed.custom_discount_usd ?? null
-  const promotionDiscountUsd = parsed.promotion_discount_usd ?? null
-  const ivaAmount = parsed.include_iva ? Math.round(subtotalUsd * 0.16 * 100) / 100 : 0
-  const igtfAmount = parsed.include_igtf ? Math.round((subtotalUsd - (customDiscountUsd ?? 0) - (promotionDiscountUsd ?? 0) + ivaAmount) * 0.03 * 100) / 100 : 0
-  const finalTotalUsd = Math.max(0, subtotalUsd - (customDiscountUsd ?? 0) - (promotionDiscountUsd ?? 0) + ivaAmount + igtfAmount)
+  // 1.6: re-leer precios de variants para no confiar en `unit_price` enviado
+  // por el cliente (que podría venir manipulado desde el carrito guardado).
+  const variantIds = parsed.items
+    .map((item) => item.variant_id)
+    .filter((id): id is string => Boolean(id))
+  const { data: variants, error: variantsError } = variantIds.length
+    ? await service
+        .from('product_variant')
+        .select('id, product_id, price_adjustment, product:product(price_usd)')
+        .in('id', variantIds)
+    : { data: [] as Array<{ id: string; product_id: string; price_adjustment: number | null; product: { price_usd: number } | null }>, error: null }
 
-  const { data: sale, error: saleError } = await (service
-    .from('sale')
-    .insert({
-      customer_profile_id: customerProfileId,
-      subtotal_usd: subtotalUsd,
-      custom_discount_usd: customDiscountUsd,
-      promotion_discount_usd: promotionDiscountUsd,
-      promotion_id: parsed.promotion_id ?? null,
-      final_total_usd: finalTotalUsd,
-      currency_paid: parsed.currency_paid,
-      exchange_rate_snapshot: parsed.currency_paid === 'USD' ? null : parsed.exchange_rate_snapshot ?? null,
-      payment_reference: parsed.payment_reference?.trim() || null,
-      payment_type: parsed.payment_type || null,
-      delivery_method: parsed.delivery_method ?? null,
-      national_carrier: parsed.delivery_method === 'nacional' ? parsed.national_carrier?.trim() || null : null,
-      national_agency_address: parsed.delivery_method === 'nacional' ? parsed.national_agency_address?.trim() || null : null,
-      status: 'pagado' as SaleStatus,
-    } as any)
-    .select('id')
-    .single() as any)
-
-  if (saleError || !sale) {
-    throwLogged('createSale', 'Error al crear la venta', saleError, {
-      itemsCount: parsed.items.length,
-      customerProfileId,
+  if (variantsError) {
+    throwLogged('createSale', 'No se pudieron verificar los precios de las variantes', variantsError, {
+      variantIds,
     })
   }
 
-  const itemRows = parsed.items.map((item) => ({
-    sale_id: sale.id,
+  const priceByVariant = new Map<
+    string,
+    { productPrice: number; variantAdjustment: number }
+  >()
+  for (const v of variants ?? []) {
+    priceByVariant.set(v.id, {
+      productPrice: Number((v.product as { price_usd: number } | null)?.price_usd ?? 0),
+      variantAdjustment: Number(v.price_adjustment ?? 0),
+    })
+  }
+
+  // Calculamos el subtotal y los unit_prices a partir de la DB. Si difiere
+  // del carrito, registramos warning pero usamos el precio server-side (más
+  // seguro que aceptar el del cliente).
+  let subtotalUsd = 0
+  const itemsWithServerPrice = parsed.items.map((item) => {
+    const price = priceByVariant.get(item.variant_id)
+    const serverUnitPrice = price
+      ? Math.round((price.productPrice + price.variantAdjustment) * 100) / 100
+      : Number(item.unit_price)
+
+    if (price && Math.abs(serverUnitPrice - Number(item.unit_price)) > 0.01) {
+      logger.warn('createSale', 'Precio de variante modificado', {
+        variantId: item.variant_id,
+        clientPrice: item.unit_price,
+        serverPrice: serverUnitPrice,
+      })
+    }
+
+    subtotalUsd += serverUnitPrice * item.quantity
+    return { ...item, unit_price: serverUnitPrice }
+  })
+  const customDiscountUsd = parsed.custom_discount_usd ?? null
+  const promotionDiscountUsd = parsed.promotion_discount_usd ?? null
+
+  // 1.5: IVA/IGTF calculados sobre (subtotal - descuentos) para coincidir con
+  // lo que muestra el preview y con la factura. Se persisten como columnas
+  // para auditoría fiscal (1.12 / P2-12).
+  const afterDiscounts = Math.max(
+    0,
+    subtotalUsd - (customDiscountUsd ?? 0) - (promotionDiscountUsd ?? 0),
+  )
+  const ivaAmount = parsed.include_iva ? Math.round(afterDiscounts * 0.16 * 100) / 100 : 0
+  const igtfAmount = parsed.include_igtf ? Math.round((afterDiscounts + ivaAmount) * 0.03 * 100) / 100 : 0
+  const finalTotalUsd = Math.max(0, afterDiscounts + ivaAmount + igtfAmount)
+
+  // 1.7: si la venta es en VES, el exchange rate es obligatorio (la RLS/CHECK
+  // se valida también en el server schema, esto es defensa adicional).
+  if (parsed.currency_paid === 'VES' && !parsed.exchange_rate_snapshot) {
+    throwLogged('createSale', 'Tasa BCV requerida para ventas en VES', null, {
+      saleItems: parsed.items.length,
+    })
+  }
+
+  // 1.8: payment_reference saneado: sin control chars y ≤ 255 chars (el
+  // CHECK en la DB ya lo enforza, pero lo recortamos para no romper la UI).
+  const sanitizedPaymentReference = parsed.payment_reference?.trim()
+    ? parsed.payment_reference
+        .replace(/[\x00-\x1f\x7f]/g, '')
+        .slice(0, 255) || null
+    : null
+
+  // P0-5 + P0-6: usar el RPC transaccional create_sale_with_items que hace
+  // insert de sale + sale_items + decrement de stock en una sola transacción.
+  // Falla con SQLSTATE claro si no hay stock. La columna stock_decremented se
+  // inicializa en función del status.
+  const salePayload = {
+    customer_profile_id: customerProfileId,
+    subtotal_usd: subtotalUsd,
+    custom_discount_usd: customDiscountUsd,
+    promotion_discount_usd: promotionDiscountUsd,
+    promotion_id: parsed.promotion_id ?? null,
+    final_total_usd: finalTotalUsd,
+    currency_paid: parsed.currency_paid,
+    exchange_rate_snapshot: parsed.currency_paid === 'USD' ? null : parsed.exchange_rate_snapshot ?? null,
+    payment_reference: sanitizedPaymentReference,
+    payment_type: parsed.payment_type || null,
+    delivery_method: parsed.delivery_method ?? null,
+    national_carrier: parsed.delivery_method === 'nacional' ? parsed.national_carrier?.trim() || null : null,
+    national_agency_address: parsed.delivery_method === 'nacional' ? parsed.national_agency_address?.trim() || null : null,
+    status: 'pagado' as SaleStatus,
+    iva_amount_usd: ivaAmount,
+    igtf_amount_usd: igtfAmount,
+    after_discounts_usd: afterDiscounts,
+  }
+
+  const itemsPayload = itemsWithServerPrice.map((item) => ({
     product_id: item.product_id,
     variant_id: item.variant_id,
     quantity: item.quantity,
     unit_price_usd: item.unit_price,
   }))
 
-  const { error: itemsError } = await service.from('sale_item').insert(itemRows)
-  if (itemsError) {
-    throwLogged('createSale', 'Error al guardar los ítems', itemsError, { saleId: sale.id })
-  }
+  type RpcResult = { data: string | null; error: { message: string } | null }
 
-  // Decremento atómico de stock en un solo round-trip (RPC)
-  const stockItems = parsed.items.map((item) => ({
-    variant_id: item.variant_id,
-    quantity: item.quantity,
-  }))
-
-  type RpcResult = { data: unknown; error: { message: string } | null }
-
-  const { error: stockError } = await (
+  const { data: saleId, error: rpcError } = await (
     service.rpc as unknown as (
       fn: string,
       args: Record<string, unknown>,
     ) => Promise<RpcResult>
-  )('decrement_variant_stock', {
-    items: stockItems,
+  )('create_sale_with_items', {
+    p_sale: salePayload as unknown as Record<string, unknown>,
+    p_items: itemsPayload as unknown as Record<string, unknown>,
   })
 
-  if (stockError) {
-    throwLogged('createSale', 'Error al actualizar el stock', stockError, { saleId: sale.id })
+  if (rpcError || !saleId) {
+    throwLogged('createSale', 'Error al crear la venta (RPC transaccional)', rpcError, {
+      itemsCount: parsed.items.length,
+      customerProfileId,
+      rpcMessage: rpcError?.message,
+    })
   }
 
   logger.info('createSale', 'Venta creada', {
-    saleId: sale.id,
+    saleId,
     finalTotalUsd,
+    ivaAmount,
+    igtfAmount,
+    afterDiscounts,
     items: parsed.items.length,
     currency: parsed.currency_paid,
   })
 
   revalidatePath('/admin/sales')
-  revalidatePath(`/admin/sales/${sale.id}`)
+  revalidatePath(`/admin/sales/${saleId}`)
   revalidatePath('/admin/inventory')
   revalidatePath('/admin')
   revalidatePath('/admin/saved-carts')
@@ -636,7 +831,7 @@ export async function createSale(input: z.infer<typeof saleInputSchema>) {
     })
   }
 
-  return { id: sale.id }
+  return { id: saleId }
 }
 
 type DeliveryMethod = Database['public']['Enums']['delivery_method']
@@ -691,8 +886,21 @@ export async function updateSaleStatus(saleId: string, status: SaleStatus, extra
     }
   }
 
-  // Si se marca como pagado, reducir stock (solo si no estaba ya pagado)
-  if (status === 'pagado' && current.status !== 'pagado') {
+  // P0-6: el delta de stock depende del cruce (status actual → status nuevo)
+  // y del flag stock_decremented. Sin esto, cancelar-vía-dropdown o re-pagar
+  // duplicaba descuentos.
+  const { data: saleRow } = await service
+    .from('sale')
+    .select('stock_decremented')
+    .eq('id', saleId)
+    .maybeSingle()
+  const wasStockDecremented = Boolean(saleRow?.stock_decremented)
+
+  const willBeStockDecremented =
+    status === 'pagado' || status === 'enviado' || status === 'completado'
+
+  if (willBeStockDecremented && !wasStockDecremented) {
+    // descuento
     const { data: items } = await service
       .from('sale_item')
       .select('variant_id, quantity')
@@ -718,9 +926,15 @@ export async function updateSaleStatus(saleId: string, status: SaleStatus, extra
         }
       }
     }
+  } else if (!willBeStockDecremented && wasStockDecremented) {
+    // restauración
+    await restoreStockFromSale(service, saleId)
   }
 
-  const updatePayload: Record<string, unknown> = { status }
+  const updatePayload: Record<string, unknown> = {
+    status,
+    stock_decremented: willBeStockDecremented,
+  }
 
   if (status === 'enviado') {
     updatePayload.tracking_number = extra?.tracking_number?.trim() || null
@@ -767,7 +981,12 @@ export async function updateSaleDelivery(saleId: string, input: z.infer<typeof s
     throw new Error('Solo se puede editar el método de entrega mientras la venta esté pendiente o pagada.')
   }
 
-  const parsed = saleDeliverySchema.parse(input)
+  const parseResult = saleDeliverySchema.safeParse(input)
+  if (!parseResult.success) {
+    logger.warn('updateSaleDelivery', 'Input inválido', { issues: parseResult.error.issues })
+    throw new Error('Los datos de entrega son inválidos.')
+  }
+  const parsed = parseResult.data
   const nationalCarrier = parsed.delivery_method === 'nacional' ? parsed.national_carrier?.trim() || null : null
   const nationalAgencyAddress = parsed.delivery_method === 'nacional' ? parsed.national_agency_address?.trim() || null : null
 
@@ -807,7 +1026,7 @@ export async function voidSale(saleId: string) {
 
   const { data: sale, error: saleError } = await service
     .from('sale')
-    .select('id, status')
+    .select('id, status, stock_decremented')
     .eq('id', saleId)
     .maybeSingle()
 
@@ -825,59 +1044,28 @@ export async function voidSale(saleId: string) {
     throw new Error('La venta ya se encuentra anulada.')
   }
 
-  const { data: items, error: itemsError } = await service
-    .from('sale_item')
-    .select('id, variant_id, quantity')
-    .eq('sale_id', saleId)
-
-  if (itemsError) {
-    throwLogged('voidSale', 'No se pudieron obtener los ítems de la venta', itemsError, {
-      saleId,
-    })
-  }
-
-  const variantIds = [...new Set((items ?? []).map((item) => item.variant_id).filter(Boolean) as string[])]
-
-  if (variantIds.length > 0) {
-    const { data: variants, error: variantsError } = await service
-      .from('product_variant')
-      .select('id, stock')
-      .in('id', variantIds)
-
-    if (variantsError) {
-      throwLogged('voidSale', 'No se pudo consultar el inventario', variantsError, { saleId })
-    }
-
-    const stockById = new Map((variants ?? []).map((variant) => [variant.id, variant.stock]))
-
-    for (const item of items ?? []) {
-      if (!item.variant_id) continue
-      const currentStock = stockById.get(item.variant_id) ?? 0
-      const restoredStock = currentStock + item.quantity
-      const { error } = await service
-        .from('product_variant')
-        .update({ stock: restoredStock })
-        .eq('id', item.variant_id)
-
-      if (error) {
-        throwLogged('voidSale', 'No se pudo restaurar el stock', error, {
-          variantId: item.variant_id,
-          restoredStock,
-        })
-      }
-    }
+  // P0-6: solo restaurar stock si alguna vez se descontó (puede haber
+  // ventas que se crearon como 'pendiente' sin tocar stock).
+  if (sale.stock_decremented) {
+    await restoreStockFromSale(service, saleId)
   }
 
   const { error: statusError } = await service
     .from('sale')
-    .update({ status: 'cancelado' as SaleStatus })
+    .update({
+      status: 'cancelado' as SaleStatus,
+      stock_decremented: false,
+    })
     .eq('id', saleId)
 
   if (statusError) {
     throwLogged('voidSale', 'No se pudo anular la venta', statusError, { saleId })
   }
 
-  logger.info('voidSale', 'Venta anulada', { saleId, restoredVariants: variantIds.length })
+  logger.info('voidSale', 'Venta anulada', {
+    saleId,
+    stockRestored: sale.stock_decremented,
+  })
   revalidatePath('/admin/sales')
   revalidatePath(`/admin/sales/${saleId}`)
   revalidatePath('/admin/inventory')
@@ -886,6 +1074,10 @@ export async function voidSale(saleId: string) {
 }
 
 export async function uploadPromotionImage(file: File, scope: 'banners' | 'cards'): Promise<string> {
+  // 2.13: el upload debe exigir L2 (en el archivo de promociones.ts la
+  // versión canónica ya lo tenía; este duplicado se había quedado sin gate).
+  await requireL2AuthServer()
+
   const service = createServiceClient()
   const extension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg'
   const randomSuffix = Math.random().toString(36).slice(2, 10)
