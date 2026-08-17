@@ -625,6 +625,7 @@ export type Database = {
       sale: {
         Row: {
           admin_id: string | null
+          after_discounts_usd: number | null
           created_at: string | null
           currency_paid: string | null
           custom_discount_usd: number | null
@@ -633,6 +634,8 @@ export type Database = {
           exchange_rate_snapshot: number | null
           final_total_usd: number
           id: string
+          igtf_amount_usd: number | null
+          iva_amount_usd: number | null
           motorizado_first_name: string | null
           motorizado_last_name: string | null
           national_agency_address: string | null
@@ -642,11 +645,13 @@ export type Database = {
           promotion_discount_usd: number | null
           promotion_id: string | null
           status: Database["public"]["Enums"]["sale_status"] | null
+          stock_decremented: boolean
           subtotal_usd: number
           tracking_number: string | null
         }
         Insert: {
           admin_id?: string | null
+          after_discounts_usd?: number | null
           created_at?: string | null
           currency_paid?: string | null
           custom_discount_usd?: number | null
@@ -655,6 +660,8 @@ export type Database = {
           exchange_rate_snapshot?: number | null
           final_total_usd: number
           id?: string
+          igtf_amount_usd?: number | null
+          iva_amount_usd?: number | null
           motorizado_first_name?: string | null
           motorizado_last_name?: string | null
           national_agency_address?: string | null
@@ -664,11 +671,13 @@ export type Database = {
           promotion_discount_usd?: number | null
           promotion_id?: string | null
           status?: Database["public"]["Enums"]["sale_status"] | null
+          stock_decremented?: boolean
           subtotal_usd: number
           tracking_number?: string | null
         }
         Update: {
           admin_id?: string | null
+          after_discounts_usd?: number | null
           created_at?: string | null
           currency_paid?: string | null
           custom_discount_usd?: number | null
@@ -677,6 +686,8 @@ export type Database = {
           exchange_rate_snapshot?: number | null
           final_total_usd?: number
           id?: string
+          igtf_amount_usd?: number | null
+          iva_amount_usd?: number | null
           motorizado_first_name?: string | null
           motorizado_last_name?: string | null
           national_agency_address?: string | null
@@ -686,6 +697,7 @@ export type Database = {
           promotion_discount_usd?: number | null
           promotion_id?: string | null
           status?: Database["public"]["Enums"]["sale_status"] | null
+          stock_decremented?: boolean
           subtotal_usd?: number
           tracking_number?: string | null
         }
@@ -769,6 +781,7 @@ export type Database = {
           customer_phone: string | null
           customer_email: string | null
           cart_data: Record<string, unknown> | null
+          share_token: string
           subtotal_usd: number
           iva_usd: number
           total_usd: number
@@ -784,6 +797,7 @@ export type Database = {
           customer_phone?: string | null
           customer_email?: string | null
           cart_data?: Record<string, unknown> | null
+          share_token?: string
           subtotal_usd: number
           iva_usd: number
           total_usd: number
@@ -799,6 +813,7 @@ export type Database = {
           customer_phone?: string | null
           customer_email?: string | null
           cart_data?: Record<string, unknown> | null
+          share_token?: string
           subtotal_usd?: number
           iva_usd?: number
           total_usd?: number

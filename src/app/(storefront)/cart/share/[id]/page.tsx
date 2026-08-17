@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import supabaseLoader from '@/lib/supabase/image-loader'
 import { ShoppingCart, MessageCircle, ShoppingBag } from 'lucide-react'
 import ShareCartClient from '@/components/storefront/ShareCartClient'
@@ -14,12 +14,12 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
-  const service = createServiceClient()
+  const supabase = await createClient()
 
-  const { data } = await service
+  const { data } = await supabase
     .from('saved_cart')
     .select('customer_name, cart_data, total_usd')
-    .eq('id', id)
+    .eq('share_token', id)
     .maybeSingle()
 
   if (!data) {
@@ -52,12 +52,15 @@ export default async function ShareCartPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const service = createServiceClient()
+  const supabase = await createClient()
 
-  const { data } = await service
+  // P1-23: select mínimo público + búsqueda por share_token (no por id).
+  // La RLS nueva exige ser admin o dueño por email; el flujo público usa
+  // share_token para abrir el link sin auth.
+  const { data } = await supabase
     .from('saved_cart')
-    .select('*')
-    .eq('id', id)
+    .select('id, customer_name, cart_data, subtotal_usd, iva_usd, total_usd, created_at, status')
+    .eq('share_token', id)
     .maybeSingle()
 
   if (!data) {
@@ -70,7 +73,7 @@ export default async function ShareCartPage({
   const itemCount = items.reduce((sum, i) => sum + (i.quantity || 0), 0)
 
   // Obtener número de WhatsApp
-  const { data: gs } = await service
+  const { data: gs } = await supabase
     .from('global_settings')
     .select('whatsapp_number')
     .eq('id', 1)

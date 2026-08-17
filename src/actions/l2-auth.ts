@@ -9,7 +9,20 @@ import { SignJWT, jwtVerify } from 'jose'
 
 const RP_ID = process.env.NODE_ENV === 'production' ? 'shopstax.com' : 'localhost'
 const EXPECTED_ORIGIN = process.env.NODE_ENV === 'production' ? ['https://shopstax.com'] : ['http://localhost:3000', 'http://127.0.0.1:3000']
-const JWT_SECRET = new TextEncoder().encode(process.env.SUPABASE_SECRET_KEY || 'stax_default_secret_key')
+
+// P0-1: clave JWT dedicada. Falla en arranque si falta — nunca usar fallback
+// porque un valor por defecto público (como era antes) permitía a un atacante
+// firmar tokens L2 y bypassear la verificación.
+function getJwtSecret(): Uint8Array {
+  const raw = process.env.L2_JWT_SECRET
+  if (!raw || raw.length < 32) {
+    throw new Error(
+      'L2_JWT_SECRET no está configurada o es demasiado corta (mínimo 32 bytes). ' +
+        'Configúrala en .env antes de continuar.',
+    )
+  }
+  return new TextEncoder().encode(raw)
+}
 const SUDO_COOKIE_NAME = 'stax_sudo_token'
 const CHALLENGE_COOKIE_NAME = 'l2_passkey_challenge'
 const SUDO_DURATION_MINUTES = 15
@@ -51,8 +64,14 @@ export async function checkL2AuthStatusAction() {
 	let hasActiveSudo = false
 	if (token) {
 		try {
-			await jwtVerify(token, JWT_SECRET)
-			hasActiveSudo = true
+			// P0-9: además de verificar firma y expiración, exigimos que el
+			// `sub` del token coincida con el usuario actual. Sin esto, una
+			// cookie stax_sudo_token filtrada del usuario A sirve para B.
+			const payload = await jwtVerify<{ sub?: string; sudo?: boolean }>(
+				token,
+				getJwtSecret(),
+			)
+			hasActiveSudo = Boolean(payload.payload.sudo) && payload.payload.sub === user.id
 		} catch (e) {
 			// Token inválido o expirado
 		}
@@ -102,7 +121,9 @@ export async function generateL2AuthenticationOptionsAction() {
 	const options = await generateAuthenticationOptions({
 		rpID: RP_ID,
 		allowCredentials,
-		userVerification: 'preferred',
+		// P1-1: exigir verificación de usuario (PIN/biometría). Antes era
+		// 'preferred' lo que permitía autenticadores sin UV completar L2.
+		userVerification: 'required',
 	})
 
 	await setChallengeCookie(options.challenge)
@@ -131,15 +152,16 @@ export async function verifyL2AuthenticationResponseAction(response: any) {
 		throw new Error(`Passkey no encontrada en tu cuenta.`)
 	}
 
-	// Verificar si la passkey pertenece al usuario actual
+	// P1-1: scoping de la passkey al usuario actual en la query inicial evita
+	// que el log/branch posterior diferencie "no encontrada" vs "de otro
+	// usuario" — siempre mensaje genérico.
 	const supabase = await createClient()
 	const { data: { user } } = await supabase.auth.getUser()
-	if (passkey.user_id !== user?.id) {
-		logger.warn('verifyL2AuthenticationResponseAction', 'Passkey de otro usuario', {
-			passkeyUserId: passkey.user_id,
-			currentUserId: user?.id,
+	if (!user || passkey.user_id !== user.id) {
+		logger.warn('verifyL2AuthenticationResponseAction', 'Verificación fallida', {
+			hasUser: Boolean(user),
 		})
-		throw new Error('Esta passkey no pertenece a tu usuario actual.')
+		throw new Error('Verificación fallida.')
 	}
 
 	let verification
@@ -155,7 +177,8 @@ export async function verifyL2AuthenticationResponseAction(response: any) {
 				counter: passkey.counter,
 				transports: passkey.transports as any[],
 			},
-			requireUserVerification: false,
+			// P1-1: exigimos UV también al verificar.
+			requireUserVerification: true,
 		})
 	} catch (error: any) {
 		logger.warn('verifyL2AuthenticationResponseAction', 'Verificación WebAuthn falló', { error: error.message })
@@ -183,7 +206,7 @@ export async function verifyL2AuthenticationResponseAction(response: any) {
 		.setProtectedHeader({ alg: 'HS256' })
 		.setIssuedAt()
 		.setExpirationTime(`${SUDO_DURATION_MINUTES}m`)
-		.sign(JWT_SECRET)
+		.sign(getJwtSecret())
 
 	const cookieStore = await cookies()
 	cookieStore.set(SUDO_COOKIE_NAME, token, {
@@ -201,13 +224,28 @@ export async function verifyL2AuthenticationResponseAction(response: any) {
 /**
  * Función a llamar dentro de cualquier Server Action que requiera seguridad L2.
  * Lanza un error genérico si no se aprueba.
+ *
+ * P0-2: ya no se omite la verificación cuando el admin no tiene passkeys.
+ * El bootstrap (forzar registro de la primera passkey antes de la primera
+ * mutación sensible) se gestiona en la UI del admin layout, que detecta
+ * admin sin passkeys y muestra el flujo de registro obligatorio.
  */
 export async function requireL2AuthServer() {
+	const supabase = await createClient()
+	const { data: { user } } = await supabase.auth.getUser()
+
+	if (!user) {
+		// Sin sesión: la auth la chequea el caller (e.g. requireAdminSession);
+		// aquí solo decimos que L2 no se puede verificar.
+		throw new Error('L2_AUTH_REQUIRED')
+	}
+
 	const status = await checkL2AuthStatusAction()
-	
+
 	if (!status.hasPasskeys) {
-		// Si no tiene passkeys, omitimos la verificación L2 (permitimos continuar).
-		return true
+		// El admin nunca registró una passkey. Bloqueamos la acción sensible:
+		// el caller debe pasar primero por el flujo de registro obligatorio.
+		throw new Error('L2_AUTH_REQUIRED')
 	}
 
 	if (status.requiresL2) {

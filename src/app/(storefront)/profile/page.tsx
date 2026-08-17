@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ArrowRight, Eye, Heart, LockKeyhole, LogOut, Mail, MapPin, PencilLine, Shield, Trash2, UserRound } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { storefrontSignOutAction } from '@/actions/storefront-auth'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -92,13 +93,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 	} : null)
 	const customerDni = profileData?.dni ?? null
 
-	const signOut = async () => {
-		'use server'
-
-		const supabase = await createClient()
-		await supabase.auth.signOut()
-		redirect('/login')
-	}
+	const signOut = storefrontSignOutAction
 
 	return (
 		<section className="mx-auto w-full max-w-7xl px-5 py-8">

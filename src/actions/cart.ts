@@ -3,6 +3,7 @@
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { logger, throwLogged } from '@/lib/logger'
+import { requireL2AuthServer } from './l2-auth'
 
 // TODO: Quitar 'as any' cuando se regenere Database tras aplicar la migración saved_cart
 
@@ -49,8 +50,12 @@ export type SavedCart = {
 /**
  * Guarda el carrito en la base de datos y devuelve el ID.
  * El storefront llama esto ANTES de redirigir a WhatsApp.
+ * Devuelve también el shareToken para construir el link público sin
+ * filtrar el UUID interno.
  */
-export async function saveCart(payload: SaveCartPayload): Promise<{ id: string }> {
+export async function saveCart(
+  payload: SaveCartPayload,
+): Promise<{ id: string; shareToken: string }> {
   const supabase = await createClient()
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -67,7 +72,7 @@ export async function saveCart(payload: SaveCartPayload): Promise<{ id: string }
       notes: payload.notes?.trim() || null,
       status: 'pending',
     })
-    .select('id')
+    .select('id, share_token')
     .single()
 
   if (result.error || !result.data) {
@@ -77,13 +82,19 @@ export async function saveCart(payload: SaveCartPayload): Promise<{ id: string }
   }
 
   logger.info('saveCart', 'Carrito guardado', { cartId: result.data.id })
-  return { id: result.data.id }
+  return {
+    id: result.data.id,
+    shareToken: (result.data.share_token as string) ?? '',
+  }
 }
 
 /**
  * Obtiene un carrito guardado por ID (admin).
+ * P0-7: requiere L2; antes era accesible sin auth vía service-role.
  */
 export async function getSavedCart(cartId: string): Promise<SavedCart | null> {
+  await requireL2AuthServer()
+
   const service = createServiceClient()
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -114,8 +125,11 @@ export async function getSavedCart(cartId: string): Promise<SavedCart | null> {
 
 /**
  * Lista los carritos guardados (admin), más recientes primero.
+ * P0-7: requiere L2.
  */
 export async function listSavedCarts(): Promise<SavedCart[]> {
+  await requireL2AuthServer()
+
   const service = createServiceClient()
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -145,11 +159,14 @@ export async function listSavedCarts(): Promise<SavedCart[]> {
 
 /**
  * Actualiza el estado de un carrito guardado (admin).
+ * P0-7: requiere L2.
  */
 export async function updateSavedCartStatus(
   cartId: string,
   status: 'pending' | 'attended' | 'completed' | 'cancelled',
 ): Promise<void> {
+  await requireL2AuthServer()
+
   const service = createServiceClient()
 
   const update: Record<string, unknown> = { status }
@@ -177,8 +194,11 @@ export async function updateSavedCartStatus(
 /**
  * Elimina un carrito guardado (admin).
  * Se usa cuando el carrito se convierte en una venta formal.
+ * P0-7: requiere L2.
  */
 export async function deleteSavedCart(cartId: string): Promise<void> {
+  await requireL2AuthServer()
+
   const service = createServiceClient()
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

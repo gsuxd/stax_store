@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { logger } from '@/lib/logger'
 import AdminShell from '@/components/admin/AdminShell'
 import { L2AuthProvider } from '@/components/auth/L2AuthProvider'
+import { adminSignOutAction } from '@/actions/admin-auth'
 
 const ADMIN_ROLES = new Set(['admin', 'superadmin'])
 
@@ -52,16 +53,11 @@ async function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 		redirect('/')
 	}
 
-	const signOut = async () => {
-		'use server'
-
-		const supabase = await createClient()
-		await supabase.auth.signOut()
-		redirect('/login')
-	}
-
+	// 2.9: la server action se importa desde su módulo dedicado para que su
+	// action ID sea estable entre renders (un `'use server'` inline dentro
+	// del cuerpo de un server component lo reconstruye cada render).
 	return (
-		<AdminShell isSuperadmin={isSuperadmin} signOutAction={signOut}>
+		<AdminShell isSuperadmin={isSuperadmin} signOutAction={adminSignOutAction}>
 			<L2AuthProvider>{children}</L2AuthProvider>
 		</AdminShell>
 	)

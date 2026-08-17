@@ -1,6 +1,6 @@
 "use server"
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient, createClient } from '@/lib/supabase/server'
 import { cacheLife, cacheTag, revalidatePath, revalidateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { Database } from '@/types/database.types'
@@ -45,6 +45,28 @@ export async function updateSiteSettings(formData: FormData) {
       redirect(`/admin/settings?error=Acción%20bloqueada:%20Autenticación%20Nivel%202%20(Passkey)%20requerida.`)
     }
     throw error
+  }
+
+  // P0-10: settings globales son de superadmin únicamente (whatsapp_number,
+  // maintenance_mode, payment_types, etc.). Un admin sin rol superadmin ya
+  // no debe poder modificar estos valores aunque tenga L2 activo.
+  const authed = await createClient()
+  const { data: { user } } = await authed.auth.getUser()
+  if (!user) {
+    redirect('/login')
+  }
+  const { data: profile } = await authed
+    .from('admin_profile')
+    .select('role')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (profile?.role !== 'superadmin') {
+    logger.warn('updateSiteSettings', 'Acceso denegado — requiere superadmin', {
+      userId: user.id,
+      role: profile?.role ?? null,
+    })
+    redirect('/admin/settings?error=Solo%20superadmin%20puede%20modificar%20la%20configuraci%C3%B3n%20global.')
   }
 
   const service = createServiceClient()
