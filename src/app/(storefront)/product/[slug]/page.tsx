@@ -5,6 +5,7 @@ import ProductCard from '@/components/storefront/ProductCard'
 import ProductGallery from '@/components/storefront/ProductGallery'
 import ProductInfoClient from '@/components/storefront/ProductInfoClient'
 import ProductCharacteristics from '@/components/storefront/ProductCharacteristics'
+import ProductDescription from '@/components/storefront/ProductDescription'
 import ProductReviews from '@/components/storefront/ProductReviews'
 import { createClient } from '@/lib/supabase/server'
 import { DynamicVariant } from '@/components/storefront/DynamicVariantSelector'
@@ -74,6 +75,7 @@ export default async function ProductDetailPage({
   const categoryIds = product.product_category?.map((pc: any) => pc.category_id) || []
 
   // 3. Consultas paralelas: Imágenes, Variantes, Relacionados y Promociones
+  const relatedIds: string[] = []
   const [imagesRes, variantsRes, relatedRes, promotionsRes] = await Promise.all([
     supabase
       .from('product_image')
@@ -86,7 +88,7 @@ export default async function ProductDetailPage({
       .eq('product_id', product.id),
     supabase
       .from('product')
-      .select('*')
+      .select('id')
       .eq('is_published', true)
       .neq('id', product.id)
       .limit(4),
@@ -107,6 +109,34 @@ export default async function ProductDetailPage({
     price_adjustment: v.price_adjustment,
     attributes: v.attributes as Record<string, string> | null,
   })) as DynamicVariant[]
+
+  const relatedIdsLocal = (relatedRes.data ?? []).map((r: { id: string }) => r.id)
+
+  // 1.3: stock agregado para los productos relacionados
+  const relatedStockRes = relatedIdsLocal.length
+    ? await supabase
+        .from('product_variant')
+        .select('product_id, stock')
+        .in('product_id', relatedIdsLocal)
+    : { data: [] as Array<{ product_id: string; stock: number | null }> }
+
+  const relatedStock = new Map<string, number>()
+  for (const row of relatedStockRes.data ?? []) {
+    if (!row.product_id) continue
+    relatedStock.set(
+      row.product_id,
+      (relatedStock.get(row.product_id) ?? 0) + Number(row.stock ?? 0),
+    )
+  }
+
+  // Re-fetch full related rows so ProductCard receives every column it needs.
+  const relatedFullRes = relatedIdsLocal.length
+    ? await supabase
+        .from('product')
+        .select('*')
+        .in('id', relatedIdsLocal)
+        .order('created_at', { ascending: false })
+    : { data: [] }
 
   // Tomar la primera promoción válida (si hay varias)
   const activePromotion = (promotionsRes.data || []).length > 0 ? (promotionsRes.data || [])[0] : null
@@ -143,6 +173,7 @@ export default async function ProductDetailPage({
           
           <div className="hidden lg:block">
             <ProductCharacteristics specifications={product.specifications} />
+            <ProductDescription description={product.description} />
             <ProductReviews />
           </div>
         </div>
@@ -154,11 +185,13 @@ export default async function ProductDetailPage({
             brand={product.brand as any} 
             variants={variants} 
             promotion={activePromotion as any}
+            totalStock={variants.reduce((sum, v) => sum + (v.stock ?? 0), 0)}
           />
           
           {/* Detalles para Móvil */}
           <div className="mt-10 lg:hidden">
             <ProductCharacteristics specifications={product.specifications} />
+            <ProductDescription description={product.description} />
             <ProductReviews />
           </div>
         </div>
@@ -176,8 +209,12 @@ export default async function ProductDetailPage({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {(relatedRes.data ?? []).map((item) => (
-            <ProductCard key={item.id} product={item} />
+          {(relatedFullRes.data ?? []).map((item) => (
+            <ProductCard
+              key={item.id}
+              product={item}
+              outOfStock={(relatedStock.get(item.id) ?? 0) <= 0}
+            />
           ))}
         </div>
       </section>

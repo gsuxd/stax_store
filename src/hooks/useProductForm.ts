@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   useForm,
@@ -54,6 +54,39 @@ export default function useProductForm({ initialData, categories, brands, soldVa
   });
 
   const { register, handleSubmit, setValue, watch, reset, control, formState: { errors } } = form;
+
+  // 2.7: cuando el usuario navega entre productos (mismo hook reutilizado
+  // por SPA nav), reset del form con los nuevos initialData. Antes esto
+  // quedaba con datos stale y la submit enviaba el producto equivocado.
+  useEffect(() => {
+    const nextDefaults = (initialData as ProductFormValues | undefined) ?? {
+      name: "",
+      sku: "",
+      description: "",
+      price_usd: 0,
+      cost_usd: 0,
+      categories: [],
+      brand_id: "",
+      variants: [
+        {
+          name: "Única",
+          sku: "",
+          attributes: {},
+          stock: 0,
+          price_adjustment: 0,
+          cost_usd: 0,
+        },
+      ],
+    }
+    reset(nextDefaults)
+    setExistingImages(
+      (initialData as any)?.images || (initialData as any)?.image_url ? [(initialData as any).image_url] : [],
+    )
+    setCategoryOptions(categories)
+    setBrandOptions(brands)
+    setNewFiles([])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialData, categories, brands, reset])
 
   const { fields, append, remove, replace: replaceVariants } = useFieldArray<ProductFormValues, 'variants', 'rhfId'>({ control, name: 'variants', keyName: 'rhfId' });
 

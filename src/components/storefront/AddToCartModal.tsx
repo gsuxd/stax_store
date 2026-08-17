@@ -1,6 +1,6 @@
 'use client'
 
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Minus, Plus, ShoppingCart } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
@@ -25,6 +25,9 @@ type AddToCartActionProps = {
 	className: string
 	icon?: ReactNode
 	initialVariant?: DynamicVariant | null
+	// 1.3: cuando viene del ProductCard con outOfStock=true, deshabilitamos
+	// el trigger para que ni abra el modal ni agregue al carrito.
+	disabled?: boolean
 }
 
 function AddToCartModal({ product, isOpen, onClose, initialVariant = null }: AddToCartModalProps) {
@@ -35,7 +38,6 @@ function AddToCartModal({ product, isOpen, onClose, initialVariant = null }: Add
 	const [quantity, setQuantity] = useState(1)
 	const [isLoading, setIsLoading] = useState(false)
 	const [loadError, setLoadError] = useState<string | null>(null)
-	const wasOpenRef = useRef(false)
 
 	const hasVariants = variants.length > 0
 	const priceAdjustment = selectedVariant?.price_adjustment ?? 0
@@ -93,16 +95,11 @@ function AddToCartModal({ product, isOpen, onClose, initialVariant = null }: Add
 		void loadVariants()
 	}, [isOpen, initialVariant, product.id])
 
-	useEffect(() => {
-		if (wasOpenRef.current && !isOpen) {
-			setVariants([])
-			setSelectedVariant(initialVariant ?? null)
-			setQuantity(1)
-			setLoadError(null)
-		}
-
-		wasOpenRef.current = isOpen
-	}, [initialVariant, isOpen])
+	// El reset de estado al cerrar se hacía aquí con setState en el cuerpo del
+	// effect, lo cual disparaba re-renders innecesarios (warning de React
+	// Compiler). El primer effect ya resetea quantity y selectedVariant al
+	// reabrir, así que no hace falta limpiar al cerrar: el state se
+	// sobrescribe la próxima vez que el modal abra.
 
 	const incrementQuantity = () => {
 		setQuantity((previous) => {
@@ -123,7 +120,15 @@ function AddToCartModal({ product, isOpen, onClose, initialVariant = null }: Add
 			return
 		}
 
-		addItem(product, quantity, selectedVariant && selectedVariant.id !== 'base' ? selectedVariant : null)
+		// 1.1: pasamos el stock de la variante al store para que pueda
+		// bloquear el add cuando el stock está agotado o la cantidad pedida
+		// más lo que ya hay en el carrito lo supera.
+		const variantForStore =
+			selectedVariant && selectedVariant.id !== 'base'
+				? { ...selectedVariant, stock: selectedVariant.stock }
+				: null
+
+		addItem(product, quantity, variantForStore)
 		onClose()
 	}
 
@@ -242,13 +247,21 @@ function AddToCartModal({ product, isOpen, onClose, initialVariant = null }: Add
 	return createPortal(modalContent, document.body)
 }
 
-export default function AddToCartAction({ product, label, className, icon, initialVariant = null }: AddToCartActionProps) {
+export default function AddToCartAction({
+	product,
+	label,
+	className,
+	icon,
+	initialVariant = null,
+	disabled = false,
+}: AddToCartActionProps) {
 	const addItem = useCartStore((state) => state.addItem)
 	const [isOpen, setIsOpen] = useState(false)
 	const [isCheckingVariants, setIsCheckingVariants] = useState(false)
 	const [knownHasVariants, setKnownHasVariants] = useState<boolean | null>(null)
 
 	const handleTriggerClick = async () => {
+		if (disabled) return
 		if (knownHasVariants === false) {
 			addItem(product, 1, initialVariant && initialVariant.id !== 'base' ? initialVariant : null)
 			return
@@ -282,7 +295,12 @@ export default function AddToCartAction({ product, label, className, icon, initi
 
 	return (
 		<>
-			<button type="button" onClick={() => void handleTriggerClick()} disabled={isCheckingVariants} className={className}>
+			<button
+				type="button"
+				onClick={() => void handleTriggerClick()}
+				disabled={isCheckingVariants || disabled}
+				className={className}
+			>
 				{icon}
 				{label}
 			</button>

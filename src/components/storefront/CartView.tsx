@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Minus, Plus, ShoppingBag, Trash2, Send, X, Loader2, Share2, AlertTriangle } from 'lucide-react'
@@ -48,13 +48,22 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
   const [sharing, setSharing] = useState(false)
   const [shareError, setShareError] = useState<string | null>(null)
   const [stockError, setStockError] = useState<string | null>(null)
-  const [shareData, setShareData] = useState<{ id: string; total_usd: number; customer_name: string | null } | null>(null)
+  const [shareData, setShareData] = useState<{
+    id: string
+    shareToken: string
+    total_usd: number
+    customer_name: string | null
+  } | null>(null)
 
   const subtotal = items.reduce((sum, item) => sum + Number(item.price_usd) * item.cartQuantity, 0)
   const iva = subtotal * 0.16
   const total = subtotal + iva
 
-  const validateStock = useCallback(async (): Promise<boolean> => {
+  // Sin `useCallback` manual: React Compiler auto-memoiza donde importa.
+  // Mantener el manual generaba conflicto entre los deps que declarábamos
+  // y los que el compilador infiere (warning "memoization could not be
+  // preserved").
+  async function validateStock(): Promise<boolean> {
     const outOfStock = await checkCartItemsStock(items)
     if (outOfStock.length > 0) {
       for (const item of items) {
@@ -66,9 +75,9 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
       return false
     }
     return true
-  }, [items, removeItem])
+  }
 
-  const handleShareCart = useCallback(async () => {
+  async function handleShareCart() {
     if (items.length === 0) return
 
     if (!(await validateStock())) return
@@ -88,7 +97,7 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
         image_url: item.image_url ?? null,
       }))
 
-      const { id } = await saveCart({
+      const { id, shareToken } = await saveCart({
         items: cartItems,
         subtotal_usd: subtotal,
         iva_usd: iva,
@@ -99,6 +108,7 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
 
       setShareData({
         id,
+        shareToken,
         total_usd: total,
         customer_name: customerName.trim() || null,
       })
@@ -107,9 +117,9 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
       setShareError(err?.message ?? 'Error al generar el enlace. Intenta de nuevo.')
       setSharing(false)
     }
-  }, [items, subtotal, iva, total, customerName, customerPhone])
+  }
 
-  const handleCheckout = useCallback(async () => {
+  async function handleCheckout() {
     if (items.length === 0) return
     if (!whatsappNumber) {
       setError('El número de WhatsApp no está configurado. Contacta a soporte.')
@@ -146,6 +156,7 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
       })
 
       clearCart()
+      // Nota: `id` aquí es el UUID interno. El link público usa shareToken.
 
       // Construir mensaje de WhatsApp
       const itemsList = items
@@ -168,7 +179,7 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
       setError(err?.message ?? 'Error al guardar el carrito. Intenta de nuevo.')
       setSaving(false)
     }
-  }, [items, subtotal, iva, total, customerName, customerPhone, formatPrice, clearCart, whatsappNumber, validateStock])
+  }
 
   return (
     <section className="mx-auto w-full max-w-7xl px-5 py-6">
@@ -356,14 +367,14 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
               <input
                 type="text"
                 readOnly
-                value={`${typeof window !== 'undefined' ? window.location.origin : ''}/cart/share/${shareData.id}`}
+                value={`${typeof window !== 'undefined' ? window.location.origin : ''}/cart/share/${shareData.shareToken}`}
                 className="flex-1 bg-transparent text-xs font-mono text-[#1C1C1C] outline-none"
                 onFocus={(e) => e.target.select()}
               />
             </div>
 
             <ShareCartClient
-              shareUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/cart/share/${shareData.id}`}
+              shareUrl={`${typeof window !== 'undefined' ? window.location.origin : ''}/cart/share/${shareData.shareToken}`}
               title={`Carrito compartido${shareData.customer_name ? ` de ${shareData.customer_name}` : ''}`}
               whatsappNumber={whatsappNumber ?? null}
               cart={shareData}

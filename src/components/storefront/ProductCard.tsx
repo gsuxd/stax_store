@@ -17,9 +17,12 @@ type ProductWithComparePrice = Product & {
 
 interface ProductCardProps {
   product: Product
+  // 1.3: si todos los variants del producto están sin stock, el caller pasa
+  // este flag para mostrar el badge "Agotado" y deshabilitar el botón add.
+  outOfStock?: boolean
 }
- 
-export default function ProductCard({ product }: ProductCardProps) {
+
+export default function ProductCard({ product, outOfStock = false }: ProductCardProps) {
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite)
   const isFavorite = useFavoritesStore((state) => state.items.some((item) => item.id === product.id))
   const { formatPrice } = useCurrencyDisplay()
@@ -65,6 +68,11 @@ export default function ProductCard({ product }: ProductCardProps) {
             -{discountPercentage}%
           </span>
         ) : null}
+        {outOfStock ? (
+          <span className="absolute left-3 top-3 mt-7 inline-flex items-center gap-1 rounded-full bg-[#111827] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+            Agotado
+          </span>
+        ) : null}
         <button
           type="button"
           onClick={() => toggleFavorite(product)}
@@ -105,8 +113,13 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         <AddToCartAction
           product={product}
-          label="Agregar al carrito"
-          className="stx-btn-primary mt-4 h-10 px-4 text-sm"
+          label={outOfStock ? 'Sin stock' : 'Agregar al carrito'}
+          className={`mt-4 h-10 px-4 text-sm ${
+            outOfStock
+              ? 'cursor-not-allowed bg-slate-200 text-slate-500 hover:opacity-100'
+              : 'stx-btn-primary'
+          }`}
+          disabled={outOfStock}
         />
       </div>
     </article>

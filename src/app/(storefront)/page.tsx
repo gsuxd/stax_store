@@ -43,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function StorefrontPage() {
   const supabase = await createClient()
 
-  const [productsRes, categories, brandsRes] = await Promise.all([
+  const [productsRes, categories, brandsRes, variantsRes] = await Promise.all([
     supabase
       .from('product')
       .select('*')
@@ -57,6 +57,7 @@ export default async function StorefrontPage() {
       .eq('is_active', true)
       .eq('show_in_storefront', true)
       .order('name', { ascending: true }),
+    supabase.from('product_variant').select('product_id, stock'),
   ])
 
   const { data: products, error } = productsRes
@@ -67,6 +68,16 @@ export default async function StorefrontPage() {
       <section className="mx-auto mt-8 w-full max-w-7xl rounded-2xl border border-blue-200 bg-blue-50 p-6 text-blue-700">
         No se pudieron cargar los productos publicados.
       </section>
+    )
+  }
+
+  // 1.3: agregamos el stock por producto para pasar el flag outOfStock al card.
+  const stockByProduct = new Map<string, number>()
+  for (const variant of variantsRes.data ?? []) {
+    if (!variant.product_id) continue
+    stockByProduct.set(
+      variant.product_id,
+      (stockByProduct.get(variant.product_id) ?? 0) + Number(variant.stock ?? 0),
     )
   }
 
@@ -136,7 +147,11 @@ export default async function StorefrontPage() {
         {publishedProducts.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {publishedProducts.slice(0, 8).map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                outOfStock={(stockByProduct.get(product.id) ?? 0) <= 0}
+              />
             ))}
           </div>
         ) : (
@@ -196,7 +211,11 @@ export default async function StorefrontPage() {
         {recentProducts.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {recentProducts.map((product) => (
-              <ProductCard key={`recent-${product.id}`} product={product} />
+              <ProductCard
+                key={`recent-${product.id}`}
+                product={product}
+                outOfStock={(stockByProduct.get(product.id) ?? 0) <= 0}
+              />
             ))}
           </div>
         ) : (

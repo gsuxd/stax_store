@@ -15,9 +15,11 @@ interface ProductInfoClientProps {
   brand: Brand | null
   variants: DynamicVariant[]
   promotion: Database['public']['Tables']['promotion']['Row'] | null
+  // 1.4: si el producto entero está sin stock, ocultamos el botón Agregar.
+  totalStock: number
 }
 
-export default function ProductInfoClient({ product, brand, variants, promotion }: ProductInfoClientProps) {
+export default function ProductInfoClient({ product, brand, variants, promotion, totalStock }: ProductInfoClientProps) {
   const [selectedVariant, setSelectedVariant] = useState<DynamicVariant | null>(
     variants.length > 0 ? null : { id: 'base', stock: 100, attributes: null, name: null, sku: null, price_adjustment: null }
   )
@@ -111,10 +113,19 @@ export default function ProductInfoClient({ product, brand, variants, promotion 
       />
 
       {/* Actions */}
-      <ProductActions 
-        product={product} 
-        selectedVariant={selectedVariant} 
-      />
+      {totalStock <= 0 ? (
+        <div className="rounded-3xl border border-[#D3D3D3] bg-[#F8FAFC] p-4 text-center">
+          <p className="text-sm font-semibold text-[#4A4A4A]">Sin stock disponible</p>
+          <p className="mt-1 text-xs text-[#6B7280]">
+            Avísame por WhatsApp cuando vuelva a haber unidades.
+          </p>
+        </div>
+      ) : (
+        <ProductActions
+          product={product}
+          selectedVariant={selectedVariant}
+        />
+      )}
     </div>
   )
 }
