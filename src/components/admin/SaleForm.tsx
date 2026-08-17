@@ -21,6 +21,7 @@ import { createSale } from "@/actions/admin-mutations";
 import type { Database } from "@/types/database.types";
 import { useL2Auth } from "@/components/auth/L2AuthProvider";
 import type { PreloadedCart } from "@/app/(admin)/admin/sales/new/page";
+import { DELIVERY_ENABLED } from "@/lib/feature-flags";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type Json =
@@ -359,58 +360,60 @@ export default function SaleForm({
       </div>
 
       {/* ── Delivery method ──────────────────────────────────────── */}
-      <div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">
-        <h3 className="mb-5 text-sm font-bold text-[#111827]">
-          Método de Entrega
-        </h3>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <label className={label}>Método de entrega</label>
-            <select {...register("delivery_method")} className={input}>
-              <option value="">Seleccionar...</option>
-              <option value="nacional">Envío nacional</option>
-              <option value="delivery">Delivery</option>
-              <option value="pickup">Pickup</option>
-            </select>
-            {errors.delivery_method && (
-              <p className={errMsg}>{errors.delivery_method.message}</p>
+      {DELIVERY_ENABLED && (
+        <div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">
+          <h3 className="mb-5 text-sm font-bold text-[#111827]">
+            Método de Entrega
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className={label}>Método de entrega</label>
+              <select {...register("delivery_method")} className={input}>
+                <option value="">Seleccionar...</option>
+                <option value="nacional">Envío nacional</option>
+                <option value="delivery">Delivery</option>
+                <option value="pickup">Pickup</option>
+              </select>
+              {errors.delivery_method && (
+                <p className={errMsg}>{errors.delivery_method.message}</p>
+              )}
+            </div>
+
+            {deliveryMethod === "nacional" && (
+              <>
+                <div>
+                  <label className={label}>Empresa de envío *</label>
+                  <select {...register("national_carrier")} className={input}>
+                    <option value="">Seleccionar...</option>
+                    {nationalShippingCompanies.map((company) => (
+                      <option key={company} value={company}>{company}</option>
+                    ))}
+                  </select>
+                  {nationalShippingCompanies.length === 0 && (
+                    <p className="mt-1 text-xs text-amber-600">
+                      No hay empresas configuradas. Agrégalas en Configuración del sitio.
+                    </p>
+                  )}
+                  {errors.national_carrier && (
+                    <p className={errMsg}>{errors.national_carrier.message}</p>
+                  )}
+                </div>
+                <div className="sm:col-span-2 lg:col-span-1">
+                  <label className={label}>Dirección de la agencia *</label>
+                  <input
+                    {...register("national_agency_address")}
+                    placeholder="Av. Principal, Edif. Central, Local 1"
+                    className={input}
+                  />
+                  {errors.national_agency_address && (
+                    <p className={errMsg}>{errors.national_agency_address.message}</p>
+                  )}
+                </div>
+              </>
             )}
           </div>
-
-          {deliveryMethod === "nacional" && (
-            <>
-              <div>
-                <label className={label}>Empresa de envío *</label>
-                <select {...register("national_carrier")} className={input}>
-                  <option value="">Seleccionar...</option>
-                  {nationalShippingCompanies.map((company) => (
-                    <option key={company} value={company}>{company}</option>
-                  ))}
-                </select>
-                {nationalShippingCompanies.length === 0 && (
-                  <p className="mt-1 text-xs text-amber-600">
-                    No hay empresas configuradas. Agrégalas en Configuración del sitio.
-                  </p>
-                )}
-                {errors.national_carrier && (
-                  <p className={errMsg}>{errors.national_carrier.message}</p>
-                )}
-              </div>
-              <div className="sm:col-span-2 lg:col-span-1">
-                <label className={label}>Dirección de la agencia *</label>
-                <input
-                  {...register("national_agency_address")}
-                  placeholder="Av. Principal, Edif. Central, Local 1"
-                  className={input}
-                />
-                {errors.national_agency_address && (
-                  <p className={errMsg}>{errors.national_agency_address.message}</p>
-                )}
-              </div>
-            </>
-          )}
         </div>
-      </div>
+      )}
 
       {/* ── Payment ──────────────────────────────────────────────── */}
       <div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">

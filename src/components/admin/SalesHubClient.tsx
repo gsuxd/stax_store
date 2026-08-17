@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/utils/formatters";
 import AdminHeader from "@/components/ui/AdminHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
 import MultiSelectSearch from "@/components/ui/MultiSelectSearch";
+import { DELIVERY_ENABLED } from "@/lib/feature-flags";
 
 type SaleStatus = Database["public"]["Enums"]["sale_status"];
 
@@ -52,7 +53,10 @@ type Sale = {
   final_total_usd: number;
   currency_paid: string | null;
   status: SaleStatus | null;
-  delivery_method: string | null;
+  // delivery_method se lee de la DB pero solo se usa cuando DELIVERY_ENABLED
+  // es true; el cast a string|null evita el tipo `never` al no estar en
+  // el .select() del page.tsx.
+  delivery_method?: string | null;
   customer_profile: {
     full_name: string;
   } | null;
@@ -349,7 +353,7 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      {sale.delivery_method ? (
+                      {DELIVERY_ENABLED && sale.delivery_method ? (
                         <span className={`inline-flex rounded-lg border px-2.5 py-0.5 text-xs font-semibold ${DELIVERY_BADGE_COLORS[sale.delivery_method] ?? 'border-slate-200 bg-slate-50 text-slate-600'}`}>
                           {DELIVERY_LABELS[sale.delivery_method] ?? sale.delivery_method}
                         </span>

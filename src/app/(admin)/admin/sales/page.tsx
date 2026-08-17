@@ -31,7 +31,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
 	let query = supabase
 		.from('sale')
-		.select('id, created_at, final_total_usd, currency_paid, status, delivery_method, customer_profile(full_name)', { count: 'exact' })
+		.select('id, created_at, final_total_usd, currency_paid, status, customer_profile(full_name)', { count: 'exact' })
 
 	if (status) {
 		query = query.eq('status', status as SaleStatus)

@@ -11,6 +11,7 @@ import { useL2Auth } from '@/components/auth/L2AuthProvider'
 import VoidSaleModal from '@/components/admin/VoidSaleModal'
 import ShippingDetailsModal from '@/components/admin/ShippingDetailsModal'
 import DeliveryEditModal from '@/components/admin/DeliveryEditModal'
+import { DELIVERY_ENABLED } from '@/lib/feature-flags'
 
 type SaleStatus = Database['public']['Enums']['sale_status']
 type DeliveryMethod = Database['public']['Enums']['delivery_method']
@@ -109,12 +110,18 @@ export default function SaleDetailClient({
 	const deliveryMethod = sale.delivery_method
 
 	const availableStatuses = STATUS_OPTIONS.filter((opt) => {
+		// Cuando el flujo de entrega está deshabilitado, mostramos todos los
+		// status sin la lógica que dependía de delivery_method.
+		if (!DELIVERY_ENABLED) return true
 		if (deliveryMethod === 'pickup') return opt.value !== 'enviado'
 		return opt.value !== 'listo_para_recoger'
 	})
 
 	const handleStatusChange = async (newStatus: SaleStatus) => {
-		if (newStatus === 'enviado') {
+		// Cuando el flujo de entrega está deshabilitado, no abrimos el modal
+		// de datos de envío: el status "enviado" se aplica sin requerir
+		// tracking ni motorizado.
+		if (newStatus === 'enviado' && DELIVERY_ENABLED) {
 			if (!(await requireL2())) return
 			setShippingModalOpen(true)
 			return
@@ -172,7 +179,7 @@ export default function SaleDetailClient({
 								Guardando…
 							</span>
 						) : null}
-						{canEditDelivery && (
+						{DELIVERY_ENABLED && canEditDelivery && (
 							<button
 								type="button"
 								onClick={() => setDeliveryEditOpen(true)}
@@ -282,54 +289,56 @@ export default function SaleDetailClient({
 			{/* ── RIGHT: Delivery + Financial summary ──────────────── */}
 			<div className="space-y-5">
 				{/* Delivery info */}
-				<div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">
-					<h3 className="mb-4 text-sm font-bold text-[#111827]">Entrega</h3>
-					{sale.delivery_method ? (
-						<dl className="space-y-2.5">
-							<div className="flex items-center justify-between gap-2">
-								<dt className="text-xs text-slate-500">Método</dt>
-								<dd className="inline-flex items-center gap-1 rounded-lg bg-[#0047AB]/10 px-2.5 py-1 text-xs font-semibold text-[#0047AB]">
-									{deliveryMethod === 'nacional' ? <Truck className="h-3 w-3" /> : deliveryMethod === 'delivery' ? <Truck className="h-3 w-3" /> : <PackageCheck className="h-3 w-3" />}
-									{DELIVERY_LABELS[sale.delivery_method]}
-								</dd>
-							</div>
-							{sale.delivery_method === 'nacional' && sale.national_carrier && (
+				{DELIVERY_ENABLED && (
+					<div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">
+						<h3 className="mb-4 text-sm font-bold text-[#111827]">Entrega</h3>
+						{sale.delivery_method ? (
+							<dl className="space-y-2.5">
 								<div className="flex items-center justify-between gap-2">
-									<dt className="text-xs text-slate-500">Empresa</dt>
-									<dd className="text-right text-xs font-semibold text-slate-700">{sale.national_carrier}</dd>
-								</div>
-							)}
-							{sale.delivery_method === 'nacional' && sale.national_agency_address && (
-								<div className="flex items-start justify-between gap-2">
-									<dt className="text-xs text-slate-500">Agencia</dt>
-									<dd className="max-w-[60%] text-right text-xs font-semibold text-slate-700">{sale.national_agency_address}</dd>
-								</div>
-							)}
-							{sale.tracking_number && (
-								<div className="flex items-center justify-between gap-2">
-									<dt className="text-xs text-slate-500">Tracking</dt>
-									<dd className="font-mono text-right text-xs font-semibold text-slate-700">{sale.tracking_number}</dd>
-								</div>
-							)}
-							{(sale.motorizado_first_name || sale.motorizado_last_name) && (
-								<div className="flex items-center justify-between gap-2">
-									<dt className="text-xs text-slate-500">Motorizado</dt>
-									<dd className="text-right text-xs font-semibold text-slate-700">
-										{sale.motorizado_first_name} {sale.motorizado_last_name}
+									<dt className="text-xs text-slate-500">Método</dt>
+									<dd className="inline-flex items-center gap-1 rounded-lg bg-[#0047AB]/10 px-2.5 py-1 text-xs font-semibold text-[#0047AB]">
+										{deliveryMethod === 'nacional' ? <Truck className="h-3 w-3" /> : deliveryMethod === 'delivery' ? <Truck className="h-3 w-3" /> : <PackageCheck className="h-3 w-3" />}
+										{DELIVERY_LABELS[sale.delivery_method]}
 									</dd>
 								</div>
-							)}
-							{sale.pickup_ready_at && (
-								<div className="flex items-center justify-between gap-2">
-									<dt className="text-xs text-slate-500">Listo desde</dt>
-									<dd className="text-right text-xs font-semibold text-slate-700">{formatDate(sale.pickup_ready_at)}</dd>
-								</div>
-							)}
-						</dl>
-					) : (
-						<p className="text-xs text-slate-400">No se definió un método de entrega.</p>
-					)}
-				</div>
+								{sale.delivery_method === 'nacional' && sale.national_carrier && (
+									<div className="flex items-center justify-between gap-2">
+										<dt className="text-xs text-slate-500">Empresa</dt>
+										<dd className="text-right text-xs font-semibold text-slate-700">{sale.national_carrier}</dd>
+									</div>
+								)}
+								{sale.delivery_method === 'nacional' && sale.national_agency_address && (
+									<div className="flex items-start justify-between gap-2">
+										<dt className="text-xs text-slate-500">Agencia</dt>
+										<dd className="max-w-[60%] text-right text-xs font-semibold text-slate-700">{sale.national_agency_address}</dd>
+									</div>
+								)}
+								{sale.tracking_number && (
+									<div className="flex items-center justify-between gap-2">
+										<dt className="text-xs text-slate-500">Tracking</dt>
+										<dd className="font-mono text-right text-xs font-semibold text-slate-700">{sale.tracking_number}</dd>
+									</div>
+								)}
+								{(sale.motorizado_first_name || sale.motorizado_last_name) && (
+									<div className="flex items-center justify-between gap-2">
+										<dt className="text-xs text-slate-500">Motorizado</dt>
+										<dd className="text-right text-xs font-semibold text-slate-700">
+											{sale.motorizado_first_name} {sale.motorizado_last_name}
+										</dd>
+									</div>
+								)}
+								{sale.pickup_ready_at && (
+									<div className="flex items-center justify-between gap-2">
+										<dt className="text-xs text-slate-500">Listo desde</dt>
+										<dd className="text-right text-xs font-semibold text-slate-700">{formatDate(sale.pickup_ready_at)}</dd>
+									</div>
+								)}
+							</dl>
+						) : (
+							<p className="text-xs text-slate-400">No se definió un método de entrega.</p>
+						)}
+					</div>
+				)}
 
 				<div className="stx-hover-lift rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-[0_8px_24px_rgba(17,24,39,0.04)]">
 					<h3 className="mb-5 text-sm font-bold text-[#111827]">Resumen Financiero</h3>
@@ -391,7 +400,7 @@ export default function SaleDetailClient({
 				itemCount={sale.sale_item.length}
 			/>
 
-			{deliveryMethod === 'nacional' || deliveryMethod === 'delivery' ? (
+			{DELIVERY_ENABLED && (deliveryMethod === 'nacional' || deliveryMethod === 'delivery') ? (
 				<ShippingDetailsModal
 					isOpen={shippingModalOpen}
 					onClose={() => setShippingModalOpen(false)}
@@ -400,15 +409,17 @@ export default function SaleDetailClient({
 				/>
 			) : null}
 
-			<DeliveryEditModal
-				isOpen={deliveryEditOpen}
-				onClose={() => setDeliveryEditOpen(false)}
-				saleId={sale.id}
-				currentMethod={sale.delivery_method}
-				currentCarrier={sale.national_carrier}
-				currentAgency={sale.national_agency_address}
-				nationalShippingCompanies={nationalShippingCompanies}
-			/>
+			{DELIVERY_ENABLED && (
+				<DeliveryEditModal
+					isOpen={deliveryEditOpen}
+					onClose={() => setDeliveryEditOpen(false)}
+					saleId={sale.id}
+					currentMethod={sale.delivery_method}
+					currentCarrier={sale.national_carrier}
+					currentAgency={sale.national_agency_address}
+					nationalShippingCompanies={nationalShippingCompanies}
+				/>
+			)}
 		</div>
 	)
 }
