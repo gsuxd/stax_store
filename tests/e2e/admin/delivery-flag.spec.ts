@@ -124,4 +124,65 @@ test.describe('DELIVERY_ENABLED = false — UI oculta', () => {
     const options = await filter.locator('option').allTextContents()
     expect(options).not.toContain('Listo para recoger')
   })
+
+  test('storefront: /profile no muestra método de entrega ni carrier', async ({ customerPage }) => {
+    await customerPage.goto('/profile')
+    await expect(customerPage.getByRole('heading', { name: /Mi cuenta|Perfil/i }).first()).toBeVisible({
+      timeout: 15_000,
+    })
+
+    // El campo "Dirección de envío" del customer_profile es independiente
+    // del feature de método de entrega y debe seguir visible.
+    await expect(customerPage.getByText('Dirección').first()).toBeVisible()
+
+    // Pero ningún elemento del feature de método de entrega debe aparecer.
+    await expect(customerPage.getByText(/Método de Entrega/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Listo para recoger/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Empresa de envío/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Dirección de la agencia/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Motorizado/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Tracking/i)).toHaveCount(0)
+  })
+
+  test('storefront: /profile/edit no muestra método de entrega', async ({ customerPage }) => {
+    await customerPage.goto('/profile/edit')
+    await expect(customerPage.getByRole('heading', { name: /Editar perfil|Mi cuenta/i }).first()).toBeVisible({
+      timeout: 15_000,
+    })
+
+    await expect(customerPage.locator('textarea[name="shipping_address"]')).toBeVisible()
+
+    await expect(customerPage.getByText(/Método de Entrega/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Listo para recoger/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Empresa de envío/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Dirección de la agencia/i)).toHaveCount(0)
+  })
+
+  test('storefront: /cart no muestra método de entrega en el checkout', async ({ customerPage }) => {
+    await customerPage.goto('/cart')
+    // El carrito puede estar vacío; basta con que la página cargue.
+    await customerPage.waitForLoadState('networkidle')
+
+    await expect(customerPage.getByText(/Método de Entrega/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Listo para recoger/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Envío nacional/i)).toHaveCount(0)
+    await expect(customerPage.locator('select[name="delivery_method"]')).toHaveCount(0)
+  })
+
+  test('storefront: /product/[slug] no muestra método de entrega', async ({ customerPage }) => {
+    await customerPage.goto('/')
+    await expect(customerPage.getByRole('heading', { name: /Lo más vendido/i }).first()).toBeVisible({
+      timeout: 15_000,
+    })
+
+    // Abre el primer producto desde el home.
+    const firstProduct = customerPage.locator('article a').first()
+    await firstProduct.click()
+    await customerPage.waitForURL(/\/product\//, { timeout: 15_000 })
+
+    await expect(customerPage.getByText(/Método de Entrega/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Listo para recoger/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Empresa de envío/i)).toHaveCount(0)
+    await expect(customerPage.getByText(/Dirección de la agencia/i)).toHaveCount(0)
+  })
 })
