@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import BrandModal from '@/components/admin/BrandModal'
+import DeleteBrandModal from '@/components/admin/DeleteBrandModal'
 import { buildPageWindow } from '@/lib/pagination'
+import type { SingleSelectOption } from '@/components/ui/SingleSelectSearch'
 import type { Database } from '@/types/database.types'
 
 type BrandRow = Database['public']['Tables']['brand']['Row']
@@ -12,9 +14,10 @@ type BrandWithCount = BrandRow & { product?: [{ count: number }] | { count: numb
 type BrandTableClientProps = {
 	brands: BrandWithCount[]
 	pagination?: { page: number; perPage: number; total?: number }
+	reassignOptions?: SingleSelectOption[]
 }
 
-export default function BrandTableClient({ brands, pagination }: BrandTableClientProps) {
+export default function BrandTableClient({ brands, pagination, reassignOptions = [] }: BrandTableClientProps) {
 	const pathname = usePathname()
 	const searchParams = useSearchParams()
 
@@ -26,6 +29,7 @@ export default function BrandTableClient({ brands, pagination }: BrandTableClien
 	}
 	const [isBrandModalOpen, setIsBrandModalOpen] = useState(false)
   const [editingBrand, setEditingBrand] = useState<Pick<BrandRow, 'id' | 'name' | 'slug' | 'primary_color' | 'logo_url' | 'is_active' | 'show_in_storefront'> | null>(null)
+	const [deletingBrand, setDeletingBrand] = useState<{ id: string; name: string; productCount: number } | null>(null)
 
 	const openCreateModal = () => {
 		setEditingBrand(null)
@@ -48,6 +52,18 @@ export default function BrandTableClient({ brands, pagination }: BrandTableClien
 	const closeBrandModal = () => {
 		setIsBrandModalOpen(false)
 		setEditingBrand(null)
+	}
+
+	const openDeleteModal = (brand: BrandWithCount) => {
+		setDeletingBrand({
+			id: brand.id,
+			name: brand.name,
+			productCount: getProductCount(brand),
+		})
+	}
+
+	const closeDeleteModal = () => {
+		setDeletingBrand(null)
 	}
 
 	const getProductCount = (brand: BrandWithCount) => {
@@ -150,8 +166,8 @@ export default function BrandTableClient({ brands, pagination }: BrandTableClien
 													</button>
 													<button
 														type="button"
-														onClick={() => alert(`Funcionalidad de eliminar pendiente para la marca ${brand.name}`)}
-														className="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition duration-200 hover:border-slate-300 hover:bg-slate-50"
+														onClick={() => openDeleteModal(brand)}
+														className="inline-flex h-8 items-center justify-center rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 transition duration-200 hover:border-red-300 hover:bg-red-50"
 													>
 														Eliminar
 													</button>
@@ -193,6 +209,14 @@ export default function BrandTableClient({ brands, pagination }: BrandTableClien
 				onClose={closeBrandModal}
 				onSuccess={() => closeBrandModal()}
 				initialData={editingBrand}
+			/>
+
+			<DeleteBrandModal
+				isOpen={Boolean(deletingBrand)}
+				onClose={closeDeleteModal}
+				onSuccess={() => closeDeleteModal()}
+				brand={deletingBrand}
+				reassignOptions={reassignOptions}
 			/>
 		</section>
 	)

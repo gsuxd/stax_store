@@ -47,6 +47,29 @@ export const categoryInputSchema = z.object({
   navbar_index: z.coerce.number().int().default(0),
 })
 
+export const deleteBrandSchema = z
+  .object({
+    brandId: z.uuid(),
+    mode: z.enum(['delete_products', 'reassign']),
+    reassignToBrandId: z.uuid().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.mode === 'reassign' && !data.reassignToBrandId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reassignToBrandId'],
+        message: 'Selecciona la marca destino para reasignar los productos.',
+      })
+    }
+    if (data.mode === 'reassign' && data.reassignToBrandId === data.brandId) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['reassignToBrandId'],
+        message: 'La marca destino no puede ser la misma que se va a eliminar.',
+      })
+    }
+  })
+
 export const saleItemSchema = z.object({
   product_id: z.uuid(),
   variant_id: z.uuid(),

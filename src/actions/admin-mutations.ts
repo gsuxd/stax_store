@@ -12,6 +12,7 @@ import {
   productInputSchema,
   brandInputSchema,
   categoryInputSchema,
+  deleteBrandSchema,
   saleInputSchema,
   saleDeliverySchema,
 } from './schema/admin-mutations.schema'
@@ -569,6 +570,103 @@ export async function upsertBrand(input: z.infer<typeof brandInputSchema>) {
   logger.info('upsertBrand', 'Marca creada', { brandId: createdBrand!.id, slug: parsed.slug })
   revalidateCatalogViews()
   return createdBrand
+}
+
+/**
+ * Elimina una marca y resuelve los productos asociados según `mode`:
+ *   - 'delete_products': borra los productos y sus filas hijas (image, variant, category)
+ *   - 'reassign': mueve los productos a `reassignToBrandId`
+ * En cualquier caso, la marca se elimina al final. Reasignar antes de borrar es
+ * seguro: si FK de product.brand_id → brand.id fuera restrictiva, el reorder
+ * previo evita la violación.
+ */
+export async function deleteBrand(input: z.infer<typeof deleteBrandSchema>) {
+  await requireL2AuthServer()
+  const parseResult = deleteBrandSchema.safeParse(input)
+  if (!parseResult.success) {
+    logger.warn('deleteBrand', 'Input inválido', { issues: parseResult.error.issues })
+    throw new Error(parseResult.error.issues[0]?.message ?? 'Datos de eliminación inválidos.')
+  }
+  const parsed = parseResult.data
+  const service = createServiceClient()
+
+  const { data: products, error: productsError } = await service
+    .from('product')
+    .select('id')
+    .eq('brand_id', parsed.brandId)
+
+  if (productsError) {
+    throwLogged('deleteBrand', 'No se pudieron listar los productos de la marca', productsError, {
+      brandId: parsed.brandId,
+    })
+  }
+  const productIds = (products ?? []).map((p) => p.id)
+
+  if (parsed.mode === 'delete_products' && productIds.length > 0) {
+    const cleanups = [
+      service
+        .from('product_image')
+        .delete()
+        .in('product_id', productIds)
+        .then((r) => ({ table: 'product_image', error: r.error as unknown })),
+      service
+        .from('product_variant')
+        .delete()
+        .in('product_id', productIds)
+        .then((r) => ({ table: 'product_variant', error: r.error as unknown })),
+      service
+        .from('product_category')
+        .delete()
+        .in('product_id', productIds)
+        .then((r) => ({ table: 'product_category', error: r.error as unknown })),
+    ]
+    const results = await Promise.all(cleanups)
+    for (const result of results) {
+      if (result.error) {
+        throwLogged(
+          'deleteBrand',
+          `No se pudieron limpiar las relaciones ${result.table}`,
+          result.error,
+          { brandId: parsed.brandId, productCount: productIds.length },
+        )
+      }
+    }
+
+    const { error: productsDeleteError } = await service.from('product').delete().in('id', productIds)
+    if (productsDeleteError) {
+      throwLogged('deleteBrand', 'No se pudieron eliminar los productos', productsDeleteError, {
+        brandId: parsed.brandId,
+        productCount: productIds.length,
+      })
+    }
+  } else if (parsed.mode === 'reassign') {
+    const { error: reassignError } = await service
+      .from('product')
+      .update({ brand_id: parsed.reassignToBrandId })
+      .eq('brand_id', parsed.brandId)
+
+    if (reassignError) {
+      throwLogged('deleteBrand', 'No se pudieron reasignar los productos', reassignError, {
+        brandId: parsed.brandId,
+        reassignTo: parsed.reassignToBrandId,
+      })
+    }
+  }
+
+  const { error: brandDeleteError } = await service.from('brand').delete().eq('id', parsed.brandId)
+  if (brandDeleteError) {
+    throwLogged('deleteBrand', 'No se pudo eliminar la marca', brandDeleteError, {
+      brandId: parsed.brandId,
+    })
+  }
+
+  logger.info('deleteBrand', 'Marca eliminada', {
+    brandId: parsed.brandId,
+    mode: parsed.mode,
+    reassignTo: parsed.reassignToBrandId,
+    productCount: productIds.length,
+  })
+  revalidateCatalogViews()
 }
 
 export async function upsertCategory(input: z.infer<typeof categoryInputSchema>) {

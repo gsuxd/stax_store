@@ -22,6 +22,14 @@ export default async function AdminBrandsPage({ searchParams }: { searchParams: 
 		.order('name', { ascending: true })
 		.range(start, end)
 
+	// Lista plana de marcas para el selector "Reasignar a otra marca" del
+	// DeleteBrandModal. Carga fuera de la paginación para ofrecer cualquier
+	// marca, no solo las de la página actual.
+	const { data: reassignData, error: reassignError } = await supabase
+		.from('brand')
+		.select('id, name')
+		.order('name', { ascending: true })
+
 	if (error) {
 		logger.error('AdminBrandsPage', 'Error al cargar marcas', { error: error.message })
 		return (
@@ -40,6 +48,16 @@ export default async function AdminBrandsPage({ searchParams }: { searchParams: 
 	}
 
 	const brands = (data as unknown as BrandWithCount[]) ?? []
+	const reassignOptions =
+		reassignError || !reassignData
+			? []
+			: reassignData.map((b) => ({ id: b.id, name: b.name }))
 
-	return <BrandTableClient brands={brands} pagination={{ page: pageNum, perPage: perPageNum, total: count ?? 0 }} />
+	return (
+		<BrandTableClient
+			brands={brands}
+			pagination={{ page: pageNum, perPage: perPageNum, total: count ?? 0 }}
+			reassignOptions={reassignOptions}
+		/>
+	)
 }
