@@ -1,6 +1,7 @@
 'use client'
 
 import { ReactNode, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 type ModalProps = {
 	isOpen: boolean
@@ -30,11 +31,11 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
 		}
 	}, [isOpen, onClose])
 
-	if (!isOpen) {
+	if (!isOpen || typeof document === 'undefined') {
 		return null
 	}
 
-	return (
+	return createPortal(
 		<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
 			<button type="button" aria-label="Cerrar modal" className="absolute inset-0 cursor-default" onClick={onClose} />
 
@@ -71,6 +72,7 @@ export default function Modal({ isOpen, onClose, title, children }: ModalProps) 
 					}
 				}
 			`}</style>
-		</div>
+		</div>,
+		document.body,
 	)
 }

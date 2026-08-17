@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { Eye, Search, X } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/lib/utils/formatters'
@@ -160,117 +161,120 @@ export default function OrdersClient({ sales }: { sales: Sale[] }) {
       )}
 
       {/* Detail Modal */}
-      {selectedSale && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 backdrop-blur-sm sm:items-center sm:p-4">
-          <button type="button" aria-label="Cerrar" className="absolute inset-0 cursor-default" onClick={() => setSelectedSale(null)} />
-          <div className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[min(42rem,calc(100vw-1.5rem))] animate-[modal-enter_160ms_ease-out] flex-col overflow-hidden rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_24px_80px_rgba(17,24,39,0.22)] sm:max-h-[calc(100dvh-2rem)] sm:max-w-2xl">
-            <div className="flex-none flex items-start justify-between gap-4 border-b border-[#e5e7eb] px-5 py-4 sm:px-8 sm:py-5">
-              <div>
-                <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black text-[#111827]">
-                  Pedido {shortId(selectedSale.id)}
-                </h2>
-                <p className="mt-1 text-xs text-[#8A8A8A]">{selectedSale.created_at ? formatDate(selectedSale.created_at) : '—'}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedSale(null)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D3D3D3] bg-white text-[#4A4A4A] transition hover:border-[#0047AB] hover:text-[#0047AB]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      {selectedSale && typeof document !== 'undefined'
+        ? createPortal(
+            <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+              <button type="button" aria-label="Cerrar" className="absolute inset-0 cursor-default" onClick={() => setSelectedSale(null)} />
+              <div className="relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[min(42rem,calc(100vw-1.5rem))] animate-[modal-enter_160ms_ease-out] flex-col overflow-hidden rounded-3xl border border-[#e5e7eb] bg-white shadow-[0_24px_80px_rgba(17,24,39,0.22)] sm:max-h-[calc(100dvh-2rem)] sm:max-w-2xl">
+                <div className="flex-none flex items-start justify-between gap-4 border-b border-[#e5e7eb] px-5 py-4 sm:px-8 sm:py-5">
+                  <div>
+                    <h2 style={{ fontFamily: 'var(--font-display)' }} className="text-xl font-black text-[#111827]">
+                      Pedido {shortId(selectedSale.id)}
+                    </h2>
+                    <p className="mt-1 text-xs text-[#8A8A8A]">{selectedSale.created_at ? formatDate(selectedSale.created_at) : '—'}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSale(null)}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#D3D3D3] bg-white text-[#4A4A4A] transition hover:border-[#0047AB] hover:text-[#0047AB]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6 space-y-5">
-              {/* Status */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-[#8A8A8A]">Estado:</span>
-                <StatusBadge status={selectedSale.status} type="sale" />
-              </div>
+                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-8 sm:py-6 space-y-5">
+                  {/* Status */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-[#8A8A8A]">Estado:</span>
+                    <StatusBadge status={selectedSale.status} type="sale" />
+                  </div>
 
-              {/* Items */}
-              <div>
-                <h3 className="mb-3 text-sm font-bold text-[#111827]">Productos</h3>
-                <div className="divide-y divide-[#f1f5f9] rounded-xl border border-[#f1f5f9]">
-                  {selectedSale.sale_item?.map((item) => {
-                    const attrStr = parseAttributes(item.product_variant?.attributes ?? null)
-                    const lineTotal = item.unit_price_usd * item.quantity
-                    return (
-                      <div key={item.id} className="flex items-center gap-3 px-4 py-3">
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#F4F4F4]">
-                          {item.product?.image_url ? (
-                            <Image src={item.product.image_url} alt={item.product.name} fill sizes="48px" className="object-cover" />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[#9CA3AF]">📦</div>
-                          )}
+                  {/* Items */}
+                  <div>
+                    <h3 className="mb-3 text-sm font-bold text-[#111827]">Productos</h3>
+                    <div className="divide-y divide-[#f1f5f9] rounded-xl border border-[#f1f5f9]">
+                      {selectedSale.sale_item?.map((item) => {
+                        const attrStr = parseAttributes(item.product_variant?.attributes ?? null)
+                        const lineTotal = item.unit_price_usd * item.quantity
+                        return (
+                          <div key={item.id} className="flex items-center gap-3 px-4 py-3">
+                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#F4F4F4]">
+                              {item.product?.image_url ? (
+                                <Image src={item.product.image_url} alt={item.product.name} fill sizes="48px" className="object-cover" />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[#9CA3AF]">📦</div>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-[#111827]">{item.product?.name ?? 'Producto eliminado'}</p>
+                              {item.product_variant?.name && <p className="text-xs text-[#8A8A8A]">{item.product_variant.name}{attrStr ? ` · ${attrStr}` : ''}</p>}
+                            </div>
+                            <div className="text-right shrink-0">
+                              <p className="text-sm font-semibold text-[#111827]">{formatCurrency(lineTotal)}</p>
+                              <p className="text-xs text-[#8A8A8A]">{item.quantity} × {formatCurrency(item.unit_price_usd)}</p>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Totals */}
+                  <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-4">
+                    <dl className="space-y-2">
+                      <div className="flex justify-between">
+                        <dt className="text-xs text-[#8A8A8A]">Subtotal</dt>
+                        <dd className="text-sm font-semibold">{formatCurrency(selectedSale.subtotal_usd)}</dd>
+                      </div>
+                      {(selectedSale.custom_discount_usd ?? 0) > 0 && (
+                        <div className="flex justify-between">
+                          <dt className="text-xs text-[#8A8A8A]">Descuento</dt>
+                          <dd className="text-sm font-semibold text-emerald-600">− {formatCurrency(selectedSale.custom_discount_usd ?? 0)}</dd>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-[#111827]">{item.product?.name ?? 'Producto eliminado'}</p>
-                          {item.product_variant?.name && <p className="text-xs text-[#8A8A8A]">{item.product_variant.name}{attrStr ? ` · ${attrStr}` : ''}</p>}
+                      )}
+                      {(selectedSale.promotion_discount_usd ?? 0) > 0 && (
+                        <div className="flex justify-between">
+                          <dt className="text-xs text-[#8A8A8A]">Promoción</dt>
+                          <dd className="text-sm font-semibold text-emerald-600">− {formatCurrency(selectedSale.promotion_discount_usd ?? 0)}</dd>
                         </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-sm font-semibold text-[#111827]">{formatCurrency(lineTotal)}</p>
-                          <p className="text-xs text-[#8A8A8A]">{item.quantity} × {formatCurrency(item.unit_price_usd)}</p>
+                      )}
+                      <div className="border-t border-dashed border-[#e5e7eb] pt-2">
+                        <div className="flex justify-between">
+                          <dt className="text-sm font-bold text-[#111827]">Total</dt>
+                          <dd className="text-lg font-black text-[#111827]">{formatCurrency(selectedSale.final_total_usd)}</dd>
                         </div>
                       </div>
-                    )
-                  })}
+                    </dl>
+                  </div>
+
+                  {/* Payment */}
+                  <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-4">
+                    <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#8A8A8A]">Detalles de pago</h4>
+                    <dl className="space-y-1.5">
+                      <div className="flex justify-between">
+                        <dt className="text-xs text-[#8A8A8A]">Moneda</dt>
+                        <dd className="text-xs font-semibold">{selectedSale.currency_paid ?? '—'}</dd>
+                      </div>
+                      {selectedSale.exchange_rate_snapshot != null && (
+                        <div className="flex justify-between">
+                          <dt className="text-xs text-[#8A8A8A]">Tasa</dt>
+                          <dd className="text-xs font-semibold">Bs. {selectedSale.exchange_rate_snapshot.toFixed(2)}</dd>
+                        </div>
+                      )}
+                      {selectedSale.payment_reference && (
+                        <div className="flex justify-between">
+                          <dt className="text-xs text-[#8A8A8A]">Referencia</dt>
+                          <dd className="text-xs font-semibold">{selectedSale.payment_reference}</dd>
+                        </div>
+                      )}
+                    </dl>
+                  </div>
                 </div>
               </div>
-
-              {/* Totals */}
-              <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-4">
-                <dl className="space-y-2">
-                  <div className="flex justify-between">
-                    <dt className="text-xs text-[#8A8A8A]">Subtotal</dt>
-                    <dd className="text-sm font-semibold">{formatCurrency(selectedSale.subtotal_usd)}</dd>
-                  </div>
-                  {(selectedSale.custom_discount_usd ?? 0) > 0 && (
-                    <div className="flex justify-between">
-                      <dt className="text-xs text-[#8A8A8A]">Descuento</dt>
-                      <dd className="text-sm font-semibold text-emerald-600">− {formatCurrency(selectedSale.custom_discount_usd ?? 0)}</dd>
-                    </div>
-                  )}
-                  {(selectedSale.promotion_discount_usd ?? 0) > 0 && (
-                    <div className="flex justify-between">
-                      <dt className="text-xs text-[#8A8A8A]">Promoción</dt>
-                      <dd className="text-sm font-semibold text-emerald-600">− {formatCurrency(selectedSale.promotion_discount_usd ?? 0)}</dd>
-                    </div>
-                  )}
-                  <div className="border-t border-dashed border-[#e5e7eb] pt-2">
-                    <div className="flex justify-between">
-                      <dt className="text-sm font-bold text-[#111827]">Total</dt>
-                      <dd className="text-lg font-black text-[#111827]">{formatCurrency(selectedSale.final_total_usd)}</dd>
-                    </div>
-                  </div>
-                </dl>
-              </div>
-
-              {/* Payment */}
-              <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-4">
-                <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-[#8A8A8A]">Detalles de pago</h4>
-                <dl className="space-y-1.5">
-                  <div className="flex justify-between">
-                    <dt className="text-xs text-[#8A8A8A]">Moneda</dt>
-                    <dd className="text-xs font-semibold">{selectedSale.currency_paid ?? '—'}</dd>
-                  </div>
-                  {selectedSale.exchange_rate_snapshot != null && (
-                    <div className="flex justify-between">
-                      <dt className="text-xs text-[#8A8A8A]">Tasa</dt>
-                      <dd className="text-xs font-semibold">Bs. {selectedSale.exchange_rate_snapshot.toFixed(2)}</dd>
-                    </div>
-                  )}
-                  {selectedSale.payment_reference && (
-                    <div className="flex justify-between">
-                      <dt className="text-xs text-[#8A8A8A]">Referencia</dt>
-                      <dd className="text-xs font-semibold">{selectedSale.payment_reference}</dd>
-                    </div>
-                  )}
-                </dl>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </div>,
+            document.body,
+          )
+        : null}
 
       <style jsx global>{`
         @keyframes modal-enter {

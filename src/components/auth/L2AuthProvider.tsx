@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useState, ReactNode, useCallback, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser'
 import { KeyRound, Loader2, X } from 'lucide-react'
 import { checkL2AuthStatusAction, generateL2AuthenticationOptionsAction, verifyL2AuthenticationResponseAction } from '@/actions/l2-auth'
@@ -117,46 +118,49 @@ export function L2AuthProvider({ children }: { children: ReactNode }) {
 		<L2AuthContext.Provider value={{ requireL2 }}>
 			{children}
 
-			{isOpen && (
-				<div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#111827]/40 p-4 backdrop-blur-sm">
-					<div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
-						<div className="flex items-center justify-between border-b border-[#e5e7eb] px-6 py-4">
-							<div className="flex items-center gap-2 text-(--primary)">
-								<KeyRound className="h-5 w-5" />
-								<h3 className="font-bold text-[#111827]">Verificación requerida</h3>
-							</div>
-							<button
-								onClick={handleCancel}
-								className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-							>
-								<X className="h-5 w-5" />
-							</button>
-						</div>
-
-						<div className="px-6 py-6">
-							<p className="text-sm text-[#4b5563]">
-								Estás intentando realizar una acción sensible. Por tu seguridad, verifica tu identidad usando tu passkey para continuar.
-							</p>
-
-							{error && (
-								<div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
-									{error}
+			{isOpen && typeof document !== 'undefined'
+				? createPortal(
+						<div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#111827]/40 p-4 backdrop-blur-sm">
+							<div className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
+								<div className="flex items-center justify-between border-b border-[#e5e7eb] px-6 py-4">
+									<div className="flex items-center gap-2 text-(--primary)">
+										<KeyRound className="h-5 w-5" />
+										<h3 className="font-bold text-[#111827]">Verificación requerida</h3>
+									</div>
+									<button
+										onClick={handleCancel}
+										className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+									>
+										<X className="h-5 w-5" />
+									</button>
 								</div>
-							)}
 
-							<button
-								type="button"
-								onClick={() => void handleAuthenticate()}
-								disabled={isLoading}
-								className="mt-6 flex w-full h-12 items-center justify-center gap-2 rounded-2xl bg-(--primary) font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-70"
-							>
-								{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <KeyRound className="h-5 w-5" />}
-								{isLoading ? 'Verificando...' : 'Usar Passkey'}
-							</button>
-						</div>
-					</div>
-				</div>
-			)}
+								<div className="px-6 py-6">
+									<p className="text-sm text-[#4b5563]">
+										Estás intentando realizar una acción sensible. Por tu seguridad, verifica tu identidad usando tu passkey para continuar.
+									</p>
+
+									{error && (
+										<div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+											{error}
+										</div>
+									)}
+
+									<button
+										type="button"
+										onClick={() => void handleAuthenticate()}
+										disabled={isLoading}
+										className="mt-6 flex w-full h-12 items-center justify-center gap-2 rounded-2xl bg-(--primary) font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-70"
+									>
+										{isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <KeyRound className="h-5 w-5" />}
+										{isLoading ? 'Verificando...' : 'Usar Passkey'}
+									</button>
+								</div>
+							</div>
+						</div>,
+						document.body,
+					)
+				: null}
 		</L2AuthContext.Provider>
 	)
 }

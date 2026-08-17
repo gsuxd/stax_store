@@ -58,6 +58,12 @@ export default function useProductForm({ initialData, categories, brands, soldVa
   // 2.7: cuando el usuario navega entre productos (mismo hook reutilizado
   // por SPA nav), reset del form con los nuevos initialData. Antes esto
   // quedaba con datos stale y la submit enviaba el producto equivocado.
+  //
+  // Importante: SOLO se resetea cuando cambia el id del producto. Si las
+  // props `categories`/`brands` cambian (p.ej. después de un router.refresh
+  // post-save o al crear una marca/categoría inline), NO reseteamos — sólo
+  // actualizamos las opciones, conservando los edits del usuario.
+  const initialProductId = parsedInitialData?.id ?? null
   useEffect(() => {
     const nextDefaults = (initialData as ProductFormValues | undefined) ?? {
       name: "",
@@ -82,11 +88,19 @@ export default function useProductForm({ initialData, categories, brands, soldVa
     setExistingImages(
       (initialData as any)?.images || (initialData as any)?.image_url ? [(initialData as any).image_url] : [],
     )
-    setCategoryOptions(categories)
-    setBrandOptions(brands)
     setNewFiles([])
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialData, categories, brands, reset])
+  }, [initialProductId, reset])
+
+  // Sincroniza opciones (categorías / marcas) cuando el padre las refresca
+  // sin tocar el form para no perder los cambios en curso.
+  useEffect(() => {
+    setCategoryOptions(categories)
+  }, [categories])
+
+  useEffect(() => {
+    setBrandOptions(brands)
+  }, [brands])
 
   const { fields, append, remove, replace: replaceVariants } = useFieldArray<ProductFormValues, 'variants', 'rhfId'>({ control, name: 'variants', keyName: 'rhfId' });
 
