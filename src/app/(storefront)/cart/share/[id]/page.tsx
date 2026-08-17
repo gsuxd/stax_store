@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import supabaseLoader from '@/lib/supabase/image-loader'
 import { ShoppingCart, MessageCircle, ShoppingBag } from 'lucide-react'
 import ShareCartClient from '@/components/storefront/ShareCartClient'
 import type { SavedCartItem } from '@/actions/cart'
@@ -131,7 +130,6 @@ export default async function ShareCartPage({
                   src={item.image_url}
                   alt={item.name}
                   fill
-                  loader={supabaseLoader}
                   sizes="80px"
                   className="object-cover"
                 />

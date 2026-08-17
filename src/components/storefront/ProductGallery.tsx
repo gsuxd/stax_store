@@ -4,7 +4,6 @@ import { useEffect, useState, useRef, MouseEvent } from 'react'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
 import { RiFacebookLine, RiInstagramLine, RiWhatsappLine, RiExternalLinkLine, RiCheckLine } from 'react-icons/ri'
-import supabaseLoader from '@/lib/supabase/image-loader'
 
 interface ProductGalleryProps {
   images: { id: string; image_url: string }[]
@@ -118,7 +117,6 @@ export default function ProductGallery({ images, discountBadge, shareTitle }: Pr
             fill
             className="object-contain p-8"
             priority
-            loader={supabaseLoader}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 45vw"
           />
         </div>
@@ -167,7 +165,6 @@ export default function ProductGallery({ images, discountBadge, shareTitle }: Pr
               src={img.image_url}
               alt={`Thumbnail ${idx + 1}`}
               fill
-              loader={supabaseLoader}
               sizes="80px"
               className="object-contain p-2"
             />

@@ -19,7 +19,6 @@ import useNavbarLogic from '@/hooks/useNavbarLogic'
 import { useCurrencyStore } from '@/store/currencyStore'
 import { useNavbarStore } from '@/store/navbarStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
-import supabaseLoader from '@/lib/supabase/image-loader'
 
 type NavbarCategory = {
   id: string
@@ -259,7 +258,6 @@ export default function Navbar({ categories }: NavbarProps) {
                               src={item.image_url}
                               alt={item.name}
                               fill
-                              loader={supabaseLoader}
                               sizes="40px"
                               className="object-cover"
                             />

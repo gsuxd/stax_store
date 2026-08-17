@@ -6,7 +6,6 @@ import { Heart, ShoppingBag, Star } from 'lucide-react'
 import AddToCartAction from './AddToCartModal'
 import { useFavoritesStore } from '@/store/favoritesStore'
 import { Database } from '@/types/database.types'
-import supabaseLoader from '@/lib/supabase/image-loader'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
 
 type Product = Database['public']['Tables']['product']['Row']
@@ -53,7 +52,6 @@ export default function ProductCard({ product, outOfStock = false }: ProductCard
               src={product.image_url as string}
               alt={product.name}
               fill
-              loader={supabaseLoader}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               className="object-cover transition duration-300 group-hover:scale-[1.04]"
             />

@@ -1,3 +1,4 @@
+'use client'
 
 /**
  * A custom image loader for Next.js that integrates with Supabase's image transformation capabilities.

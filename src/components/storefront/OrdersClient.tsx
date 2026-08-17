@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react'
 import Image from 'next/image'
 import { Eye, Search, X } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/lib/utils/formatters'
-import supabaseLoader from '@/lib/supabase/image-loader'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { DELIVERY_ENABLED } from '@/lib/feature-flags'
 
@@ -126,7 +125,7 @@ export default function OrdersClient({ sales }: { sales: Sale[] }) {
                   <div key={item.id} className="flex items-center gap-3">
                     <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-[#F4F4F4]">
                       {item.product?.image_url ? (
-                        <Image src={item.product.image_url} alt={item.product.name} fill loader={supabaseLoader} sizes="40px" className="object-cover" />
+                        <Image src={item.product.image_url} alt={item.product.name} fill sizes="40px" className="object-cover" />
                       ) : (
                         <div className="flex h-full w-full items-center justify-center text-[#9CA3AF] text-xs">📦</div>
                       )}
@@ -199,7 +198,7 @@ export default function OrdersClient({ sales }: { sales: Sale[] }) {
                       <div key={item.id} className="flex items-center gap-3 px-4 py-3">
                         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#F4F4F4]">
                           {item.product?.image_url ? (
-                            <Image src={item.product.image_url} alt={item.product.name} fill loader={supabaseLoader} sizes="48px" className="object-cover" />
+                            <Image src={item.product.image_url} alt={item.product.name} fill sizes="48px" className="object-cover" />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-[#9CA3AF]">📦</div>
                           )}

@@ -6,7 +6,6 @@ import Image from 'next/image'
 import { Minus, Plus, ShoppingBag, Trash2, Send, X, Loader2, Share2, AlertTriangle } from 'lucide-react'
 import { useCartStore } from '@/store/cartStore'
 import useCurrencyDisplay from '@/hooks/useCurrencyDisplay'
-import supabaseLoader from '@/lib/supabase/image-loader'
 import { saveCart, checkCartItemsStock } from '@/actions/cart'
 import ShareCartClient from '@/components/storefront/ShareCartClient'
 
@@ -235,7 +234,6 @@ export default function CartView({ whatsappNumber }: { whatsappNumber?: string |
                         src={item.image_url}
                         alt={item.name}
                         fill
-                        loader={supabaseLoader}
                         sizes="80px"
                         className="object-cover"
                       />
