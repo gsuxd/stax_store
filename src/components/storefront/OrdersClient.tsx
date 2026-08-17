@@ -6,6 +6,7 @@ import { Eye, Search, X } from 'lucide-react'
 import { formatCurrency, formatDate } from '@/lib/utils/formatters'
 import supabaseLoader from '@/lib/supabase/image-loader'
 import StatusBadge from '@/components/ui/StatusBadge'
+import { DELIVERY_ENABLED } from '@/lib/feature-flags'
 
 type SaleItem = {
   id: string
@@ -43,7 +44,9 @@ const STATUS_OPTIONS = [
   { value: 'pendiente', label: 'Pendiente' },
   { value: 'pagado', label: 'Pagado' },
   { value: 'enviado', label: 'Enviado' },
-  { value: 'listo_para_recoger', label: 'Listo para recoger' },
+  // 'listo_para_recoger' implica pickup (método de entrega); se oculta
+  // cuando DELIVERY_ENABLED es false.
+  ...(DELIVERY_ENABLED ? [{ value: 'listo_para_recoger' as const, label: 'Listo para recoger' }] : []),
   { value: 'completado', label: 'Completado' },
   { value: 'cancelado', label: 'Cancelado' },
 ]

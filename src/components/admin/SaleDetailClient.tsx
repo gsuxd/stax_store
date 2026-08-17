@@ -69,7 +69,9 @@ const STATUS_OPTIONS: { value: SaleStatus; label: string }[] = [
 	{ value: 'pendiente', label: 'Pendiente' },
 	{ value: 'pagado', label: 'Pagado' },
 	{ value: 'enviado', label: 'Enviado' },
-	{ value: 'listo_para_recoger', label: 'Listo para recoger' },
+	// 'listo_para_recoger' implica pickup (método de entrega); se oculta
+	// cuando DELIVERY_ENABLED es false.
+	...(DELIVERY_ENABLED ? [{ value: 'listo_para_recoger' as SaleStatus, label: 'Listo para recoger' }] : []),
 	{ value: 'completado', label: 'Completado' },
 	{ value: 'cancelado', label: 'Cancelado' },
 ]

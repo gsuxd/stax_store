@@ -17,7 +17,9 @@ const STATUS_OPTIONS: { value: SaleStatus | ''; label: string }[] = [
   { value: 'pendiente', label: 'Pendiente' },
   { value: 'pagado', label: 'Pagado' },
   { value: 'enviado', label: 'Enviado' },
-  { value: 'listo_para_recoger', label: 'Listo para recoger' },
+  // 'listo_para_recoger' implica pickup (método de entrega); se oculta
+  // cuando DELIVERY_ENABLED es false.
+  ...(DELIVERY_ENABLED ? [{ value: 'listo_para_recoger' as SaleStatus, label: 'Listo para recoger' }] : []),
   { value: 'completado', label: 'Completado' },
   { value: 'cancelado', label: 'Cancelado' },
 ]
@@ -302,15 +304,17 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
             <table className="w-full min-w-170 border-collapse text-sm">
               <thead>
                 <tr className="border-b border-[#f1f5f9] bg-[#f8fafc]">
-                  {[
+                  {([
                     "ID",
                     "Cliente",
                     "Total USD",
                     "Moneda",
-                    "Entrega",
+                    // La columna 'Entrega' solo aparece cuando el flujo de
+                    // entrega está habilitado.
+                    ...(DELIVERY_ENABLED ? ["Entrega"] : []),
                     "Estado",
                     "Acciones",
-                  ].map((col) => (
+                  ] as const).map((col) => (
                     <th
                       key={col}
                       className="px-6 py-4 text-left text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500"
@@ -352,15 +356,17 @@ export default function SalesHubClient({ sales, customers = [], pagination }: { 
                         {sale.currency_paid ?? "—"}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
-                      {DELIVERY_ENABLED && sale.delivery_method ? (
-                        <span className={`inline-flex rounded-lg border px-2.5 py-0.5 text-xs font-semibold ${DELIVERY_BADGE_COLORS[sale.delivery_method] ?? 'border-slate-200 bg-slate-50 text-slate-600'}`}>
-                          {DELIVERY_LABELS[sale.delivery_method] ?? sale.delivery_method}
-                        </span>
-                      ) : (
-                        <span className="text-xs italic text-slate-400">—</span>
-                      )}
-                    </td>
+                    {DELIVERY_ENABLED ? (
+                      <td className="px-6 py-4">
+                        {sale.delivery_method ? (
+                          <span className={`inline-flex rounded-lg border px-2.5 py-0.5 text-xs font-semibold ${DELIVERY_BADGE_COLORS[sale.delivery_method] ?? 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+                            {DELIVERY_LABELS[sale.delivery_method] ?? sale.delivery_method}
+                          </span>
+                        ) : (
+                          <span className="text-xs italic text-slate-400">—</span>
+                        )}
+                      </td>
+                    ) : null}
                     <td className="px-6 py-4">
                       <StatusBadge status={sale.status} type="sale" />
                     </td>
