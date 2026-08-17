@@ -44,7 +44,12 @@ const fetchDashboardData = async (): Promise<DashboardData> => {
         .from("sale")
         .select("id, created_at, final_total_usd, currency_paid, promotion_id, promotion_discount_usd, sale_item(quantity, unit_price_usd, product_variant(cost_usd), product(cost_usd))")
         .neq("status", "cancelado")
-        .order("created_at", { ascending: true }),
+        // 2.10: limitamos a los últimos 24 meses para que el dashboard no
+        // crezca indefinidamente. La agregación mensual posterior filtra
+        // solo lo que necesita (12 meses visibles).
+        .gte("created_at", new Date(Date.now() - 24 * 30 * 24 * 60 * 60 * 1000).toISOString())
+        .order("created_at", { ascending: true })
+        .limit(5000),
 
       supabase
         .from("product")

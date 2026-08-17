@@ -70,10 +70,13 @@ export async function searchProducts(input: SearchProductsInput): Promise<Search
     query = query.or(`name.ilike.%${escaped}%,sku.ilike.%${escaped}%`)
   }
 
-  // Filtrar solo productos con stock disponible
+  // Filtrar solo productos publicados con stock disponible.
+  // 2.11: el join con product!inner(is_published) impide que el filtro
+  // de stock filtre productos no publicados.
   const { data: variantsWithStock } = await supabase
     .from('product_variant')
-    .select('product_id')
+    .select('product_id, product:product!inner(is_published)')
+    .eq('product.is_published', true)
     .gt('stock', 0)
 
   const productIdsWithStock = [...new Set((variantsWithStock ?? []).map((v) => v.product_id).filter(Boolean) as string[])]

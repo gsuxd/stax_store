@@ -1,5 +1,4 @@
-import { test, expect } from '../fixtures/test'
-import { CUSTOMER_USER } from '../test-credentials'
+import { test } from '../fixtures/test'
 
 test.describe('Storefront — Cierre de sesión', () => {
   test('botón cerrar sesión funciona', async ({ customerPage }) => {

@@ -42,9 +42,50 @@ function formatLine(
 ): string {
   const ts = new Date().toISOString()
   const ctx = context ? ` [${context}]` : ''
+  // 2.12: redacción automática de campos conocidos de PII antes de
+  // serializar a disco/console. Reduce la huella de emails/teléfonos
+  // en logs/{date}.log.
+  const safeMeta = redactPii(meta)
   const tail =
-    meta && Object.keys(meta).length > 0 ? ` ${JSON.stringify(meta)}` : ''
+    safeMeta && Object.keys(safeMeta).length > 0 ? ` ${JSON.stringify(safeMeta)}` : ''
   return `[${ts}] [${LEVEL_LABEL[level]}]${ctx} ${message}${tail}\n`
+}
+
+const PII_KEYS = new Set([
+  'email',
+  'user_email',
+  'customer_email',
+  'authEmail',
+  'phone',
+  'phone_number',
+  'customer_phone',
+])
+
+function redactPii(meta: LogMeta | undefined): LogMeta | undefined {
+  if (!meta) return meta
+  const out: LogMeta = {}
+  for (const [key, value] of Object.entries(meta)) {
+    if (PII_KEYS.has(key)) {
+      out[key] = maskValue(value)
+    } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+      out[key] = redactPii(value as LogMeta)
+    } else {
+      out[key] = value
+    }
+  }
+  return out
+}
+
+function maskValue(value: unknown): string {
+  if (typeof value !== 'string') return '[REDACTED]'
+  if (value.length === 0) return ''
+  if (value.includes('@')) {
+    const [local, domain] = value.split('@')
+    if (!domain) return '[REDACTED_EMAIL]'
+    return `${local.slice(0, 2)}***@${domain}`
+  }
+  if (value.length <= 4) return '***'
+  return `${value.slice(0, 2)}***${value.slice(-2)}`
 }
 
 let fileLoggingBroken = false

@@ -18,8 +18,11 @@ export async function signInAdminWithPassword(email: string, password: string): 
 	})
 
 	if (signInError) {
-		logger.warn('signInAdminWithPassword', 'Credenciales inválidas', { email: email.trim() })
-		return { ok: false, message: signInError.message }
+		// 2.14: mensaje genérico para no revelar si el email existe o no.
+		logger.warn('signInAdminWithPassword', 'Credenciales inválidas o sin permisos', {
+			email: email.trim(),
+		})
+		return { ok: false, message: 'Credenciales inválidas o sin permisos.' }
 	}
 
 	const {
@@ -28,7 +31,7 @@ export async function signInAdminWithPassword(email: string, password: string): 
 
 	if (!user) {
 		logger.warn('signInAdminWithPassword', 'No se pudo obtener usuario tras login')
-		return { ok: false, message: 'No se pudo completar el inicio de sesión.' }
+		return { ok: false, message: 'Credenciales inválidas o sin permisos.' }
 	}
 
 	const { data: adminProfile, error } = await supabase
@@ -47,7 +50,7 @@ export async function signInAdminWithPassword(email: string, password: string): 
 		// sesiones del usuario en Supabase Auth. Usar scope global
 		// rompería sesiones paralelas (ej. customerPage fixture).
 		await supabase.auth.signOut({ scope: 'local' })
-		return { ok: false, message: 'La cuenta autenticada no tiene permisos de administrador.' }
+		return { ok: false, message: 'Credenciales inválidas o sin permisos.' }
 	}
 
 	logger.info('signInAdminWithPassword', 'Login admin exitoso', { userId: user.id, role: adminProfile.role })
@@ -55,6 +58,14 @@ export async function signInAdminWithPassword(email: string, password: string): 
 }
 
 export async function signInTestUser(email: string, password: string): Promise<AdminPasswordSignInResult> {
+	// 2.15: este action es solo para tests e2e; nunca debe ser invocable
+	// en producción desde un handler real. Si NODE_ENV=production, fallamos
+	// explícitamente para que cualquier handler que lo exponga sea obvio.
+	if (process.env.NODE_ENV === 'production') {
+		logger.error('signInTestUser', 'Invocado en producción — bloqueado')
+		throw new Error('signInTestUser no está disponible en producción.')
+	}
+
 	const supabase = await createClient()
 
 	const { error: signInError } = await supabase.auth.signInWithPassword({

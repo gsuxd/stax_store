@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   reactCompiler: true,
   cacheComponents: true,
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '15mb',
+    }
+  },
   cacheLife: {
     exchange: {
       stale: 5 * 60,
@@ -24,7 +29,10 @@ const nextConfig: NextConfig = {
         port: '54321',
         pathname: '/storage/v1/object/public/**',
       },
-      // Cuando pases a producción, añade aquí el dominio de supabase.com
+      // 2.6: producción — necesario para que next/image optimice las imágenes
+      // servidas desde Supabase Storage.
+      { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' },
+      { protocol: 'https', hostname: '*.supabase.in', pathname: '/storage/v1/object/public/**' },
     ],
   }
 };

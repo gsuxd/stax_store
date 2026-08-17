@@ -71,7 +71,8 @@ export async function generateRegistrationOptionsAction() {
 		excludeCredentials,
 		authenticatorSelection: {
 			residentKey: 'required',
-			userVerification: 'preferred',
+			// 2.3: exigir verificación de usuario (PIN/biometría).
+			userVerification: 'required',
 		},
 	})
 
@@ -104,7 +105,7 @@ export async function verifyRegistrationResponseAction(response: any, friendlyNa
 			expectedChallenge,
 			expectedOrigin: EXPECTED_ORIGIN,
 			expectedRPID: RP_ID,
-			requireUserVerification: false,
+			requireUserVerification: true,
 		})
 	} catch (error: any) {
 		logger.warn('verifyRegistrationResponseAction', 'Verificación de registro falló', { error: error.message })
@@ -158,7 +159,8 @@ export async function verifyRegistrationResponseAction(response: any, friendlyNa
 export async function generateAuthenticationOptionsAction() {
 	const options = await generateAuthenticationOptions({
 		rpID: RP_ID,
-		userVerification: 'preferred',
+		// 2.3: exigir verificación de usuario en login passwordless.
+		userVerification: 'required',
 	})
 
 	await setChallengeCookie(options.challenge)
@@ -201,7 +203,7 @@ export async function verifyAuthenticationResponseAction(response: any) {
 				counter: passkey.counter,
 				transports: passkey.transports as any[],
 			},
-			requireUserVerification: false,
+			requireUserVerification: true,
 		})
 	} catch (error: any) {
 		logger.warn('verifyAuthenticationResponseAction', 'Verificación WebAuthn falló', { error: error.message })
@@ -293,7 +295,9 @@ export async function getMyPasskeysAction() {
 
 	const { data, error } = await supabase
 		.from('passkeys')
-		.select('*')
+		// 2.16: minimizamos lo que viaja al cliente — no exponemos
+		// public_key, credential_id, counter ni transports innecesariamente.
+		.select('id, friendly_name, created_at, last_used_at, device_type, backed_up')
 		.eq('user_id', user.id)
 		.order('created_at', { ascending: false })
 

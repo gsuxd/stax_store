@@ -13,6 +13,9 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
+    // 3.11 (PENDIENTE): `noUncheckedIndexedAccess: true` está planificado
+    // pero requiere barrer ~30 archivos que indexan arrays sin length check.
+    // Lo dejamos en backlog para una pasada dedicada.
     "plugins": [
       {
         "name": "next"
