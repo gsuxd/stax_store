@@ -19,34 +19,11 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
-  const { id } = await params
-
-  if (isDemoMode()) {
-    return {
-      title: 'Carrito compartido demo',
-      description: 'Vista de demostración de un carrito compartido.',
-    }
-  }
-
-  const supabase = await createClient()
-
-  const { data } = await supabase
-    .from('saved_cart')
-    .select('customer_name, cart_data, total_usd')
-    .eq('share_token', id)
-    .maybeSingle()
-
-  if (!data) {
-    return { title: 'Carrito no encontrado', description: 'Este carrito ya no está disponible.' }
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const row = data as any
-  const itemsMeta: SavedCartItem[] = Array.isArray(row.cart_data) ? row.cart_data : []
-  const itemCount = itemsMeta.length
-  const customerLabel = row.customer_name ? ` de ${row.customer_name}` : ''
-  const title = `Carrito compartido${customerLabel} — ${itemCount} artículo${itemCount !== 1 ? 's' : ''}`
-  const description = `${itemCount} producto${itemCount !== 1 ? 's' : ''} por un total de $${row.total_usd.toFixed(2)} USD.`
+  await params
+  const title = isDemoMode() ? 'Carrito compartido demo' : 'Carrito compartido'
+  const description = isDemoMode()
+    ? 'Vista de demostración de un carrito compartido.'
+    : 'Revisa los productos y el resumen de este carrito compartido.'
 
   return {
     title,

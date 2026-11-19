@@ -22,30 +22,11 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
-  const { slug } = await params
-
-  if (isDemoMode()) {
-    return {
-      title: 'Producto demo',
-      description: 'Vista de demostración de un producto del catálogo placeholder.',
-    }
-  }
-
-  const supabase = await createClient()
-
-  const { data: product } = await supabase
-    .from('product')
-    .select('name, description, image_url, price_usd')
-    .eq('slug', slug)
-    .eq('is_published', true)
-    .maybeSingle()
-
-  if (!product) {
-    return { title: 'Producto no encontrado' }
-  }
-
-  const title = product.name
-  const description = product.description?.slice(0, 160) ?? `${product.name} — $${Number(product.price_usd).toFixed(2)} USD. Disponible en Shop Stax.`
+  await params
+  const title = isDemoMode() ? 'Producto demo' : 'Detalle de producto'
+  const description = isDemoMode()
+    ? 'Vista de demostración de un producto del catálogo placeholder.'
+    : 'Explora los detalles, variantes y disponibilidad de este producto.'
 
   return {
     title,
@@ -54,7 +35,6 @@ export async function generateMetadata({
       title,
       description,
       type: 'website',
-      images: product.image_url ? [{ url: product.image_url, width: 800, height: 800, alt: product.name }] : [],
     },
   }
 }
