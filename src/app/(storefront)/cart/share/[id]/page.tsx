@@ -1,11 +1,18 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
+import { connection } from 'next/server'
 import Image from 'next/image'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, isDemoMode } from '@/lib/supabase/server'
 import { ShoppingCart, MessageCircle, ShoppingBag } from 'lucide-react'
 import ShareCartClient from '@/components/storefront/ShareCartClient'
 import type { SavedCartItem } from '@/actions/cart'
+
+async function DynamicMarker() {
+  await connection()
+  return null
+}
 
 export async function generateMetadata({
   params,
@@ -13,6 +20,14 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
+
+  if (isDemoMode()) {
+    return {
+      title: 'Carrito compartido demo',
+      description: 'Vista de demostración de un carrito compartido.',
+    }
+  }
+
   const supabase = await createClient()
 
   const { data } = await supabase
@@ -51,6 +66,15 @@ export default async function ShareCartPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+
+  if (isDemoMode()) {
+    return (
+      <Suspense fallback={null}>
+        <DynamicMarker />
+      </Suspense>
+    )
+  }
+
   const supabase = await createClient()
 
   // P1-23: select mínimo público + búsqueda por share_token (no por id).

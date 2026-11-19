@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Suspense } from 'react'
+import { connection } from 'next/server'
 import { notFound } from 'next/navigation'
 import ProductCard from '@/components/storefront/ProductCard'
 import ProductGallery from '@/components/storefront/ProductGallery'
@@ -7,8 +9,13 @@ import ProductInfoClient from '@/components/storefront/ProductInfoClient'
 import ProductCharacteristics from '@/components/storefront/ProductCharacteristics'
 import ProductDescription from '@/components/storefront/ProductDescription'
 import ProductReviews from '@/components/storefront/ProductReviews'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, isDemoMode } from '@/lib/supabase/server'
 import { DynamicVariant } from '@/components/storefront/DynamicVariantSelector'
+
+async function DynamicMarker() {
+  await connection()
+  return null
+}
 
 export async function generateMetadata({
   params,
@@ -16,6 +23,14 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
+
+  if (isDemoMode()) {
+    return {
+      title: 'Producto demo',
+      description: 'Vista de demostración de un producto del catálogo placeholder.',
+    }
+  }
+
   const supabase = await createClient()
 
   const { data: product } = await supabase
@@ -50,6 +65,15 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
+
+  if (isDemoMode()) {
+    return (
+      <Suspense fallback={null}>
+        <DynamicMarker />
+      </Suspense>
+    )
+  }
+
   const supabase = await createClient()
 
   // 1. Obtener producto base con marca y categorías
