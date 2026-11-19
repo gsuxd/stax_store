@@ -10,7 +10,101 @@ import { Database } from '@/types/database.types'
 const SUPABASE_URL =
   process.env.SUPABASE_INTERNAL_URL || process.env.NEXT_PUBLIC_SUPABASE_URL!
 
+export function isDemoMode() {
+  return (
+    process.env.DEMO_MODE === 'true' ||
+    (!process.env.DEMO_MODE && !SUPABASE_URL)
+  )
+}
+
+function createDemoQueryChain() {
+  const emptyResult = { data: null, error: null, count: 0 }
+
+  const chain = new Proxy(
+    {
+      then(
+        resolve: (value: typeof emptyResult) => unknown,
+        reject: (reason: unknown) => unknown,
+      ) {
+        return Promise.resolve(emptyResult).then(resolve, reject)
+      },
+      async maybeSingle() {
+        return emptyResult
+      },
+      async single() {
+        return emptyResult
+      },
+    },
+    {
+      get(target, property) {
+        if (property in target) {
+          return Reflect.get(target, property)
+        }
+        return () => chain
+      },
+    },
+  )
+
+  return chain
+}
+
+function createDemoClient() {
+  const storage = {
+    from() {
+      return {
+        async upload() {
+          return { data: null, error: null }
+        },
+        async remove() {
+          return { data: null, error: null }
+        },
+        getPublicUrl(path: string) {
+          return { data: { publicUrl: `/demo/${path}` } }
+        },
+      }
+    },
+  }
+
+  return {
+    from() {
+      return createDemoQueryChain()
+    },
+    auth: {
+      async getUser() {
+        return { data: { user: null }, error: null }
+      },
+      async getSession() {
+        return { data: { session: null }, error: null }
+      },
+      async signOut() {
+        return { error: null }
+      },
+      onAuthStateChange() {
+        return {
+          data: {
+            subscription: {
+              unsubscribe() {},
+            },
+          },
+        }
+      },
+    },
+    storage,
+    async rpc() {
+      return emptyDemoResult()
+    },
+  }
+}
+
+function emptyDemoResult() {
+  return { data: null, error: null }
+}
+
 export async function createClient() {
+  if (isDemoMode()) {
+    return createDemoClient() as never
+  }
+
   const cookieStore = await cookies()
 
   return createServerClient<Database>(
@@ -39,6 +133,10 @@ export async function createClient() {
 // Use this from Server Actions when you need elevated permissions
 // (for example to write to `global_settings`). Keep the key out of client bundles.
 export function createServiceClient() {
+  if (isDemoMode()) {
+    return createDemoClient() as never
+  }
+
   return createSupabaseClient<Database>(
     SUPABASE_URL,
     process.env.SUPABASE_SECRET_KEY!,
