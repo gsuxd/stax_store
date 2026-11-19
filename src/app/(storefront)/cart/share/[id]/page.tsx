@@ -19,6 +19,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
+  await connection()
   await params
   const title = isDemoMode() ? 'Carrito compartido demo' : 'Carrito compartido'
   const description = isDemoMode()
