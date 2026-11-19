@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope, Space_Grotesk } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -44,7 +45,9 @@ export default function RootLayout({
           href="/favicon.png"
         />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <Suspense fallback={null}>{children}</Suspense>
+      </body>
     </html>
   );
 }
