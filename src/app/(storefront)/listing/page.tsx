@@ -79,25 +79,13 @@ function buildListingKey(initialFilters: Partial<ProductSearchFilters>, initialP
   })
 }
 
-export async function generateMetadata({
-  searchParams,
-}: {
-  searchParams: Promise<ListingSearchParams>
-}): Promise<Metadata> {
-  const resolvedSearchParams = await searchParams
-  const query = resolvedSearchParams.query?.trim()
-
-  const title = query ? `Resultados para “${query}”` : 'Productos'
-  const description = query
-    ? `Resultados de búsqueda para “${query}” en Shop Stax.`
-    : 'Explora el catálogo de productos publicados en Shop Stax.'
-
+export async function generateMetadata(): Promise<Metadata> {
   return {
-    title,
-    description,
+    title: 'Productos',
+    description: 'Explora el catálogo de productos publicados en Shop Stax.',
     openGraph: {
-      title,
-      description,
+      title: 'Productos',
+      description: 'Explora el catálogo de productos publicados en Shop Stax.',
       type: 'website',
     },
   }
