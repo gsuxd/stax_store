@@ -23,3 +23,6 @@ En Vercel configura la variable de entorno `DEMO_MODE=true` para publicar
 redirigen a `/demo`, no se consulta Supabase y no necesitas crear un proyecto
 ni configurar sus claves. El build sigue usando las dependencias del proyecto,
 pero no requiere ningún servicio externo.
+
+El repositorio incluye `vercel.json` con `yarn build:demo`, por lo que Vercel
+también activa `DEMO_MODE=true` automáticamente durante el build.

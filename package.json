@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbo",
     "build": "next build",
+    "build:demo": "DEMO_MODE=true next build",
     "start": "next start",
     "lint": "eslint",
     "archive-logs": "node scripts/archive-logs.mjs",
