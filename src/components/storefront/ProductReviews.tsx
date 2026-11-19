@@ -27,7 +27,16 @@ const MOCK_REVIEWS = [
   }
 ]
 
-export default function ProductReviews() {
+type ProductReview = {
+  id: number
+  author: string
+  rating: number
+  date: string
+  content: string
+  avatar: string
+}
+
+export default function ProductReviews({ reviews = MOCK_REVIEWS }: { reviews?: ProductReview[] }) {
   return (
     <div className="mt-8 rounded-3xl border border-(--border) bg-white p-6">
       <div className="mb-6 flex items-center justify-between">
@@ -41,7 +50,7 @@ export default function ProductReviews() {
       </div>
 
       <div className="space-y-6">
-        {MOCK_REVIEWS.map((review) => (
+        {reviews.map((review) => (
           <div key={review.id} className="border-b border-(--border) last:border-0 pb-6 last:pb-0">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F3F4F6] text-xs font-bold text-[#6B7280]">

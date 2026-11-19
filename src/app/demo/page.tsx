@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import {
   Check,
   ChevronRight,
@@ -26,7 +27,7 @@ type DemoProduct = {
 
 const products: DemoProduct[] = [
   {
-    id: 'aurora',
+    id: 'aurora-everyday-tote',
     name: 'Aurora Everyday Tote',
     category: 'Accesorios',
     price: 42,
@@ -36,7 +37,7 @@ const products: DemoProduct[] = [
     icon: '◒',
   },
   {
-    id: 'linen',
+    id: 'linen-cloud-shirt',
     name: 'Linen Cloud Shirt',
     category: 'Moda',
     price: 36,
@@ -45,7 +46,7 @@ const products: DemoProduct[] = [
     icon: '✦',
   },
   {
-    id: 'terra',
+    id: 'terra-ceramic-set',
     name: 'Terra Ceramic Set',
     category: 'Hogar',
     price: 29,
@@ -54,7 +55,7 @@ const products: DemoProduct[] = [
     icon: '◌',
   },
   {
-    id: 'glow',
+    id: 'glow-ritual-kit',
     name: 'Glow Ritual Kit',
     category: 'Bienestar',
     price: 24,
@@ -64,7 +65,7 @@ const products: DemoProduct[] = [
     icon: '✧',
   },
   {
-    id: 'moss',
+    id: 'moss-daily-sneakers',
     name: 'Moss Daily Sneakers',
     category: 'Moda',
     price: 64,
@@ -73,7 +74,7 @@ const products: DemoProduct[] = [
     icon: '⌁',
   },
   {
-    id: 'nova',
+    id: 'nova-desk-lamp',
     name: 'Nova Desk Lamp',
     category: 'Hogar',
     price: 48,
@@ -252,7 +253,9 @@ export default function DemoPage() {
               </div>
               <div className="p-5">
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8b9790]">{product.category}</p>
-                <h3 className="mt-2 text-lg font-bold">{product.name}</h3>
+                <Link href={`/product/${product.id}`} className="mt-2 block text-lg font-bold transition hover:text-[#638b68]">
+                  {product.name}
+                </Link>
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <span className="font-black">{formatPrice(product.price)}</span>
