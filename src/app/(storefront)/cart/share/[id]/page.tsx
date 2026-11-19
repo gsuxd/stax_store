@@ -14,12 +14,15 @@ async function DynamicMarker() {
   return null
 }
 
+export function generateStaticParams() {
+  return isDemoMode() ? [{ id: 'demo-cart' }] : []
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
-  await connection()
   await params
   const title = isDemoMode() ? 'Carrito compartido demo' : 'Carrito compartido'
   const description = isDemoMode()

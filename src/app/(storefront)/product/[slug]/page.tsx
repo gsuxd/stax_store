@@ -17,12 +17,26 @@ async function DynamicMarker() {
   return null
 }
 
+export function generateStaticParams() {
+  if (!isDemoMode()) {
+    return []
+  }
+
+  return [
+    { slug: 'aurora-everyday-tote' },
+    { slug: 'linen-cloud-shirt' },
+    { slug: 'terra-ceramic-set' },
+    { slug: 'glow-ritual-kit' },
+    { slug: 'moss-daily-sneakers' },
+    { slug: 'nova-desk-lamp' },
+  ]
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
-  await connection()
   await params
   const title = isDemoMode() ? 'Producto demo' : 'Detalle de producto'
   const description = isDemoMode()
